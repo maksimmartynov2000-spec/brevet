@@ -110,7 +110,7 @@ function vcAnswer(lemma, ok) {
   const v = DB.vc[lemma]; if (!v) return;
   if (ok) { v.s = Math.min(3, (v.s || 0) + 1); v.due = v.s >= 3 ? 0 : plusDays(Date.now(), VC_STEP[v.s]); }
   else { v.s = 0; v.due = plusDays(Date.now(), VC_STEP[0]); }
-  v.t = Date.now(); save(); checkBadges();
+  v.t = Date.now(); save();
 }
 const vcStage = v => (v.s >= 3 ? '<span class="pill g">выучено</span>' : '<span class="wst">' + [0, 1, 2].map(i => '<i class="' + (i < v.s ? 'on' : '') + '"></i>').join('') + '</span>');
 function viewMots() {
@@ -128,7 +128,7 @@ function viewMots() {
       (v.s >= 3 ? '<button class="btn primary" data-a="again">Учить заново</button>' : '<button class="btn primary" data-a="know">Знаю это слово</button>') + '<button class="btn danger" data-a="del">Убрать из списка</button></div>');
     $$('[data-a]', sh).forEach(x => x.onclick = () => {
       if (x.dataset.a === 'know') { v.s = 3; v.due = 0; } else if (x.dataset.a === 'again') { v.s = 0; v.due = plusDays(Date.now(), 1); } else delete DB.vc[k];
-      save(); closeSheet(); checkBadges(); viewMots();
+      save(); closeSheet(); viewMots();
     });
   });
 }

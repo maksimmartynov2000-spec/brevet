@@ -8,9 +8,10 @@
 //     светлая и тёмная тема: нет прокрутки вбок, нет ошибок JS, текст заданий не мельче 15 px, остальной — не мельче 12 px.
 //  2. Каждая тема и каждая задача Partie 2 на iPhone 15: страница не шире экрана, «Перевод» ничего не сдвигает.
 //  3. Вход, PIN, ответ с клавиатуры, «Перевод» на одно задание, пробник с таймером и без перевода, разбор.
-//  4. Обучение: освоение, повторение через 3 и 10 дней, ошибка возвращает тему в работу, разминка, секундомер, слова.
-//  5. Код прогресса: ученик → репетитор → ученик; домашнее задание уезжает с кодом и возвращается выполненным.
-//  6. Репетитор: «Ученики», сводка для родителей, режим урока. Печать: все виды листов, задания без русского текста.
+//  4. Обучение: тема освоена после 7 верных подряд, повторение через 3 и 10 дней, ошибка возвращает тему в работу,
+//     после освоения — «Следующая тема», «Сегодня» показывает, что сделано за день, перевод слова, «Мои слова».
+//  5. Код прогресса: ученик → репетитор → ученик. «Я»: две кнопки кода, ничего лишнего.
+//  6. Печать: все виды листов, задания без русского текста.
 //  7. Прогресс первой версии открывается и сохраняется копией. Самообновление. Работа без интернета.
 const { chromium } = require('playwright');
 const http = require('http');
@@ -26,7 +27,7 @@ const HTML = (process.argv.find((a) => a.startsWith('--html=')) || '').slice(7);
 const SITE = path.join(ROOT, '.work', 'site');
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(HTML ? path.resolve(HTML) : path.join(ROOT, 'index.html'), 'utf8');
-for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
+for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'html2canvas.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 const put = (build) => fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
@@ -62,8 +63,8 @@ const seed = (page) => page.evaluate(() => {
   for (let i = 1; i < 9; i++) { const k = addDaysKey(todayKey(), -i); DB.days[k] = 12 + i; DB.log[k] = { n: 12 + i, ok: 9 + i, tr: 3, w: 4 }; DB.rd[k] = 20 - i; }
   LEXI.filter((e) => e.k === 0).slice(0, 6).forEach((e, i) => { DB.vc[lexLemma(e)] = { n: 1 + i, t: now - i * 864e5, s: i % 4, due: i % 4 === 3 ? 0 : now - 1000 }; });
   DB.exams.push({ mode: 'p1', t0: now - 3 * 864e5, t1: now - 3 * 864e5 + 12e5, p1: 4, p2: 0, note: 4, max: 6, n: 9, ok: 6, weak: ts.slice(6, 8).map((t) => t.id) });
-  hwSet(ts.slice(6, 8).map((t) => ({ k: 't', id: t.id, n: 4 })).concat(PROBLEMS[0] ? [{ k: 'p', id: PROBLEMS[0].id, n: 1 }] : [], [{ k: 'x', id: 'quick', n: 1 }]), addDaysKey(todayKey(), 3));
-  DB.wu = null; DB.plan = null; save();
+  const td = today(); td.tp[ts[0].id] = { n: 3, ok: 3, ev: 'kept' }; td.tp[ts[6].id] = { n: 4, ok: 2, ev: null }; dayLog().sec = 900;
+  save();
 });
 /* sizes of visible text; task text must be ≥ 15 px, the rest ≥ 12 px */
 const textSizes = (page) => page.evaluate(() => {
@@ -99,19 +100,18 @@ const textSizes = (page) => page.evaluate(() => {
       const page = await ctx.newPage();
       const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
       await page.goto(url); await page.waitForTimeout(400);
-      const screens = [['login', null], ['today', '#/'], ['plan', '#/plan'], ['prog', '#/prog'], ['chapter', '#/ch/' + info.ch[0]], ['practice', '#/t/' + firstT], ['problem', '#/pb/' + firstP], ['fiche', '#/fiche/' + info.ch[0]], ['exams', '#/exam'],
-        ['me', '#/me'], ['mots', '#/mots'], ['motsrev', '#/mots/rev'], ['hw', '#/hw'], ['hwnew', '#/hw/new'], ['tutor', '#/tutor'], ['print', '#/pr'], ['sheet', '#/pr/f:' + firstT + ',0,1;' + firstT + ',1,2' + (firstP ? ';' + firstP + ',3' : '')],
-        ['data', '#/data'], ['settings', '#/settings'], ['badges', '#/badges'], ['dico', '#/dico']].concat(info.autos ? [['officiel', '#/officiel']] : [], [['eleves', '#/eleves']]);
+      const screens = [['login', null], ['today', '#/'], ['prog', '#/prog'], ['chapter', '#/ch/' + info.ch[0]], ['practice', '#/t/' + firstT], ['problem', '#/pb/' + firstP], ['fiche', '#/fiche/' + info.ch[0]], ['exams', '#/exam'],
+        ['me', '#/me'], ['mots', '#/mots'], ['motsrev', '#/mots/rev'], ['print', '#/pr'], ['sheet', '#/pr/f:' + firstT + ',0,1;' + firstT + ',1,2' + (firstP ? ';' + firstP + ',3' : '')],
+        ['data', '#/data'], ['settings', '#/settings'], ['dico', '#/dico']].concat(info.autos ? [['officiel', '#/officiel']] : []);
       let badW = [], small = [];
       for (const [nm, hash] of screens) {
         if (nm === 'today') { await signIn(page, 'Тест'); await seed(page); }
-        if (nm === 'eleves') await page.evaluate(async () => { signOut(); await createProfile('Второй', null); signOut(); });
         if (hash) await nav(page, hash);
         if (nm === 'practice') { const wd = await page.$('.instr .w'); if (wd) { await wd.click(); await page.waitForTimeout(80); } }
         const sw = await page.evaluate(() => document.documentElement.scrollWidth);
         if (sw > w) badW.push(nm + ' ' + sw);
         small = small.concat((await textSizes(page)).map((x) => nm + ': ' + x));
-        if (name === 'iphone15' || name === 'desktop' || ['today', 'practice', 'problem', 'hwnew', 'sheet'].includes(nm)) await page.screenshot({ path: path.join(WORK, `${name}-${scheme}-${nm}.png`), fullPage: nm !== 'practice' });
+        if (name === 'iphone15' || name === 'desktop' || ['today', 'practice', 'problem', 'sheet'].includes(nm)) await page.screenshot({ path: path.join(WORK, `${name}-${scheme}-${nm}.png`), fullPage: nm !== 'practice' });
       }
       ok(!badW.length, `${name} ${scheme}: нет прокрутки вбок (${screens.length} экранов) ${badW.join(', ')}`);
       ok(!small.length, `${name} ${scheme}: текст не мелкий ${small.slice(0, 3).join('; ')}`);
@@ -190,16 +190,20 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Обучение: освоение, повторения, разминка, слова:');
+  console.log('Обучение: освоение, повторения, следующая тема, «Сегодня», слова:');
   {
     const [ctx, page, errs] = await open(); await signIn(page, 'Мила');
     const tid = await page.evaluate(() => TOPICS.find((t) => !t.calc && t.ch !== 'lg').id);
     await nav(page, '#/t/' + tid);
     ok(await page.isVisible('#swc') && await page.isVisible('.newtip'), 'в задании тихий секундомер и подсказка про перевод слова');
     const openTopic = async (id) => { await page.evaluate((x) => viewPractice(x), id); await page.waitForTimeout(120); };
-    let r; for (let i = 0; i < 3; i++) { if (i === 2) await page.waitForTimeout(1200); r = await answerRight(page); if (i < 2) { await page.evaluate(() => newQuestion()); await page.waitForTimeout(60); } }
+    const N = await page.evaluate(() => MASTER_N);
+    let r, mid; for (let i = 0; i < N; i++) { if (i === N - 1) await page.waitForTimeout(1200); r = await answerRight(page); if (i === N - 2) mid = await page.evaluate((id) => DB.sk[id].m, tid); if (i < N - 1) { await page.evaluate(() => newQuestion()); await page.waitForTimeout(60); } }
     const s1 = await page.evaluate((id) => DB.sk[id], tid);
-    ok(r.ev === 'new' && s1.m === 1 && Math.round((s1.due - Date.now()) / 864e5) >= 2 && Math.round((s1.due - Date.now()) / 864e5) <= 3, 'три верных подряд — тема освоена, повторение назначено через 3 дня');
+    ok(N === 7 && mid === 0 && r.ev === 'new' && s1.m === 1 && Math.round((s1.due - Date.now()) / 864e5) >= 2 && Math.round((s1.due - Date.now()) / 864e5) <= 3, 'тема освоена только после 7 верных подряд (после 6 — ещё нет), повторение через 3 дня');
+    const nb = await page.evaluate((id) => ({ txt: ($('.nextbox') || {}).textContent || '', href: ($('.nextbox a.btn') || {}).getAttribute ? $('.nextbox a.btn').getAttribute('href') : '', next: (nextTopic(id) || {}).id }), tid);
+    ok(/Тема освоена/.test(nb.txt) && (nb.next ? nb.href === '#/t/' + nb.next && /Следующая тема/.test(nb.txt) : nb.href === '#/prog'), 'после освоения — «Следующая тема» по порядку главы (в конце главы — к списку глав)');
+    await page.screenshot({ path: path.join(WORK, 'mastered.png'), fullPage: true });
     ok(s1.tm > 0, 'время на задание запоминается');
     await page.evaluate((id) => { DB.sk[id].due = Date.now() - 1000; save(); }, tid);
     await openTopic(tid); r = await answerRight(page);
@@ -209,17 +213,14 @@ const textSizes = (page) => page.evaluate(() => {
     await openTopic(tid); r = await answerWrong(page);
     const s3 = await page.evaluate((id) => DB.sk[id], tid);
     ok(r.ev === 'lost' && !s3.m && /возвращается в работу/.test(r.fb), 'ошибка в повторении — тема снова в работе');
-    /* a mistake outside a review does not take the mastery away, but brings the topic into the next warm-up */
+    /* a mistake outside a review does not take the mastery away, but marks the topic «повторить» at once */
     const tid2 = await page.evaluate(() => { const t = TOPICS.filter((x) => !x.calc && x.ch !== 'lg')[1]; DB.sk[t.id] = { a: 3, c: 3, s: 3, m: 1, t: Date.now(), r: '111', md: Date.now(), rv: 1, due: plusDays(Date.now(), 10) }; save(); return t.id; });
     await openTopic(tid2); await answerWrong(page);
-    ok(await page.evaluate((id) => DB.sk[id].m === 1 && isDue(id), tid2), 'ошибка в освоенной теме вне повторения: освоение остаётся, тема придёт в разминку');
-    await seed(page); await nav(page, '#/');
-    ok(/разминка/i.test(await page.textContent('.fplan')), 'на «Сегодня» первым шагом — разминка');
-    await page.click('#bGo'); await page.waitForTimeout(350);
-    const wu = await page.evaluate(() => ({ hash: location.hash, n: DB.wu.items.length, calc: DB.wu.items.some((x) => TP(x.tid).gen(mkRng(x.seed), x.vi).calc), due: isDue(DB.wu.items[0].tid) }));
-    ok(wu.hash === '#/t/wu' && wu.n === 5 && !wu.calc && wu.due, '«Заниматься» открывает разминку: 5 вопросов без калькулятора, первыми — темы, которым пора повториться');
-    for (let i = 0; i < wu.n; i++) { await answerRight(page); await page.evaluate(() => newQuestion()); await page.waitForTimeout(80); }
-    ok(/Разминка: 5 из 5/.test(await page.textContent('#app')), 'после пяти ответов — итог разминки и шаг дальше');
+    ok(await page.evaluate((id) => DB.sk[id].m === 1 && isDue(id), tid2), 'ошибка в освоенной теме вне повторения: освоение остаётся, у темы пометка «повторить»');
+    await nav(page, '#/');
+    const tday = await page.evaluate(() => ({ txt: $('#app').textContent, n: todayN(), stale: !!document.querySelector('.focus, .count, .exrow, #bGo') }));
+    ok(/За сегодня/.test(tday.txt) && tday.txt.includes(String(tday.n)) && /Темы/.test(tday.txt) && /освоена|снова в работе|повторение пройдено/.test(tday.txt) && !tday.stale, '«Сегодня»: только сделанное за день — задания, верные, темы (освоена / снова в работе)');
+    await page.screenshot({ path: path.join(WORK, 'today-stats.png'), fullPage: true });
     /* words */
     await openTopic(tid);
     const w = await page.$('.instr .w');
@@ -231,6 +232,7 @@ const textSizes = (page) => page.evaluate(() => {
       await page.tap('.qname'); await page.waitForTimeout(80);
       ok(!(await page.$('#wpop')), 'нажатие мимо закрывает перевод слова');
     }
+    await seed(page);
     await nav(page, '#/mots/rev');
     ok(await page.isVisible('#wShow'), '«Мои слова»: есть что повторить');
     await page.click('#wShow'); await page.waitForTimeout(80); const lemma = await page.textContent('.wbig'); await page.click('#wYes'); await page.waitForTimeout(80);
@@ -239,7 +241,7 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Код прогресса и домашнее задание: ученик → репетитор → ученик → репетитор:');
+  console.log('Код прогресса: ученик → репетитор → ученик:');
   {
     const errs = [];
     const mk = async () => { const [c, p, e] = await open(); p.on('pageerror', (x) => errs.push(String(x))); return [c, p, e]; };
@@ -253,69 +255,26 @@ const textSizes = (page) => page.evaluate(() => {
     await st.click('#cCopy'); await st.waitForTimeout(100);
     ok(await st.evaluate(() => DB.bk.at > 0), 'после копирования напоминание сбрасывается');
     const [ct, tu] = await mk(); await signIn(tu, 'Тимур');
-    await nav(tu, '#/me'); await tu.click('#bPaste'); await tu.fill('#mvCode', 'Вот мой код:\n' + msg1); await tu.click('#mvGo'); await tu.waitForTimeout(300);
+    await nav(tu, '#/me');
+    const me = await tu.evaluate(() => ({ code: !!$('#bCode') && !!$('#bPaste'), rows: [...document.querySelectorAll('#app .lrow b')].map((b) => b.textContent) }));
+    ok(me.code && !me.rows.some((t) => /План|Значки|Репетитору|Домашн/.test(t)) && me.rows.includes('Печать и PDF'), '«Я»: «Отправить код» и «Вставить код», «Печать и PDF»; плана, значков, «Репетитору» и домашних заданий нет');
+    await tu.click('#bPaste'); await tu.fill('#mvCode', 'Вот мой код:\n' + msg1); await tu.click('#mvGo'); await tu.waitForTimeout(300);
     await tu.click('#shYes'); await tu.waitForTimeout(400);
     ok(await tu.evaluate(() => DB.name === 'Мила' && totalTasks() === 12 && profiles().length === 2), 'у репетитора появилась Мила с её прогрессом, Тимур остался');
-    /* a lesson on the tutor's device, then a homework */
     await tu.evaluate(() => { window.__brevet.quiet(); for (let i = 0; i < 5; i++) record(TOPICS[5].id, true); });
-    await nav(tu, '#/hw/new');
-    await tu.evaluate((ch) => { document.querySelector('details[data-ch="' + ch + '"]').open = true; }, info.t[6][1]);
-    await tu.click('[data-t="' + info.t[6][0] + '"][data-n="3"]'); await tu.waitForTimeout(100);
-    if (firstP) await tu.evaluate((id) => { HWB.items['p:' + id] = { k: 'p', id, n: 1 }; viewHwNew(); }, firstP);
-    await tu.click('#hbGo'); await tu.waitForTimeout(700);
-    const msg2 = await tu.inputValue('#sheet textarea');
-    ok(/BRV3\./.test(msg2) && await tu.evaluate(() => DB.hw && DB.hw.items.length >= 1 && location.hash === '#/hw'), 'репетитор задал домашнее задание — сразу готов код для ученика');
-    await tu.evaluate(() => closeSheet());
+    const msg2 = await tu.evaluate(() => codeText());
     await nav(st, '#/me'); await st.click('#bPaste'); await st.fill('#mvCode', msg2); await st.click('#mvGo'); await st.waitForTimeout(300);
-    ok(await st.isVisible('#rsGo') && /новое домашнее задание/.test(await st.textContent('#sheet')), 'у ученика код узнаётся как его собственный; перед загрузкой видно «сейчас / в коде» и что есть новое задание');
+    ok(await st.isVisible('#rsGo'), 'у ученика код от репетитора узнаётся как его собственный, перед загрузкой — «сейчас / в коде»');
     await st.click('#rsGo'); await st.waitForTimeout(300);
-    ok(await st.evaluate(() => totalTasks() === 17 && !!skOf(TOPICS[5].id).m && profOf(DB.id).pin), 'урок у репетитора добавился (12 + 5), PIN ученика на месте');
+    ok(await st.evaluate(() => totalTasks() === 17 && skOf(TOPICS[5].id).s === 5 && !skOf(TOPICS[5].id).m && profOf(DB.id).pin), 'урок у репетитора добавился (12 + 5; пять верных подряд — ещё не освоено), PIN ученика на месте');
     ok(await st.evaluate(() => snaps(DB.id).length >= 1), 'перед загрузкой сохранилась копия прежнего состояния');
-    await nav(st, '#/');
-    ok(await st.isVisible('.hwc') && await st.evaluate(() => document.querySelector('#app .card').classList.contains('hwc') || document.querySelector('#app section').classList.contains('hwc')), 'домашнее задание — первой карточкой на «Сегодня»');
-    await st.screenshot({ path: path.join(WORK, 'hw-today.png'), fullPage: true });
-    await st.evaluate(() => { DB.wu = { day: todayKey(), items: [], i: 0, ok: 0 }; save(); });
-    await nav(st, '#/t/hw');
-    for (let i = 0; i < 6; i++) { if (!(await st.evaluate(() => !!P && P.mode === 'hw'))) break; await answerRight(st); await st.evaluate(() => newQuestion()); await st.waitForTimeout(80); }
-    ok(await st.evaluate(() => DB.hw.items[0].done === 3 && DB.hw.items[0].ok === 3), 'три задания темы из ДЗ сделаны и засчитаны');
-    if (firstP) {
-      await nav(st, '#/pb/' + firstP);
-      await st.evaluate(() => { Q2.p.qs.forEach((q, qi) => { fieldsOf(q.ans).forEach((f, i) => { const sp = f.spec; Q2.st[qi].vals['q' + qi + 'f' + i] = sp.k === 'mcq' ? String(sp.c) : sp.k === 'order' ? sp.items.map((_, k) => k).join(',') : window.__brevet.keyInput(sp); }); checkProblemQ(qi); }); });
-      await st.waitForTimeout(150);
-    }
-    ok(await st.evaluate(() => DB.hw.doneAt > 0 && DB.hwh.length === 1), 'всё задание выполнено — оно отмечено и попало в историю');
-    await st.evaluate(() => window.__brevet.quiet()); await nav(st, '#/');
-    ok(await st.isVisible('#bHwCode'), 'приложение предлагает отправить код репетитору');
-    await st.click('#bHwCode'); await st.waitForTimeout(300); const msg3 = await st.inputValue('#sheet textarea');
-    await nav(tu, '#/tutor'); await tu.click('#tPaste'); await tu.fill('#mvCode', msg3); await tu.click('#mvGo'); await tu.waitForTimeout(300); await tu.click('#rsGo'); await tu.waitForTimeout(300);
-    ok(await tu.evaluate(() => DB.hw.doneAt > 0 && hwTotals(DB.hw).done === hwTotals(DB.hw).n && totalTasks() === DB.days[todayKey()]), 'репетитор видит: домашнее задание выполнено, счёт заданий сходится');
+    await tu.evaluate(() => { signOut(); go('#/login'); }); await tu.waitForTimeout(250);
+    ok(!(await tu.$('a[href="#/eleves"]')), 'на экране входа нет «Ученики: обзор»');
+    await tu.evaluate(() => { openProfile(profiles().find((p) => p.name === 'Мила').id); enterApp(); go('#/'); }); await tu.waitForTimeout(250);
     await nav(st, '#/t/' + firstT);
     await st.evaluate(() => showSolution()); await st.waitForTimeout(150);
     ok(await st.isVisible('#bReport'), 'в разборе есть «Нашёл ошибку в задании? Сообщить»');
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
-
-    console.log('Репетитор: ученики, сводка, режим урока:');
-    await tu.evaluate(() => { signOut(); go('#/login'); }); await tu.waitForTimeout(250);
-    ok(await tu.isVisible('a[href="#/eleves"]'), 'два профиля на устройстве — на экране входа есть «Ученики»');
-    await tu.click('a[href="#/eleves"]'); await tu.waitForTimeout(300);
-    ok(await tu.evaluate(() => document.querySelectorAll('.stud').length === 2 && /Мила/.test($('#app').textContent) && /готовность/.test($('#app').textContent)), 'обзор показывает обоих учеников');
-    await tu.screenshot({ path: path.join(WORK, 'eleves.png'), fullPage: true });
-    await tu.evaluate(() => { const b = [...document.querySelectorAll('[data-sum]')].find((x) => /Мила/.test(x.closest('.stud').textContent)); b.click(); }); await tu.waitForTimeout(200);
-    const sum = await tu.inputValue('#psText');
-    const nMila = await tu.evaluate(() => dbTasks(peekDb(profiles().find((p) => p.name === 'Мила').id)));
-    ok(/Мила/.test(sum) && sum.includes('Решено заданий: ' + nMila + ',') && /Домашние задания: 1, выполнено полностью: 1/.test(sum), 'сводка для родителей: имя, задания за неделю (' + nMila + '), домашнее задание');
-    await tu.evaluate(() => { closeSheet(); [...document.querySelectorAll('[data-open]')].find((x) => /Мила/.test(x.closest('.stud').textContent) && x.dataset.to === '#/').click(); }); await tu.waitForTimeout(300);
-    ok(await tu.evaluate(() => DB && DB.name === 'Мила' && location.hash === '#/'), 'из обзора открывается профиль ученика');
-    await nav(tu, '#/tutor'); await tu.click('#tLesson'); await tu.waitForTimeout(150);
-    if (firstP) {
-      await nav(tu, '#/pb/' + firstP);
-      const both = await tu.evaluate(() => { const b = document.querySelector('.pq .bi'); const f = getComputedStyle(b.querySelector('.l-fr')), r = getComputedStyle(b.querySelector('.l-ru')); return f.visibility === 'visible' && r.visibility === 'visible' && $('#tTr').hidden; });
-      await tu.evaluate(() => document.querySelector('[data-sol="0"]').click()); await tu.waitForTimeout(150);
-      const steps = await tu.evaluate(() => ({ shown: document.querySelectorAll('#pq0 .sol .stp').length, all: Q2.p.qs[0].sol.length, btn: !!document.querySelector('[data-stepq="0"]') }));
-      ok(both && steps.shown === 1 && (steps.all === 1 || steps.btn), 'режим урока: французский и русский вместе, решение открывается по шагам');
-      await tu.screenshot({ path: path.join(WORK, 'lesson.png'), fullPage: true });
-    }
-    await tu.evaluate(() => setLesson(false));
 
     console.log('Печать и PDF:');
     await tu.evaluate(() => { window.print = () => { window.__printed = document.body.className + '|' + document.title; }; });
@@ -366,8 +325,8 @@ const textSizes = (page) => page.evaluate(() => {
       localStorage.setItem('brevet:db:' + id, JSON.stringify(db)); localStorage.setItem('brevet:last', JSON.stringify(id));
     }, [info.t[0][0], info.t[1][0]]);
     await page.reload(); await page.waitForTimeout(400);
-    const m = await page.evaluate((t0) => ({ v: DB.v, name: DB.name, due: isDue(t0), tasks: totalTasks(), ru: 'ru' in DB, snaps: snaps(DB.id).map((s) => s.db.v + ':' + s.why), tr: document.documentElement.classList.contains('tr') }), info.t[0][0]);
-    ok(m.v === 2 && m.name === 'Старый' && m.tasks === 6 && m.due && !m.ru && !m.tr, 'прогресс первой версии открылся в новой: всё на месте, освоенной теме назначено повторение');
+    const m = await page.evaluate((t0) => ({ v: DB.v, name: DB.name, s: DB.sk[t0], tasks: totalTasks(), ru: 'ru' in DB, snaps: snaps(DB.id).map((s) => s.db.v + ':' + s.why), tr: document.documentElement.classList.contains('tr') }), info.t[0][0]);
+    ok(m.v === 3 && m.name === 'Старый' && m.tasks === 6 && m.s.m === 0 && m.s.s === 4 && !m.ru && !m.tr, 'прогресс первой версии открылся в новой: всё на месте; тема, освоенная по старому правилу (4 подряд), снова в работе — серия 4 из 7 сохранена');
     ok(m.snaps.length === 1 && /^1:перед обновлением/.test(m.snaps[0]), 'прежний прогресс сохранён копией «перед обновлением приложения»');
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
     await ctx.close();

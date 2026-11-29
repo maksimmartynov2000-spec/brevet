@@ -687,7 +687,7 @@ textarea.code{font-family:var(--f-mono);font-size:13px;word-break:break-all}
 .redtx p{margin:3px 0;font-size:17px;line-height:1.5;color:var(--ink)}
 .redtx .katex-display{margin:4px 0;text-align:left}
 
-/* ---------- v2: words, stopwatch, reviews, lesson mode ---------- */
+/* ---------- v2: words, stopwatch, reviews ---------- */
 html.words .w{cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent}
 html.words button .w{cursor:inherit}
 @media (hover:hover){html.words .instr .w:hover,html.words .pctx .w:hover,html.words .redtx .w:hover,html.words .theory .w:hover{box-shadow:0 1.5px 0 var(--amber)}}
@@ -707,23 +707,8 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .wbig{font-family:var(--f-display);font-weight:600;font-size:34px;line-height:1.2;overflow-wrap:anywhere}
 .wru{font-size:19px;line-height:1.4}
 .wcard .row{justify-content:center}
-/* lesson mode: French and Russian together, larger */
-html.lesson .bi>.l-fr,html.lesson .bi>.l-ru{visibility:visible;grid-area:auto}
-html.lesson .bi{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-html.lesson .bi>.l-ru{color:var(--muted);font-size:.9em;border-left:3px solid var(--line);padding-left:10px}
-html.lesson .q .instr,html.lesson .pctx{font-size:21px}
-html.lesson .opt,html.lesson .ordit{font-size:18px}
-html.lesson .sol,html.lesson .redtx{font-size:18.5px}
-@media (min-width:900px){html.lesson .instr>.bi,html.lesson .pctx>.bi{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}html.lesson .instr>.bi>.l-ru,html.lesson .pctx>.bi>.l-ru{font-size:.86em}}
 
 /* ---------- v2: homework, tutor's screens, the official list ---------- */
-.pdots i.wu{border-radius:2px}
-.hwc{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-ink)}
-.hwc.late{border-color:var(--amber);background:var(--warn-soft)}
-.hwc .cont .lt b{font-family:var(--f-display);font-weight:600;font-size:18px}
-.hwc .bar>i{background:var(--accent-ink)}
-.hwl{display:flex;flex-wrap:wrap;gap:6px}
-.hwl span{font-size:13.5px;background:var(--chip);border-radius:7px;padding:3px 9px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.b{background:var(--accent-soft);color:var(--accent-ink)}
 .hwb details>summary{display:flex;align-items:center;gap:8px;min-height:36px}
 .hbrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit}
@@ -734,17 +719,8 @@ html.lesson .sol,html.lesson .redtx{font-size:18.5px}
 .hbrow .chk{width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;flex:0 0 auto}
 .hbrow .chk .ico{width:18px;height:18px;stroke-width:2.4}
 .hbrow.on .chk{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.nsel{display:flex;gap:4px;flex:0 0 auto}
-.nsel button{min-width:36px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600;cursor:pointer;color:var(--muted);padding:0 4px;font-variant-numeric:tabular-nums}
-.nsel button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-@media (max-width:520px){.hbrow:not(.pb){flex-direction:column;align-items:stretch;gap:6px}.nsel button{flex:1}}
+@media (max-width:520px){.hbrow:not(.pb){flex-direction:column;align-items:stretch;gap:6px}}
 .segs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.stud{display:flex;flex-direction:column;gap:12px}
-.stud .pstats{margin:0}
-.tbl.kv th{width:96px;vertical-align:top;font-size:13.5px;white-space:nowrap}
-.tbl.kv td{font-size:15.5px;line-height:1.4}
-.tlist{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15.5px;line-height:1.4}
-.tlist b{font-weight:600}
 .auto{display:flex;flex-direction:column;gap:10px;padding:12px 14px}
 .auto.ok{border-color:var(--ok)}
 .autoh{display:flex;gap:10px;align-items:flex-start}
@@ -828,5 +804,35 @@ html.lesson .sol,html.lesson .redtx{font-size:18.5px}
   .tab.on::before{display:none}
   .sticky{bottom:calc(12px + var(--kb-h))}
 }
-@media (min-width:1100px){.page{max-width:1040px}html.lesson .page{max-width:1320px}html.isroot .page{max-width:760px}}
+@media (min-width:1100px){.page{max-width:1040px}html.isroot .page{max-width:760px}}
 .nw{white-space:nowrap}
+
+/* ---------- v3: seven dots of mastery, reviews in the chapter list, the two code buttons ---------- */
+.dots{gap:3px}
+.dots i{width:7px;height:7px}
+.duec{color:var(--warn);font-weight:600}
+.codebtns .btn{flex:1 1 180px}
+
+/* ---------- PDF-файл ---------- */
+/* under the PDF buttons: progress, the file ready, or what went wrong */
+.pdfst{display:flex;flex-direction:column;gap:8px;font-size:15.5px;line-height:1.4;padding:10px 12px;border-radius:10px;background:var(--chip)}
+.pdfst .bar>i{animation:none;transition:width .25s;background:var(--accent-ink)}
+.pdfst .meta{overflow-wrap:anywhere}
+.pdfst.ok{background:var(--ok-soft)}
+.pdfst.bad{background:var(--bad-soft);color:var(--bad)}
+.pdfst.bad .meta{color:var(--muted)}
+@media (max-width:370px){.prtool .btn{padding-left:12px;padding-right:12px;gap:6px}}   /* «Задания: PDF» and «Печать» side by side on a narrow phone too */
+/* the document on A4 pages off screen, to be drawn into pictures: 794 × 1123 px = 210 × 297 mm, the margins of the print styles, always light */
+.pdfhost{position:fixed;left:-12000px;top:0;width:794px;pointer-events:none;color-scheme:light;
+  --paper:#fff;--card:#fff;--ink:#16181d;--muted:#555b66;--faint:#7b8290;--line:#c9ccd2;--grid:#dfe1e5;--chip:#f1f1f1;--accent:#1F3558;--accent-ink:#1F3558;--accent-soft:#e9eef6;
+  --ok:#1d6b45;--ok-soft:#e6f1ea;--bad:#a23a33;--bad-soft:#f7e6e4;--warn:#7a5310;--warn-soft:#f6efe0;--amber:#E3A94B;--c2:#A8741A;--on-accent:#FBFAF7}
+.pdfpg{position:relative;width:794px;height:1123px;padding:14mm 14mm 15mm;background:#fff;color:#16181d;overflow:hidden}
+.pdfpg>.paper{display:flow-root;border:0;border-radius:0;padding:0;margin:0;font-size:14.5pt;line-height:1.5;overflow:visible}
+.pdfpg>.paper.pdf-k{font-size:12.5pt}
+.pdfno{position:absolute;left:0;right:0;bottom:6mm;text-align:center;font-size:9pt;line-height:1;color:#7b8290}
+.pdffit>div{display:flow-root;transform-origin:0 0}
+/* tables keep the sizes they have on a wide screen, as on paper, also when the PDF is made on a phone */
+.pdfpg table.pblk th,.pdfpg table.pblk td{padding:6px 9px;min-width:28px}
+.pdfpg table.pblk th{font-size:13.5px;max-width:150px}
+.pdfpg table.pblk.tx{font-size:15.5px}
+.pdfpg table.pblk.nohead th{font-size:15.5px;max-width:150px}

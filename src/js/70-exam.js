@@ -148,23 +148,15 @@ function finishExam() {
   const cur = DB.cur; const res = scoreExam(cur, true);
   const p1 = res.parts.filter(p => p.kind === 'short').reduce((s, p) => s + p.score, 0), p2 = res.parts.filter(p => p.kind === 'prob').reduce((s, p) => s + p.score, 0);
   if (cur.mode === 'diag') {
-    /* a right answer marks the topic as known; its first review comes in 3 to 12 days, spread so that they do not all fall on one day */
-    const now = Date.now(); let nk = 0;
-    const known = id => { DB.sk[id] = Object.assign({ a: 0, c: 0, s: 0, t: now, r: '' }, DB.sk[id], { m: 1, d: 1, md: now, rv: 0, due: plusDays(now, 3 + (nk++ % 10)) }); };
-    partItems(0, cur).forEach((x, qi) => {
-      const ok = res.parts[0].qs[qi].ok; const s = DB.sk[x.t.id] = Object.assign({ a: 0, c: 0, s: 0, m: 0, t: 0, r: '' }, DB.sk[x.t.id]);
-      s.a++; s.t = now; s.r = ((s.r || '') + (ok ? '1' : '0')).slice(-8);
-      if (ok) { s.c++; if (!s.m) known(x.t.id); if (x.t.lvl === 2) TOPICS.filter(t => t.ch === x.t.ch && t.lvl === 1 && !DB.sk[t.id]).forEach(t => known(t.id)); }
-      const k = todayKey(); DB.days[k] = (DB.days[k] || 0) + 1; const lg = dayLog(); lg.n++; if (ok) lg.ok++;
-    });
-    DB.diag = { at: now, n: res.n, ok: res.ok }; DB.plan = null; DB.wu = null;
+    /* the start test: every answer counts like an answer in practice — one of the MASTER_N right answers in a row; it shows what to work on */
+    partItems(0, cur).forEach((x, qi) => record(x.t.id, res.parts[0].qs[qi].ok));
+    DB.diag = { at: Date.now(), n: res.n, ok: res.ok };
   }
   const max = cur.mode === 'blanc' ? 18 : cur.mode === 'p2' ? 12 : 6;
   const rec = { mode: cur.mode, t0: cur.t0, t1: Date.now(), p1: Math.round(p1 * 10) / 10, p2: Math.round(p2 * 10) / 10, note: Math.round((p1 + p2) * 10) / 10, max, n: res.n, ok: res.ok, weak: [...res.weak].slice(0, 12) };
   DB.last = { rec, cur };            /* the last test with the answers — for the review screen */
   DB.exams.push(rec); DB.exams = DB.exams.slice(-30); DB.cur = null;
-  hwNote('x', cur.mode, max ? rec.note >= max / 2 : true);
-  DB.rd[todayKey()] = ready().p; save(); EXC.clear(); checkBadges();
+  DB.rd[todayKey()] = ready().p; save(); EXC.clear();
   go('#/exam/res');
 }
 
@@ -177,11 +169,11 @@ function viewExamResult() {
   EXC.clear();
   let h = '<section class="card exres"><div class="scorebig">' + (rec.mode === 'diag' ? rec.ok + '<small> из ' + rec.n + '</small>' : n20(rec.note) + '<small> / ' + rec.max + '</small>') + '</div>';
   if (rec.mode === 'blanc') h += '<p class="muted">Partie 1: ' + n20(rec.p1) + ' / 6 · Partie 2: ' + n20(rec.p2) + ' / 12. На экзамене ещё 2 балла дают за ясность и оформление решений — их приложение не проверяет.</p>';
-  else if (rec.mode === 'diag') h += '<p class="muted">Темы с верными ответами засчитаны как знакомые — план их пропустит. Темы с ошибками план поставит первыми.</p>';
+  else if (rec.mode === 'diag') h += '<p class="muted">Каждый ответ засчитан в свою тему, как в тренировке: верный — один из ' + MASTER_N + ' подряд, нужных для освоения. Темы с ошибками — ниже, в «Что повторить».</p>';
   else h += '<p class="muted">Верных ответов: ' + rec.ok + ' из ' + rec.n + (rec.mode === 'p2' ? '. Ещё 2 балла на экзамене — за оформление.' : '') + '</p>';
   const weak = rec.weak.map(id => TP(id) || PB(id)).filter(Boolean);
   if (weak.length) h += '<h3>Что повторить</h3><div class="lst">' + weak.slice(0, 8).map(x => '<a class="lrow" href="' + (x.kind === 'prob' ? '#/pb/' + x.id : '#/t/' + x.id) + '"><span class="lic">' + ico(x.kind === 'prob' ? 'pen' : 'target') + '</span><span class="lt"><b>' + esc(x.ru) + '</b><span class="muted">' + esc(CH(x.ch).ru) + '</span></span></a>').join('') + '</div>';
-  h += '<div class="row"><a class="btn primary" href="#/exam">К пробникам</a>' + (rec.mode === 'diag' ? '<a class="btn" href="#/">К плану</a>' : '') + '</div></section>';
+  h += '<div class="row"><a class="btn primary" href="#/exam">К пробникам</a>' + (rec.mode === 'diag' ? '<a class="btn" href="#/prog">К программе</a>' : '') + '</div></section>';
   h += '<h3 class="sechead">Разбор</h3>';
   cur.parts.forEach((pt, pi) => {
     const items = partItems(pi, cur);

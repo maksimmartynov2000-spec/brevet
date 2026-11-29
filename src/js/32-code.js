@@ -21,7 +21,7 @@ function sanitizeDb(d) {
   if (isObj(d.sk)) for (const k in d.sk) { const s = d.sk[k]; if (okId(k) && isObj(s)) out.sk[k] = { a: num(s.a, 0, 1e6), c: num(s.c, 0, 1e6), s: num(s.s, 0, 1e6), m: s.m ? 1 : 0, t: T(s.t), d: s.d ? 1 : 0, r: typeof s.r === 'string' ? s.r.replace(/[^01]/g, '').slice(-8) : '', md: T(s.md), rv: num(s.rv, 0, 50), due: T(s.due), tm: num(s.tm, 0, 3600) }; }
   if (isObj(d.pb)) for (const k in d.pb) { const s = d.pb[k]; if (okId(k) && isObj(s)) out.pb[k] = { n: num(s.n, 0, 1e6), best: num(s.best, 0, 1), last: num(s.last, 0, 1), t: T(s.t) }; }
   if (isObj(d.days)) for (const k in d.days) if (okDay(k)) out.days[k] = num(d.days[k], 0, 1e5);
-  if (isObj(d.log)) for (const k in d.log) { const s = d.log[k]; if (okDay(k) && isObj(s)) out.log[k] = { n: num(s.n, 0, 1e5), ok: num(s.ok, 0, 1e5), tr: num(s.tr, 0, 1e5), w: num(s.w, 0, 1e5) }; }
+  if (isObj(d.log)) for (const k in d.log) { const s = d.log[k]; if (okDay(k) && isObj(s)) out.log[k] = { n: num(s.n, 0, 1e5), ok: num(s.ok, 0, 1e5), tr: num(s.tr, 0, 1e5), w: num(s.w, 0, 1e5), sec: num(s.sec, 0, 86400) }; }
   if (isObj(d.old)) out.old = { n: num(d.old.n, 0, 1e7), days: num(d.old.days, 0, 1e5), upto: okDay(d.old.upto) ? d.old.upto : '2026-01-01' };
   if (isObj(d.goalH)) for (const k in d.goalH) if (okDay(k)) out.goalH[k] = num(d.goalH[k], 0, 500);
   if (isObj(d.badges)) for (const k in d.badges) if (okId(k)) out.badges[k] = T(d.badges[k]);
@@ -59,7 +59,7 @@ function mergeDb(a, b) {
   /* days: the totals before the common cut must not be counted twice */
   const cut = [a.old && a.old.upto, b.old && b.old.upto].filter(Boolean).sort().pop();
   for (const k in b.days) o.days[k] = Math.max(o.days[k] || 0, b.days[k]);
-  for (const k in b.log) { const x = o.log[k] || { n: 0, ok: 0, tr: 0, w: 0 }, y = b.log[k]; o.log[k] = { n: Math.max(x.n || 0, y.n || 0), ok: Math.max(x.ok || 0, y.ok || 0), tr: Math.max(x.tr || 0, y.tr || 0), w: Math.max(x.w || 0, y.w || 0) }; }
+  for (const k in b.log) { const x = o.log[k] || { n: 0, ok: 0, tr: 0, w: 0 }, y = b.log[k]; o.log[k] = { n: Math.max(x.n || 0, y.n || 0), ok: Math.max(x.ok || 0, y.ok || 0), tr: Math.max(x.tr || 0, y.tr || 0), w: Math.max(x.w || 0, y.w || 0), sec: Math.max(x.sec || 0, y.sec || 0) }; }
   for (const k in b.goalH) if (!o.goalH[k]) o.goalH[k] = b.goalH[k];
   if (cut) {
     const ta = olderTotals(a, cut), tb = olderTotals(b, cut); let n = 0, days = 0;
@@ -191,6 +191,8 @@ function packV3(d) {
   const rk = Object.keys(d.rd || {}).filter(okDay).sort(), pick = [];
   if (rk.length) { const lastK = rk[rk.length - 1]; pick.push(lastK); [7, 30].forEach(n => { const lim = addDaysKey(lastK, -n); const k = rk.filter(x => x <= lim).pop(); if (k && !pick.includes(k)) pick.push(k); }); }
   w.vu(pick.length); pick.forEach(k => { w.vu(Math.max(0, k2d(k))); w.u8(d.rd[k]); });
+  /* added later (read only when present): the number of right answers in a row that made these topics mastered */
+  w.u8(MASTER_N);
   let sum = 0; for (const b of w.a) sum = (sum + b) % 251;
   w.a.push(sum);
   return Uint8Array.from(w.a);
@@ -229,7 +231,9 @@ function unpackV3(u8) {
     if (r.u8()) { const id = m2t(r.vu()), due = r.vu(), doneAt = m2t(r.vu()), items = []; for (let n = r.vu(); n > 0; n--) { const it = item(); if (it) items.push(it); } d.hw = { id, due: due ? d2k(due - 1) : null, doneAt, items }; }
     for (let n = r.vu(); n > 0; n--) { const id = m2t(r.vu()), due = r.vu(), nn = r.vu(), done = r.vu(), ok = r.vu(), doneAt = m2t(r.vu()); d.hwh.push({ id, due: due ? d2k(due - 1) : null, n: nn, done, ok, doneAt }); }
     for (let n = r.vu(); n > 0; n--) { const k = d2k(r.vu()); d.rd[k] = r.u8(); }
+    d.rule = r.left() > 0 ? r.u8() : 3;          /* a code of a version that mastered topics after 3 right answers */
   } catch (e) { throw new Error(BAD); }
+  if (d.rule < MASTER_N) oldRuleMastery(d.sk);
   return d;
 }
 function progressCode(db) { return 'BRV3.' + b64url(packV3(db || DB)); }

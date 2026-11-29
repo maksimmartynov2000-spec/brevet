@@ -1,11 +1,16 @@
-// Работа без интернета: хранит копию страницы и значков.
+// Работа без интернета: хранит копию страницы, значков и html2canvas.js (им делается PDF листа).
 // Обычный запуск — сразу из копии (и тихо обновляем её из сети);
 // проверка обновления (?upd=…) всегда идёт в сеть; переход на новую сборку (?v=…) — из сети с запасным вариантом из копии.
-const CACHE = 'brevet-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const CACHE = 'brevet-v2';
+const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'html2canvas.js'];
+// html2canvas.js нужен только для PDF: если его не удалось скачать, приложение всё равно получает свою копию для работы без сети
+// (а сам файл сохранится при первом нажатии «PDF», см. fetch ниже).
+const SOFT = ['html2canvas.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.filter((f) => !SOFT.includes(f)))
+    .then(() => Promise.all(SOFT.map((f) => c.add(f).catch(() => {})))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('brevet-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

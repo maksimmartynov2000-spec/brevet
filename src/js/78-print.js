@@ -4,7 +4,8 @@
      kind: f — a sheet (one topic or mixed), a — a Partie 1 set, p — a Partie 2 problem, b — a Brevet blanc
    So the same sheet can be opened again, on another device too, and the answers always match the tasks.
    The tasks are printed in French only, as on the exam; the answers are a second document for the tutor.
-   Printing is the browser's own («Печать» → «Сохранить как PDF»): the print styles hide everything but the chosen document. */
+   Two ways out: «PDF» makes a real PDF file right here and hands it to the share menu (see «a real PDF file» below);
+   «Печать» is the browser's own printing: the print styles hide everything but the chosen document. */
 const PR_KIND = { f: 'Entraînement', a: 'Partie 1 — Automatismes', p: 'Partie 2 — Exercice', b: 'Brevet blanc' };
 const s36 = n => Math.floor(n).toString(36);
 function prSpec(kind, items) { return kind + ':' + items.map(x => (x.pid ? x.pid + ',' + s36(x.seed) : x.tid + ',' + x.vi + ',' + s36(x.seed))).join(';'); }
@@ -79,17 +80,250 @@ function prKeyHtml(sp, list, mark, o) {
   return h + '<div class="prfoot"><span>Brevet · ключ для преподавателя</span><span>лист ' + mark + '</span></div>';
 }
 
-/* ---------- the sheet on screen, with the print buttons ---------- */
+/* ---------- a real PDF file, made on the device ----------
+   No browser saves a page as a PDF file by itself, so: the document is laid out on A4 pages off screen (always light),
+   html2canvas (MIT; html2canvas.js next to index.html, loaded on the first tap only, kept by sw.js for working offline)
+   draws each page into a picture, and the small writer below puts the pictures, one per page, into a PDF 1.4 file.
+   The text in the file is a picture: it cannot be selected or searched. */
+/* a page (.pdfpg) is A4: 794 × 1123 CSS px = 210 × 297 mm; the text gets its height less the margins of the print styles (14 mm top, 15 mm bottom) */
+const PDF_AVAIL = 1123 - 29 * 96 / 25.4;
+const PDF_SCALE = 2;                                               /* pictures of 1588 × 2246 px (≈190 dpi): 3.6 Mpx, far below the 16 Mpx a canvas may have on iOS */
+const PDF_Q = 0.88;                                                /* JPEG quality */
+const PDF = { busy: false, last: null, lib: null };
+{ const was = window.appBusy; window.appBusy = () => PDF.busy || !!(was && was()); }   /* no self-update in the middle of a PDF */
+IC.print = '<path d="M7 8.5v-5h10v5M7 17H5.5a2 2 0 0 1-2-2v-4.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H17"/><path d="M7 13.5h10v7H7z"/>';
+
+function pdfLib() {
+  if (window.html2canvas) return Promise.resolve(window.html2canvas);
+  return PDF.lib || (PDF.lib = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'html2canvas.js';
+    s.onload = () => (window.html2canvas ? ok(window.html2canvas) : no(new Error('html2canvas.js')));
+    s.onerror = () => { s.remove(); no(new Error('html2canvas.js')); };
+    document.head.appendChild(s);
+  }).catch(e => { PDF.lib = null; e.code = 'lib'; throw e; }));
+}
+/* The document on A4 pages, in the host off screen; returns the page elements.
+   A task (.pritem) is never cut; titles, the context and the figure of an exercise stay with what follows them,
+   the foot stays with the last block; Partie 2 of a Brevet blanc starts a new page (.prbreak).
+   A single block taller than a page (rare) is made smaller to fit. */
+function pdfLayout(host, html, key) {
+  const src = document.createElement('div'); src.innerHTML = html;
+  src.querySelectorAll('.katex-mathml').forEach(e => e.remove());  /* the copy of the formulas for screen readers: not drawn, only slows down */
+  const us = [];
+  [...src.children].forEach(el => { if (el.classList.contains('prex')) [...el.children].forEach(c => us.push({ el: c, box: el })); else us.push({ el, box: null }); });
+  us.forEach((u, i) => {
+    const n = us[i + 1]; u.brk = u.el.classList.contains('prbreak');
+    u.keep = !!n && !u.brk && !n.el.classList.contains('prbreak') && (u.el.matches('.prhead,.prpart-t,.prnote,.prex-t,.prctx,.prru,.figw') || n.el.matches('.prfoot'));
+  });
+  const pages = []; let pg = null;
+  const newPage = () => {
+    const el = document.createElement('div'); el.className = 'pdfpg';
+    el.innerHTML = '<div class="paper ' + (key ? 'pdf-k" lang="ru"' : 'pdf-t" lang="fr"') + '></div><div class="pdfno"></div>';
+    host.appendChild(el); pg = { el, body: el.firstChild, n: 0 }; pages.push(pg);
+  };
+  const used = () => { const l = pg.body.lastElementChild; return l ? l.getBoundingClientRect().bottom - pg.body.getBoundingClientRect().top : 0; };
+  /* a block of an exercise goes into this page's copy of the exercise box */
+  const put = u => {
+    let to = pg.body;
+    if (u.box) { const l = to.lastElementChild; if (l && l.pdfBox === u.box) to = l; else { const b = u.box.cloneNode(false); b.pdfBox = u.box; to.appendChild(b); to = b; } }
+    to.appendChild(u.el);
+  };
+  const back = u => { const p = u.el.parentNode; u.el.remove(); if (p !== pg.body && !p.children.length) p.remove(); };
+  const fits = g => { g.forEach(put); if (used() <= PDF_AVAIL + 0.5) { pg.n += g.length; return true; } g.slice().reverse().forEach(back); return false; };
+  const shrink = u => {   /* taller than the room left on the page: laid out wider, then scaled down to the width of the page */
+    put(u);
+    const fit = document.createElement('div'), inner = document.createElement('div');
+    fit.className = 'pdffit'; u.el.replaceWith(fit); inner.appendChild(u.el); fit.appendChild(inner);
+    const w = fit.clientWidth, room = PDF_AVAIL - (fit.getBoundingClientRect().top - pg.body.getBoundingClientRect().top);
+    const tall = k => { inner.style.width = w / k + 'px'; return inner.getBoundingClientRect().height * k; };   /* grows with k */
+    let lo = room / inner.getBoundingClientRect().height, hi = 1;   /* lo fits: wider is never taller */
+    for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (tall(m) <= room) lo = m; else hi = m; }
+    fit.style.height = tall(lo) + 'px'; inner.style.transform = 'scale(' + lo + ')';
+    pg.n++;
+  };
+  let g = [];
+  const flush = () => {
+    const grp = g; g = [];
+    if (!grp.length || fits(grp)) return;
+    if (pg.n) { newPage(); if (fits(grp)) return; }
+    grp.forEach(u => {   /* the group is taller than a page: block by block */
+      if (fits([u])) return;
+      if (pg.n) {        /* the next page — unless the block is taller than a page anyway and this one is still half empty */
+        put(u); const h = u.el.getBoundingClientRect().height; back(u);
+        if (h <= PDF_AVAIL || used() > PDF_AVAIL / 2) { newPage(); if (fits([u])) return; }
+      }
+      shrink(u);
+    });
+  };
+  newPage();
+  us.forEach(u => { if (u.brk) { flush(); if (pg.n) newPage(); return; } g.push(u); if (!u.keep) flush(); });
+  flush();
+  pages.forEach((p, i) => { p.el.lastChild.textContent = (i + 1) + '/' + pages.length; });
+  return pages.map(p => p.el);
+}
+/* one page → a canvas; only this page goes into the copy of the document that html2canvas makes (the rest of the app is skipped) */
+function pdfShot(h2c, host, page) {
+  return h2c(page, {
+    scale: PDF_SCALE, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0,
+    ignoreElements: el => (el.parentNode === document.body && el !== host) || (el.parentNode === host && el !== page),
+    onclone: (doc, el) => {
+      /* html2canvas draws an svg as a picture of it, with the computed styles inlined. KaTeX places some svgs (the hat of
+         \widehat…) with position:absolute and a top: inside such a picture the drawing then moves out of sight.
+         So a box takes the svg's place, and the svg inside it is plain. */
+      el.querySelectorAll('svg').forEach(s => {
+        if (s.ownerSVGElement || !s.style.position || s.style.position === 'static') return;
+        const box = doc.createElement('span'); box.style.cssText = s.style.cssText;
+        s.replaceWith(box); box.appendChild(s);
+        s.style.position = 'static'; ['top', 'right', 'bottom', 'left'].forEach(k => { s.style[k] = 'auto'; }); s.style.margin = '0';
+      });
+      if (doc.fonts && doc.fonts.ready) { doc.body.getBoundingClientRect(); return doc.fonts.ready; }
+    }
+  });
+}
+function pdfJpeg(cv) {
+  return new Promise((ok, no) => {
+    const check = b => (b[0] === 0xFF && b[1] === 0xD8 ? ok(b) : no(new Error('the browser made no JPEG')));
+    const viaUrl = () => { try { const s = atob(cv.toDataURL('image/jpeg', PDF_Q).split(',')[1]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); check(b); } catch (e) { no(e); } };
+    try {
+      if (!cv.toBlob) return viaUrl();
+      cv.toBlob(b => { if (!b) return viaUrl(); (b.arrayBuffer ? b.arrayBuffer() : new Response(b).arrayBuffer()).then(x => check(new Uint8Array(x)), no); }, 'image/jpeg', PDF_Q);
+    } catch (e) { no(e); }
+  });
+}
+/* PDF 1.4: page i is A4 (595.28 × 841.89 pt) filled with picture i (JPEG as it is: /DCTDecode); the title goes into /Info */
+function pdfMake(pics, title) {
+  const enc = new TextEncoder(), parts = [], at = [];
+  let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, dict, data) => { at[n] = len; put(n + ' 0 obj\n' + dict); if (data) { put('\nstream\n'); put(data); put('\nendstream'); } put('\nendobj\n'); };
+  const u16 = s => '<FEFF' + Array.from({ length: s.length }, (_, i) => ('000' + s.charCodeAt(i).toString(16)).slice(-4)).join('').toUpperCase() + '>';
+  const W = '595.28', H = '841.89', n = pics.length, cnt = 4 + 3 * n;
+  put(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10]));   /* %PDF-1.4, then a comment of bytes above 127: the file is binary */
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Count ' + n + ' /Kids [' + pics.map((_, i) => (4 + 3 * i) + ' 0 R').join(' ') + '] >>');
+  obj(3, '<< /Title ' + u16(title) + ' /Producer (Brevet) /CreationDate (D:' + new Date().toISOString().replace(/\D/g, '').slice(0, 14) + 'Z) >>');
+  pics.forEach((p, i) => {
+    const o = 4 + 3 * i, draw = enc.encode('q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im0 Do Q');
+    obj(o, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im0 ' + (o + 2) + ' 0 R >> /ProcSet [/PDF /ImageC] >> /Contents ' + (o + 1) + ' 0 R >>');
+    obj(o + 1, '<< /Length ' + draw.length + ' >>', draw);
+    obj(o + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.data.length + ' >>', p.data);
+  });
+  const xref = len;
+  put('xref\n0 ' + cnt + '\n0000000000 65535 f \n' + at.slice(1).map(x => ('000000000' + x).slice(-10) + ' 00000 n \n').join('') +
+    'trailer\n<< /Size ' + cnt + ' /Root 1 0 R /Info 3 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+/* the whole way: html of a document → pages → pictures → PDF. step(i, n) — page i of n is being drawn; alive() — false once the screen is left */
+async function pdfFile(html, key, title, step, alive) {
+  const h2c = await pdfLib();
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const host = document.createElement('div'); host.className = 'pdfhost'; host.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(host);
+  try {
+    let pages = pdfLayout(host, html, key);
+    if (document.fonts && document.fonts.status === 'loading') { await document.fonts.ready; host.textContent = ''; pages = pdfLayout(host, html, key); }  /* a font came late: lay out again */
+    const pics = [];
+    for (let i = 0; i < pages.length; i++) {
+      step(i, pages.length);
+      await new Promise(r => setTimeout(r, 20));                    /* let the screen show the progress */
+      if (alive && !alive()) throw Object.assign(new Error('gone'), { code: 'gone' });
+      let cv = null;
+      try { cv = await pdfShot(h2c, host, pages[i]); pics.push({ w: cv.width, h: cv.height, data: await pdfJpeg(cv) }); }
+      catch (e) { const er = e instanceof Error ? e : new Error(String(e)); er.page = i + 1; throw er; }
+      finally { if (cv) { cv.width = 0; cv.height = 0; } }          /* iOS keeps the memory of a canvas until it is emptied */
+    }
+    return { blob: pdfMake(pics, title), pages: pics.length };
+  } finally { host.remove(); }
+}
+/* «Brevet 62X — Fractions - addition — задания»: also the title inside the file */
+const pdfName = (mark, title, key) => 'Brevet ' + mark + ' — ' + String(title).replace(/\s*:\s*/g, ' - ').replace(/[\\/*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) + ' — ' + (key ? 'ответы' : 'задания');
+const pdfSize = b => (b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' КБ' : (b / 1048576).toFixed(1).replace('.', ',') + ' МБ');
+function pdfCanShare(f) { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } }
+function pdfSave(f) {
+  const u = URL.createObjectURL(f), a = document.createElement('a');
+  a.href = u; a.download = f.name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+/* the share menu where there is one (Telegram, WhatsApp, mail, «Files»), a download elsewhere.
+   fresh — called right from a tap; otherwise the tap may have been seconds ago and the browser may refuse the menu */
+async function pdfSend(r, fresh) {
+  if (!pdfCanShare(r.file)) { pdfSave(r.file); return 'saved'; }
+  try { await navigator.share({ files: [r.file], title: r.title }); return 'sent'; }
+  catch (e) { return e && e.name === 'AbortError' ? 'closed' : fresh ? 'fail' : 'later'; }
+}
+/* a file made before, straight from a tap; one menu at a time */
+function pdfShare(r) {
+  if (PDF.busy) return;
+  PDF.busy = true;
+  pdfSend(r, true).then(k => pdfState(k, r)).finally(() => { PDF.busy = false; });
+}
+/* the line under the buttons: progress, the file ready (send again, download), or what went wrong */
+function pdfState(kind, a, f) {
+  const e = $('#pdfSt'); if (!e) return;
+  e.hidden = false;
+  if (kind === 'prog') {
+    if (!e.classList.contains('prog')) { e.className = 'pdfst prog'; e.innerHTML = '<span></span><span class="bar"><i></i></span>'; }
+    e.firstChild.textContent = a; e.querySelector('.bar>i').style.width = Math.round(f * 100) + '%';
+    return;
+  }
+  if (kind === 'err') {
+    const why = a && a.code === 'lib'
+      ? 'PDF не получился: не загрузилась часть приложения, которая рисует страницы. Подключитесь к интернету и нажмите ещё раз — дальше PDF будет делаться и без сети.'
+      : 'PDF не получился' + (a && a.page ? ' на странице ' + a.page : '') + '. Попробуйте ещё раз или распечатайте лист кнопкой «Печать».';
+    const tech = a && a.code !== 'lib' ? String((a.name && a.name !== 'Error' ? a.name + ': ' : '') + (a.message || a)).slice(0, 160) : '';
+    e.className = 'pdfst bad'; e.innerHTML = '<span>' + esc(why) + '</span>' + (tech ? '<span class="meta">Причина: ' + esc(tech) + '</span>' : '');
+    return;
+  }
+  const r = a, can = pdfCanShare(r.file);
+  const head = { sent: 'Готово: PDF отправлен.', saved: 'Готово: PDF скачан.', closed: 'PDF готов — его можно отправить.', later: 'PDF готов — нажмите «Отправить».', fail: 'PDF готов, но меню «Поделиться» не открылось — скачайте файл.' }[kind];
+  e.className = 'pdfst ok';
+  e.innerHTML = '<b>' + esc(head) + '</b><span class="meta">' + esc(r.file.name) + ' · ' + r.pages + ' ' + plural(r.pages, 'страница', 'страницы', 'страниц') + ' · ' + pdfSize(r.file.size) + '</span>' +
+    '<div class="row">' + (can ? '<button type="button" class="btn small' + (kind === 'later' ? ' primary' : '') + '" data-pdf="send">' + ico('share') + 'Отправить</button>' : '') + '<button type="button" class="btn small' + (kind === 'fail' ? ' primary' : '') + '" data-pdf="save">' + ico('save') + 'Скачать</button></div>';
+  const s = $('[data-pdf="send"]', e);
+  if (s) s.onclick = () => pdfShare(r);
+  $('[data-pdf="save"]', e).onclick = () => pdfSave(r.file);
+}
+/* «Задания: PDF» / «Ответы: PDF». The same file asked for again goes to the share menu at once (still within the tap). */
+async function pdfRun(key, c) {
+  const o = { sol: PRO.sol, ru: PRO.ru }, id = (key ? 'k' + +o.sol + +o.ru : 't') + ':' + c.norm;
+  if (PDF.busy) return;
+  if (PDF.last && PDF.last.id === id) return pdfShare(PDF.last);
+  const tool = $('.prtool'), alive = () => document.body.contains(tool), btns = $$('button', tool), name = pdfName(c.mark, c.title, key);
+  PDF.busy = true; btns.forEach(b => { b.disabled = true; }); tool.setAttribute('aria-busy', 'true');
+  pdfState('prog', 'Готовлю PDF…', 0.03);
+  try {
+    const html = key ? prKeyHtml(c.sp, c.list, c.mark, o) : prTasksHtml(c.sp, c.list, c.mark);
+    const res = await pdfFile(html, key, name, (i, n) => pdfState('prog', 'Готовлю PDF… страница ' + (i + 1) + ' из ' + n, (i + 0.6) / (n + 0.6)), alive);
+    if (!alive()) return;
+    const r = PDF.last = { id, file: new File([res.blob], name + '.pdf', { type: 'application/pdf' }), title: name, pages: res.pages };
+    pdfState('prog', pdfCanShare(r.file) ? 'Файл готов — открываю меню «Поделиться»…' : 'Файл готов — скачиваю…', 1);
+    const k = await pdfSend(r, false);
+    if (alive()) pdfState(k, r);
+  } catch (e) {
+    if (e && e.code === 'gone') return;
+    console.error(e);
+    if (alive()) pdfState('err', e);
+  } finally {
+    PDF.busy = false;
+    if (alive()) { btns.forEach(b => { b.disabled = false; }); tool.removeAttribute('aria-busy'); }
+  }
+}
+
+/* ---------- the sheet on screen, with the PDF and print buttons ---------- */
 let PRO = { sol: false, ru: false };
 function viewSheet(spec) {
   const sp = prParse(decodeURIComponent(spec)); if (!sp) { toast('Этот лист не открывается: ссылка неполная'); return go('#/pr'); }
   chrome({ title: 'Лист для печати', back: '#/pr', tab: 3 });
   const list = prBuild(sp), norm = prSpec(sp.kind, sp.items), mark = prMark(norm), title = prTitle(sp, list);
-  const tool = '<section class="card prtool"><b>' + esc(title) + '</b><span class="muted">лист ' + mark + ' · ' + list.length + ' ' + (sp.kind === 'p' ? 'задача' : plural(list.length, 'пункт', 'пункта', 'пунктов')) + '. Задания и ответы печатаются отдельно — в окне печати выберите «Сохранить как PDF».</span>' +
-    '<div class="row"><button class="btn primary" id="prT">' + ico('save') + 'Задания: печать / PDF</button><button class="btn" id="prK">' + ico('save') + 'Ответы: печать / PDF</button></div>' +
+  const tool = '<section class="card prtool"><b>' + esc(title) + '</b><span class="muted">лист ' + mark + ' · ' + list.length + ' ' + (sp.kind === 'p' ? 'задача' : plural(list.length, 'пункт', 'пункта', 'пунктов')) + '. Задания и ответы — отдельные файлы: задания для ученика, ответы для вас.</span>' +
+    '<div class="row"><button class="btn primary" id="pdfT">' + ico('share') + 'Задания: PDF</button><button class="btn" id="prT" aria-label="Печать заданий">' + ico('print') + 'Печать</button></div>' +
+    '<div class="row"><button class="btn primary" id="pdfK">' + ico('share') + 'Ответы: PDF</button><button class="btn" id="prK" aria-label="Печать ответов">' + ico('print') + 'Печать</button></div>' +
     '<div class="row"><button class="btn small' + (PRO.sol ? '' : ' primary') + '" data-o="sol:0">Только ответы</button><button class="btn small' + (PRO.sol ? ' primary' : '') + '" data-o="sol:1">Ответы с решениями</button><button class="btn small' + (PRO.ru ? ' primary' : '') + '" data-o="ru">Перевод условий в ответах</button></div>' +
+    '<div class="pdfst" id="pdfSt" role="status" aria-live="polite" hidden></div>' +
     '<div class="row"><button class="btn small" id="prNew">' + ico('redo') + 'Другие числа</button><button class="btn small" id="prLink">' + ico('link') + 'Ссылка на этот лист</button></div>' +
-    '<p class="meta">На iPhone и iPad: «Печать» → разведите двумя пальцами превью страницы → «Поделиться» → «Сохранить в Файлы». Если с экрана «Домой» окно печати не открывается — скопируйте ссылку и откройте её в Safari.</p></section>';
+    '<p class="meta">«PDF» сразу делает файл A4. На iPhone и iPad откроется меню «Поделиться»: Telegram, WhatsApp, почта, «Сохранить в Файлы»; на компьютере файл скачается или откроется то же меню. «Печать» — обычная печать браузера; если с экрана «Домой» она не открывается, откройте ссылку на лист в Safari.</p></section>';
   shell(tool + '<div class="paper tasks" lang="fr">' + prTasksHtml(sp, list, mark) + '</div><div class="paper key">' + prKeyHtml(sp, list, mark, PRO) + '</div>', 'prview');
   const print = which => {
     const cls = which === 'k' ? 'pr-key' : 'pr-tasks', old = document.title;
@@ -100,6 +334,8 @@ function viewSheet(spec) {
     try { window.print(); } catch (e) { toast('Печать недоступна в этом окне — скопируйте ссылку и откройте в браузере', 4000); done(); }
   };
   $('#prT').onclick = () => print('t'); $('#prK').onclick = () => print('k');
+  const pc = { sp, list, mark, title, norm };
+  $('#pdfT').onclick = () => pdfRun(false, pc); $('#pdfK').onclick = () => pdfRun(true, pc);
   $$('[data-o]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.o.split(':'); if (k === 'ru') PRO.ru = !PRO.ru; else PRO.sol = v === '1'; const y = window.scrollY; viewSheet(spec); window.scrollTo(0, y); });
   $('#prNew').onclick = () => go('#/pr/' + prSpec(sp.kind, sp.items.map(x => Object.assign({}, x, { seed: rnd() }))));
   $('#prLink').onclick = () => copyText(location.origin + location.pathname + '#/pr/' + norm);
@@ -108,7 +344,7 @@ function viewSheet(spec) {
 /* ---------- choosing what to print ---------- */
 let PRB = { tab: 'f', topic: '', n: 8, mix: {}, per: 3, pb: '' };
 function viewPrint() {
-  chrome({ title: 'Печать и PDF', back: DB ? '#/tutor' : '#/login', tab: 3 });
+  chrome({ title: 'Печать и PDF', back: DB ? '#/me' : '#/login', tab: 3 });
   const B = PRB, tabs = [['f', 'Тема'], ['m', 'Смешанный'], ['a', 'Partie 1'], ['p', 'Задача'], ['b', 'Brevet blanc']];
   const chOpts = fn => CHAPTERS.map(c => { const xs = fn(c); return xs.length ? '<optgroup label="' + esc(c.ru) + '">' + xs.join('') + '</optgroup>' : ''; }).join('');
   let h = '<section class="card"><p class="muted" style="margin:0">Лист для ученика — только по-французски, как на экзамене, с местом для решения. Ответы — отдельным документом, для вас. Каждый лист можно открыть снова по ссылке: числа в нём останутся те же.</p><div class="segs" role="tablist">' + tabs.map(([k, t]) => '<button type="button" role="tab" class="seg' + (B.tab === k ? ' on' : '') + '" data-tab="' + k + '">' + t + '</button>').join('') + '</div></section>';
