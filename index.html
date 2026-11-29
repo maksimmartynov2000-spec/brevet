@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-11-28·6fb480a4">
+<meta name="app-build" content="2026-11-29·46d20f46">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
@@ -718,7 +718,7 @@ textarea.code{font-family:var(--f-mono);font-size:13px;word-break:break-all}
 .redtx p{margin:3px 0;font-size:17px;line-height:1.5;color:var(--ink)}
 .redtx .katex-display{margin:4px 0;text-align:left}
 
-/* ---------- v2: words, stopwatch, reviews, lesson mode ---------- */
+/* ---------- v2: words, stopwatch, reviews ---------- */
 html.words .w{cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent}
 html.words button .w{cursor:inherit}
 @media (hover:hover){html.words .instr .w:hover,html.words .pctx .w:hover,html.words .redtx .w:hover,html.words .theory .w:hover{box-shadow:0 1.5px 0 var(--amber)}}
@@ -738,23 +738,8 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .wbig{font-family:var(--f-display);font-weight:600;font-size:34px;line-height:1.2;overflow-wrap:anywhere}
 .wru{font-size:19px;line-height:1.4}
 .wcard .row{justify-content:center}
-/* lesson mode: French and Russian together, larger */
-html.lesson .bi>.l-fr,html.lesson .bi>.l-ru{visibility:visible;grid-area:auto}
-html.lesson .bi{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-html.lesson .bi>.l-ru{color:var(--muted);font-size:.9em;border-left:3px solid var(--line);padding-left:10px}
-html.lesson .q .instr,html.lesson .pctx{font-size:21px}
-html.lesson .opt,html.lesson .ordit{font-size:18px}
-html.lesson .sol,html.lesson .redtx{font-size:18.5px}
-@media (min-width:900px){html.lesson .instr>.bi,html.lesson .pctx>.bi{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}html.lesson .instr>.bi>.l-ru,html.lesson .pctx>.bi>.l-ru{font-size:.86em}}
 
 /* ---------- v2: homework, tutor's screens, the official list ---------- */
-.pdots i.wu{border-radius:2px}
-.hwc{display:flex;flex-direction:column;gap:10px;border-color:var(--accent-ink)}
-.hwc.late{border-color:var(--amber);background:var(--warn-soft)}
-.hwc .cont .lt b{font-family:var(--f-display);font-weight:600;font-size:18px}
-.hwc .bar>i{background:var(--accent-ink)}
-.hwl{display:flex;flex-wrap:wrap;gap:6px}
-.hwl span{font-size:13.5px;background:var(--chip);border-radius:7px;padding:3px 9px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill.b{background:var(--accent-soft);color:var(--accent-ink)}
 .hwb details>summary{display:flex;align-items:center;gap:8px;min-height:36px}
 .hbrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit}
@@ -765,17 +750,8 @@ html.lesson .sol,html.lesson .redtx{font-size:18.5px}
 .hbrow .chk{width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;flex:0 0 auto}
 .hbrow .chk .ico{width:18px;height:18px;stroke-width:2.4}
 .hbrow.on .chk{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.nsel{display:flex;gap:4px;flex:0 0 auto}
-.nsel button{min-width:36px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:600;cursor:pointer;color:var(--muted);padding:0 4px;font-variant-numeric:tabular-nums}
-.nsel button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-@media (max-width:520px){.hbrow:not(.pb){flex-direction:column;align-items:stretch;gap:6px}.nsel button{flex:1}}
+@media (max-width:520px){.hbrow:not(.pb){flex-direction:column;align-items:stretch;gap:6px}}
 .segs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.stud{display:flex;flex-direction:column;gap:12px}
-.stud .pstats{margin:0}
-.tbl.kv th{width:96px;vertical-align:top;font-size:13.5px;white-space:nowrap}
-.tbl.kv td{font-size:15.5px;line-height:1.4}
-.tlist{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15.5px;line-height:1.4}
-.tlist b{font-weight:600}
 .auto{display:flex;flex-direction:column;gap:10px;padding:12px 14px}
 .auto.ok{border-color:var(--ok)}
 .autoh{display:flex;gap:10px;align-items:flex-start}
@@ -859,8 +835,14 @@ html.lesson .sol,html.lesson .redtx{font-size:18.5px}
   .tab.on::before{display:none}
   .sticky{bottom:calc(12px + var(--kb-h))}
 }
-@media (min-width:1100px){.page{max-width:1040px}html.lesson .page{max-width:1320px}html.isroot .page{max-width:760px}}
+@media (min-width:1100px){.page{max-width:1040px}html.isroot .page{max-width:760px}}
 .nw{white-space:nowrap}
+
+/* ---------- v3: seven dots of mastery, reviews in the chapter list, the two code buttons ---------- */
+.dots{gap:3px}
+.dots i{width:7px;height:7px}
+.duec{color:var(--warn);font-weight:600}
+.codebtns .btn{flex:1 1 180px}
 </style>
 </head>
 <body>
@@ -18336,7 +18318,8 @@ const APP = {
   tutorTo: 'Максиму Николаевичу',               /* to whom the progress code is sent (dative) */
   tutorBy: 'Максим Николаевич'
 };
-const DBV = 2;                     /* version of the progress format; bump it together with migrate() */
+const DBV = 3;                     /* version of the progress format; bump it together with migrate() */
+const MASTER_N = 7;                /* right answers in a row at the first try that make a topic mastered (owner's decision, 29.11.2026; before — 3) */
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('brevet:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('brevet:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
@@ -18372,8 +18355,15 @@ function newDb(name) {
     kbd: false, vib: true, pinAsk: true
   };
 }
+/* topics mastered under the old rule (3 right in a row) keep the mastery only if their last answers already hold MASTER_N right
+   in a row; the others go back to work, keeping their current run — the student goes on from it (owner's decision, 29.11.2026) */
+const runOf = r => (/1*$/.exec(r || '') || [''])[0].length;
+function oldRuleMastery(sk) {
+  for (const k in sk) { const s = sk[k]; if (s && s.m && runOf(s.r) < MASTER_N) Object.assign(s, { m: 0, md: 0, rv: 0, due: 0, s: runOf(s.r) }); }
+}
 /* older progress is brought up to the current format here.
-   1 → 2: reviews of mastered topics (md, rv, due), my words, homework, readiness by day; «Перевод» is no longer a switch that stays on */
+   1 → 2: reviews of mastered topics (md, rv, due), my words, homework, readiness by day; «Перевод» is no longer a switch that stays on
+   2 → 3: a topic is mastered after MASTER_N right answers in a row (was 3) */
 function migrate(db) {
   const from = db.v || 1;
   ['sk', 'pb', 'days', 'log', 'goalH', 'badges', 'vc', 'rd', 'tips'].forEach(k => { if (!isObj(db[k])) db[k] = {}; });
@@ -18390,6 +18380,7 @@ function migrate(db) {
     if (db.tipTr) db.tips.tr = 1;
     delete db.ru; delete db.tipTr; db.plan = null;
   }
+  if (from < 3) { oldRuleMastery(db.sk); db.plan = null; db.wu = null; }
   db.v = DBV;
   return db;
 }
@@ -18499,7 +18490,7 @@ function sanitizeDb(d) {
   if (isObj(d.sk)) for (const k in d.sk) { const s = d.sk[k]; if (okId(k) && isObj(s)) out.sk[k] = { a: num(s.a, 0, 1e6), c: num(s.c, 0, 1e6), s: num(s.s, 0, 1e6), m: s.m ? 1 : 0, t: T(s.t), d: s.d ? 1 : 0, r: typeof s.r === 'string' ? s.r.replace(/[^01]/g, '').slice(-8) : '', md: T(s.md), rv: num(s.rv, 0, 50), due: T(s.due), tm: num(s.tm, 0, 3600) }; }
   if (isObj(d.pb)) for (const k in d.pb) { const s = d.pb[k]; if (okId(k) && isObj(s)) out.pb[k] = { n: num(s.n, 0, 1e6), best: num(s.best, 0, 1), last: num(s.last, 0, 1), t: T(s.t) }; }
   if (isObj(d.days)) for (const k in d.days) if (okDay(k)) out.days[k] = num(d.days[k], 0, 1e5);
-  if (isObj(d.log)) for (const k in d.log) { const s = d.log[k]; if (okDay(k) && isObj(s)) out.log[k] = { n: num(s.n, 0, 1e5), ok: num(s.ok, 0, 1e5), tr: num(s.tr, 0, 1e5), w: num(s.w, 0, 1e5) }; }
+  if (isObj(d.log)) for (const k in d.log) { const s = d.log[k]; if (okDay(k) && isObj(s)) out.log[k] = { n: num(s.n, 0, 1e5), ok: num(s.ok, 0, 1e5), tr: num(s.tr, 0, 1e5), w: num(s.w, 0, 1e5), sec: num(s.sec, 0, 86400) }; }
   if (isObj(d.old)) out.old = { n: num(d.old.n, 0, 1e7), days: num(d.old.days, 0, 1e5), upto: okDay(d.old.upto) ? d.old.upto : '2026-01-01' };
   if (isObj(d.goalH)) for (const k in d.goalH) if (okDay(k)) out.goalH[k] = num(d.goalH[k], 0, 500);
   if (isObj(d.badges)) for (const k in d.badges) if (okId(k)) out.badges[k] = T(d.badges[k]);
@@ -18537,7 +18528,7 @@ function mergeDb(a, b) {
   /* days: the totals before the common cut must not be counted twice */
   const cut = [a.old && a.old.upto, b.old && b.old.upto].filter(Boolean).sort().pop();
   for (const k in b.days) o.days[k] = Math.max(o.days[k] || 0, b.days[k]);
-  for (const k in b.log) { const x = o.log[k] || { n: 0, ok: 0, tr: 0, w: 0 }, y = b.log[k]; o.log[k] = { n: Math.max(x.n || 0, y.n || 0), ok: Math.max(x.ok || 0, y.ok || 0), tr: Math.max(x.tr || 0, y.tr || 0), w: Math.max(x.w || 0, y.w || 0) }; }
+  for (const k in b.log) { const x = o.log[k] || { n: 0, ok: 0, tr: 0, w: 0 }, y = b.log[k]; o.log[k] = { n: Math.max(x.n || 0, y.n || 0), ok: Math.max(x.ok || 0, y.ok || 0), tr: Math.max(x.tr || 0, y.tr || 0), w: Math.max(x.w || 0, y.w || 0), sec: Math.max(x.sec || 0, y.sec || 0) }; }
   for (const k in b.goalH) if (!o.goalH[k]) o.goalH[k] = b.goalH[k];
   if (cut) {
     const ta = olderTotals(a, cut), tb = olderTotals(b, cut); let n = 0, days = 0;
@@ -18669,6 +18660,8 @@ function packV3(d) {
   const rk = Object.keys(d.rd || {}).filter(okDay).sort(), pick = [];
   if (rk.length) { const lastK = rk[rk.length - 1]; pick.push(lastK); [7, 30].forEach(n => { const lim = addDaysKey(lastK, -n); const k = rk.filter(x => x <= lim).pop(); if (k && !pick.includes(k)) pick.push(k); }); }
   w.vu(pick.length); pick.forEach(k => { w.vu(Math.max(0, k2d(k))); w.u8(d.rd[k]); });
+  /* added later (read only when present): the number of right answers in a row that made these topics mastered */
+  w.u8(MASTER_N);
   let sum = 0; for (const b of w.a) sum = (sum + b) % 251;
   w.a.push(sum);
   return Uint8Array.from(w.a);
@@ -18707,7 +18700,9 @@ function unpackV3(u8) {
     if (r.u8()) { const id = m2t(r.vu()), due = r.vu(), doneAt = m2t(r.vu()), items = []; for (let n = r.vu(); n > 0; n--) { const it = item(); if (it) items.push(it); } d.hw = { id, due: due ? d2k(due - 1) : null, doneAt, items }; }
     for (let n = r.vu(); n > 0; n--) { const id = m2t(r.vu()), due = r.vu(), nn = r.vu(), done = r.vu(), ok = r.vu(), doneAt = m2t(r.vu()); d.hwh.push({ id, due: due ? d2k(due - 1) : null, n: nn, done, ok, doneAt }); }
     for (let n = r.vu(); n > 0; n--) { const k = d2k(r.vu()); d.rd[k] = r.u8(); }
+    d.rule = r.left() > 0 ? r.u8() : 3;          /* a code of a version that mastered topics after 3 right answers */
   } catch (e) { throw new Error(BAD); }
+  if (d.rule < MASTER_N) oldRuleMastery(d.sk);
   return d;
 }
 function progressCode(db) { return 'BRV3.' + b64url(packV3(db || DB)); }
@@ -18825,9 +18820,7 @@ function setTr(on) {
   const b = $('#tTr'); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
   if (VIEW.onTr) VIEW.onTr(!!on);
 }
-/* lesson mode (for the tutor's screen in Zoom): French and Russian together, larger, solutions step by step. A setting of the device. */
-let LESSON = false;
-function setLesson(on) { LESSON = !!on; LS.set('lesson', LESSON); document.documentElement.classList.toggle('lesson', LESSON); }
+
 
 /* ---------- theme (one for the device) ---------- */
 const THEMES = ['auto', 'light', 'dark'], THEME_RU = { auto: 'как в телефоне', light: 'светлая', dark: 'тёмная' };
@@ -18898,10 +18891,9 @@ function chrome(o) {
   $('#abTitle').textContent = VIEW.title;
   $('#abBack').hidden = root;
   const kbOk = VIEW.kb && window.matchMedia && matchMedia('(pointer: coarse)').matches;      /* the keypad switch is for touch screens only */
-  $('#tTr').hidden = !VIEW.tr || LESSON; $('#tKb').hidden = !kbOk;
+  $('#tTr').hidden = !VIEW.tr; $('#tKb').hidden = !kbOk;
   /* screens without «Перевод» (the mock exams) always show the French text */
-  document.documentElement.classList.toggle('tr', !!(VIEW.tr && VIEW.trOn && !LESSON));
-  document.documentElement.classList.toggle('lesson', LESSON && !!VIEW.tr);
+  document.documentElement.classList.toggle('tr', !!(VIEW.tr && VIEW.trOn));
   document.documentElement.classList.toggle('words', !!VIEW.words);
   $('#tTr').setAttribute('aria-pressed', VIEW.trOn ? 'true' : 'false');
   $('#tKb').setAttribute('aria-pressed', DB && DB.kbd ? 'true' : 'false');
@@ -18920,7 +18912,7 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 function route() {
   closeSheet(); stopTimer(); swStop(); closeWord();
   const h = location.hash || '#/';
-  if (!DB && !/^#\/(login|install|eleves)/.test(h)) return viewLogin();
+  if (!DB && !/^#\/(login|install)/.test(h)) return viewLogin();
   for (const [re, fn] of ROUTES) { const m = re.exec(h); if (m) return fn(m); }
   return go('#/');
 }
@@ -19125,12 +19117,12 @@ function tidyIn(spec, v) {
 const gradeField = (spec, v) => grade(spec, tidyIn(spec, v));
 
 /* ===== js/50-learn.js ===== */
-/* ===================== LEARNING MODEL: mastery, reviews, day goal, streak, warm-up, plan, readiness ===================== */
+/* ===================== LEARNING MODEL: mastery, reviews, readiness, what was done today ===================== */
 const TP = id => TOPICS.find(t => t.id === id);
 const PB = id => PROBLEMS.find(p => p.id === id);
 const CH = id => CHAPTERS.find(c => c.id === id);
 const chNum = id => CHAPTERS.findIndex(c => c.id === id) + 1;
-const MAIN = () => TOPICS;                                    /* every topic counts for the plan and the readiness */
+const MAIN = () => TOPICS;                                    /* every topic counts for the readiness */
 const skOf = id => DB.sk[id] || { a: 0, c: 0, s: 0, m: 0, t: 0, r: '' };
 const isM = id => !!(DB.sk[id] && DB.sk[id].m);
 const isWeak = id => { const s = DB.sk[id]; return !!s && /0/.test((s.r || '').slice(-3)) && !/11$/.test(s.r || ''); };
@@ -19139,9 +19131,16 @@ const totalTasks = () => dbTasks(DB);
 const todayKey = () => ymd(new Date());
 const todayN = () => DB.days[todayKey()] || 0;
 const dayLog = () => { const k = todayKey(); return DB.log[k] = Object.assign({ n: 0, ok: 0, tr: 0, w: 0 }, DB.log[k]); };
+/* what was done today on this device, topic by topic and problem by problem — for «Сегодня» (not in the progress code) */
+function today() {
+  const k = todayKey();
+  if (!DB.td || DB.td.day !== k) DB.td = { day: k, tp: {}, pb: {} };
+  return DB.td;
+}
 
-/* A mastered topic comes back with one task after 3, 10 and 30 days (then every 30).
-   Right — the next date; wrong — the topic returns to work and needs three right answers in a row again. */
+/* A topic is mastered after MASTER_N right answers in a row at the first try (30-store.js).
+   A mastered topic is due for a review after 3, 10 and 30 days (then every 30): «Программа» marks it «повторить».
+   Right — the next date; wrong — the topic returns to work and needs MASTER_N right answers in a row again. */
 const REV = [3, 10, 30];
 /* one answer at the first try. → 'new' (just mastered) | 'kept' (review passed) | 'lost' (review failed) | null.
    o.sec — seconds spent on the task */
@@ -19155,24 +19154,22 @@ function record(id, ok, o) {
     if (due && ok) { s.rv = Math.min(7, (s.rv || 0) + 1); s.due = plusDays(now, REV[Math.min(s.rv, REV.length - 1)]); ev = 'kept'; }
     else if (due) { s.m = 0; s.s = 0; s.rv = 0; s.due = 0; ev = 'lost'; }
     else if (!ok) slip(s);
-  } else if (s.s >= 3) { s.m = 1; s.md = now; s.rv = 0; s.due = plusDays(now, REV[0]); ev = 'new'; }
+  } else if (s.s >= MASTER_N) { s.m = 1; s.md = now; s.rv = 0; s.due = plusDays(now, REV[0]); ev = 'new'; }
   if (o && o.sec > 0) s.tm = Math.max(1, Math.min(510, Math.round(s.tm ? 0.7 * s.tm + 0.3 * o.sec : o.sec)));
-  hwNote('t', id, ok);
+  const x = today().tp[id] = today().tp[id] || { n: 0, ok: 0, ev: null }; x.n++; if (ok) x.ok++; if (ev) x.ev = ev;
   dayNote(ok);
-  if (ev === 'new') { const t = TP(id); celebrate({ ic: 'check', title: 'Тема освоена', text: (t ? t.ru : '') + ' — три верных ответа подряд. Через 3 дня она вернётся одним заданием на повторение.' }); }
-  checkBadges();
+  if (ev === 'new') { const t = TP(id); celebrate({ ic: 'check', title: 'Тема освоена', text: (t ? t.ru : '') + ' — ' + MASTER_N + ' верных ответов подряд. Через 3 дня в «Программе» у неё появится пометка «повторить».' }); }
   return ev;
 }
-/* a mistake in a mastered topic outside a review (a mixed set, a mock exam): the topic is asked again in the next warm-up */
+/* a mistake in a mastered topic outside a review (a mixed set, a mock exam): the topic is marked «повторить» at once */
 function slip(s) { s.rv = Math.max(0, (s.rv || 0) - 1); s.due = Date.now(); }
-/* every checked answer of the day: the counters, the readiness of the day, the day goal */
+/* every checked answer of the day: the counters and the readiness of the day */
 function dayNote(ok) {
   const k = todayKey(); DB.days[k] = (DB.days[k] || 0) + 1;
   const lg = dayLog(); lg.n++; if (ok) lg.ok++;
-  DB.rd[k] = ready().p; DB.bs = Math.max(DB.bs || 0, streak());
+  DB.rd[k] = ready().p;
   trimOld();
   save();
-  if (DB.days[k] === GOAL()) celebrate({ ic: 'flame', title: 'Цель дня выполнена!', text: 'Серия: ' + dn(streak()) + ' подряд. Так держать!' });
 }
 /* more than 400 days of history: the oldest days are kept as one total */
 function trimOld() {
@@ -19183,32 +19180,18 @@ function trimOld() {
   const rk = Object.keys(DB.rd).sort(); rk.slice(0, Math.max(0, rk.length - 200)).forEach(k => delete DB.rd[k]);
 }
 
-/* ---------- day goal and streak ---------- */
-function autoGoal() {
-  const left = MAIN().filter(t => !isM(t.id)).length, days = Math.max(7, daysTo(APP.exam) - 14);
-  return Math.max(10, Math.min(30, Math.round(left * 6 / days / 5) * 5 || 10));
-}
-function GOAL() { if (DB.goal) return DB.goal; const k = todayKey(); if (!DB.goalH[k]) DB.goalH[k] = autoGoal(); return DB.goalH[k]; }
-const goalFor = k => k === todayKey() ? GOAL() : (DB.goalH[k] || DB.goal || 15);
-function streak() {
-  let s = 0; const d = today0();
-  if ((DB.days[ymd(d)] || 0) < goalFor(ymd(d))) d.setDate(d.getDate() - 1);
-  while ((DB.days[ymd(d)] || 0) >= goalFor(ymd(d)) && (DB.days[ymd(d)] || 0) > 0) { s++; d.setDate(d.getDate() - 1); }
-  return s;
-}
-function bestStreak() {
-  const ks = Object.keys(DB.days).sort(); let best = 0, cur = 0, prev = null;
-  ks.forEach(k => { const ok = DB.days[k] >= goalFor(k); if (ok && prev && addDaysKey(prev, 1) === k && cur) cur++; else cur = ok ? 1 : 0; best = Math.max(best, cur); prev = k; });
-  return Math.max(best, DB.bs || 0);
-}
-/* the last n days: days with work, answers, right at the first try, translations opened, words looked up */
-function lastDays(n) {
-  const out = { days: 0, n: 0, ok: 0, tr: 0, w: 0 }; const d = today0();
-  for (let i = 0; i < n; i++) { const k = ymd(d), c = DB.days[k] || 0, lg = DB.log[k] || {}; if (c) { out.days++; out.n += c; out.ok += Math.min(c, lg.ok || 0); out.tr += lg.tr || 0; out.w += lg.w || 0; } d.setDate(d.getDate() - 1); }
-  return out;
-}
+/* ---------- time spent studying today ----------
+   Counted every 15 seconds while a task is on screen (a topic, a problem, a mock exam, the words) and the student
+   has touched the screen or the keyboard within the last minute: a phone left open on a task does not count. */
+let ACT = 0;
+['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { ACT = Date.now(); }, true));
+const STUDY = /^#\/(t\/|pb\/|exam\/run|mots\/rev)/;
+setInterval(() => {
+  if (!DB || READONLY || document.visibilityState !== 'visible' || Date.now() - ACT > 60000 || !STUDY.test(location.hash)) return;
+  const lg = dayLog(); lg.sec = (lg.sec || 0) + 15; saveSoon();
+}, 15000);
 
-/* ---------- a task of a topic that needs no calculator (Partie 1, the warm-up) ---------- */
+/* ---------- a task of a topic that needs no calculator (Partie 1) ---------- */
 const rnd = () => Math.floor(Math.random() * 1e9);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function noCalcItem(t) {
@@ -19219,57 +19202,6 @@ function noCalcItem(t) {
   return null;
 }
 const isShort = t => !t.calc && t.ch !== 'lg';              /* can be asked in Partie 1: no calculator, and it is maths, not the language trainer */
-
-/* ---------- the warm-up: five short questions without a calculator, like Partie 1 ----------
-   First the topics whose review is due, then the ones with recent mistakes, then the mastered ones not seen for the longest time.
-   Only topics the student has already worked on: a warm-up repeats, it does not teach. */
-const WU_N = 5;
-function warmupPool() {
-  const seen = TOPICS.filter(t => isShort(t) && DB.sk[t.id] && (DB.sk[t.id].a || DB.sk[t.id].m));
-  const due = seen.filter(t => isDue(t.id)).sort((a, b) => DB.sk[a.id].due - DB.sk[b.id].due);
-  const weak = shuffle(seen.filter(t => !isDue(t.id) && isWeak(t.id)));
-  const rest = seen.filter(t => !isDue(t.id) && !isWeak(t.id)).sort((a, b) => (DB.sk[a.id].t || 0) - (DB.sk[b.id].t || 0));
-  return due.concat(weak, rest);
-}
-function warmup() {
-  const k = todayKey();
-  if (DB.wu && DB.wu.day === k) return DB.wu;
-  const items = warmupPool().slice(0, WU_N + 3).map(noCalcItem).filter(Boolean).slice(0, WU_N);
-  DB.wu = { day: k, items: items.length >= 3 ? items : [], i: 0, ok: 0 };
-  return DB.wu;
-}
-const wuLeft = () => { const w = warmup(); return Math.max(0, w.items.length - w.i); };
-
-/* ---------- plan: topics in order (base first), spread over the days left ---------- */
-function planOrder() {
-  const rest = MAIN().filter(t => !isM(t.id));
-  const out = [];
-  [1, 2].forEach(l => {
-    const byCh = CHAPTERS.map(c => rest.filter(t => t.lvl === l && t.ch === c.id));
-    for (let i = 0; byCh.some(a => a.length > i); i++) byCh.forEach(a => { if (a[i]) out.push(a[i].id); });
-  });
-  return out;
-}
-/* today's topics: fixed for the day once chosen. First the reviews the warm-up cannot hold (topics with a calculator),
-   then a topic with recent mistakes, then the new ones in order. */
-function todayPlan() {
-  const k = todayKey();
-  if (!DB.plan || DB.plan.day !== k) {
-    const per = Math.max(2, Math.round(GOAL() / 6));
-    const inWu = new Set(warmup().items.map(x => x.tid));
-    const due = MAIN().filter(t => isDue(t.id) && !inWu.has(t.id)).sort((a, b) => DB.sk[a.id].due - DB.sk[b.id].due).map(t => t.id).slice(0, 2);
-    const weak = MAIN().filter(t => isM(t.id) && isWeak(t.id) && !due.includes(t.id) && !inWu.has(t.id)).map(t => t.id).slice(0, 1);
-    const ids = []; due.concat(weak, planOrder()).forEach(id => { if (!ids.includes(id) && ids.length < per + due.length) ids.push(id); });
-    DB.plan = { day: k, ids, rev: due };
-    save();
-  }
-  return DB.plan.ids;
-}
-const sinceToday = s => !!s && s.t >= today0().getTime();
-/* a plan item is done: a review — answered today; a topic — mastered, or three right in a row today */
-const doneToday = id => { const s = DB.sk[id]; if (!s) return false; if (DB.plan && (DB.plan.rev || []).includes(id)) return sinceToday(s) && !isDue(id) && (!!s.m || /111$/.test(s.r || '')); return !!s.m || (sinceToday(s) && /111$/.test(s.r || '')); };
-function planNext() { const ids = todayPlan(); return ids.find(id => TP(id) && !doneToday(id)) || null; }
-function planDone() { return todayPlan().filter(id => doneToday(id)).length; }
 
 /* ---------- readiness for the brevet ---------- */
 function ready() {
@@ -19287,45 +19219,17 @@ function readyDelta(n) {
 }
 function chProgress(ch) { const ts = MAIN().filter(t => t.ch === ch); return [ts.filter(t => isM(t.id)).length, ts.length]; }
 
-/* ---------- badges (the ids and their order are fixed in BADGE_IDS, 32-code.js) ---------- */
-function badgeList() {
-  const tt = totalTasks(), bs = Math.max(bestStreak(), streak());
-  const blancs = DB.exams.filter(e => e.mode === 'blanc'), best = Math.max(0, ...blancs.map(e => e.note));
-  const pbDone = Object.values(DB.pb).filter(x => x.best >= 0.6).length;
-  const chDone = CHAPTERS.filter(c => { const [a, b] = chProgress(c.id); return b && a === b; }).length;
-  const mainLeft = MAIN().filter(t => !isM(t.id)).length;
-  const hwDone = (DB.hwh || []).filter(h => h.doneAt).length + (DB.hw && DB.hw.doneAt && !(DB.hwh || []).some(h => h.id === DB.hw.id) ? 1 : 0);
-  const words = Object.values(DB.vc || {}).filter(v => v.s >= 3).length;
-  const revs = Object.values(DB.sk).reduce((s, x) => s + (x.rv || 0), 0);
-  return [
-    { id: 'first', ic: 'check', t: 'Первый шаг', d: 'Первый ответ', v: Math.min(tt, 1), n: 1 },
-    { id: 't100', ic: 'target', t: 'Сотня', d: '100 заданий', v: tt, n: 100 },
-    { id: 't500', ic: 'target', t: 'Пятьсот', d: '500 заданий', v: tt, n: 500 },
-    { id: 't1500', ic: 'target', t: 'Марафон', d: '1500 заданий', v: tt, n: 1500 },
-    { id: 's3', ic: 'flame', t: 'Три дня', d: 'Цель дня 3 дня подряд', v: bs, n: 3 },
-    { id: 's7', ic: 'flame', t: 'Неделя', d: 'Цель дня 7 дней подряд', v: bs, n: 7 },
-    { id: 's30', ic: 'flame', t: 'Месяц', d: 'Цель дня 30 дней подряд', v: bs, n: 30 },
-    { id: 'diag', ic: 'list', t: 'Старт', d: 'Стартовая проверка', v: DB.diag ? 1 : 0, n: 1 },
-    { id: 'ch', ic: 'books', t: 'Глава', d: 'Освоена целая глава', v: chDone, n: 1 },
-    { id: 'pb10', ic: 'pen', t: 'Решатель', d: '10 задач Partie 2', v: pbDone, n: 10 },
-    { id: 'blanc', ic: 'exam', t: 'Brevet blanc', d: 'Первый полный пробник', v: blancs.length, n: 1 },
-    { id: 'b14', ic: 'trophy', t: 'Уверенно', d: 'Brevet blanc на 14+', v: best >= 14 ? 1 : 0, n: 1 },
-    { id: 'b17', ic: 'trophy', t: 'Très bien', d: 'Brevet blanc на 17+', v: best >= 17 ? 1 : 0, n: 1 },
-    { id: 'all', ic: 'star', t: 'Всё освоено', d: 'Все темы бревета', v: mainLeft === 0 && MAIN().length ? 1 : 0, n: 1 },
-    { id: 'hw5', ic: 'book', t: 'Домашние', d: '5 домашних заданий', v: hwDone, n: 5 },
-    { id: 'w20', ic: 'dico', t: 'Слова', d: '20 слов выучено', v: words, n: 20 },
-    { id: 'rev30', ic: 'redo', t: 'Память', d: '30 повторений без ошибок', v: revs, n: 30 }
-  ];
-}
-function checkBadges() {
-  let got = false;
-  badgeList().forEach(b => { if (b.v >= b.n && !DB.badges[b.id]) { DB.badges[b.id] = Date.now(); got = true; if (b.id !== 'first') celebrate({ ic: b.ic, title: 'Новый значок: ' + b.t, text: b.d }); } });
-  if (got) save();
+/* ---------- the order of the topics in a chapter, as on its screen: base first, then the brevet level ---------- */
+const chTopics = ch => [1, 2].flatMap(l => TOPICS.filter(t => t.ch === ch && t.lvl === l));
+/* after a topic is mastered: the next topic of its chapter that is not mastered yet (null — nothing left after it) */
+function nextTopic(id) {
+  const t = TP(id); if (!t) return null;
+  const list = chTopics(t.ch), i = list.findIndex(x => x.id === id);
+  return list.slice(i + 1).find(x => !isM(x.id)) || null;
 }
 
 /* ===================== PRACTICE: one topic, endless questions =====================
-   mode: a topic id — that topic; 'plan' — the plan of the day; 'wu' — the warm-up (a fixed set of questions);
-         'hw' — the topics of the homework; 'err' — topics with recent mistakes; 'mix:<chapter>' — a chapter mixed */
+   mode: a topic id — that topic; 'err' — topics with recent mistakes; 'mix:<chapter>' — a chapter mixed */
 let P = null;                /* { mode, id, it, vi, seed, vals, tries, hint, sol, done, ok, fb, n, tr, due, t0, away, sec } */
 const VROT = {};
 function pickVi(t) { const k = VROT[t.id] = ((VROT[t.id] == null ? Math.floor(Math.random() * t.variants) : VROT[t.id] + 1)) % t.variants; return k; }
@@ -19334,12 +19238,9 @@ function makeItem(t) {
   let it; try { it = t.gen(mkRng(seed), vi); } catch (e) { console.error(t.id, e); it = null; }
   return { it, vi, seed };
 }
-const SETS = ['plan', 'err', 'hw', 'wu'];
-const isSet = mode => SETS.includes(mode) || mode.startsWith('mix:');
-/* which topic a practice mode serves next (null — the set is finished) */
+const isSet = mode => mode === 'err' || mode.startsWith('mix:');
+/* which topic a practice mode serves next (null — nothing left) */
 function nextTopicFor(mode, cur) {
-  if (mode === 'plan') return planNext();
-  if (mode === 'hw') { const it = hwNextTopic(); return it ? it.id : null; }
   if (mode.startsWith('mix:')) {
     const ch = mode.slice(4); const ts = TOPICS.filter(t => t.ch === ch);
     const pool = ts.filter(t => !isM(t.id)); const src = pool.length && Math.random() < 0.7 ? pool : ts;
@@ -19349,58 +19250,30 @@ function nextTopicFor(mode, cur) {
   return cur;
 }
 function viewPractice(mode) {
-  if (mode === 'wu') { const w = warmup(); if (w.i >= w.items.length) return viewWarmupDone(); P = { mode, id: w.items[w.i].tid, n: 0 }; return newQuestion(); }
   const id = isSet(mode) ? nextTopicFor(mode, null) : mode;
   const t = TP(id);
   if (!t) {
-    if (mode === 'err') return shell('<section class="card"><h3>Ошибок нет</h3><p class="muted">Сейчас нет тем, где последние ответы были с ошибками. Отличная работа!</p><a class="btn primary" href="#/">На главную</a></section>'), chrome({ title: 'Работа над ошибками', back: '#/' });
-    if (mode === 'plan') return viewSetDone('plan');
-    if (mode === 'hw') return go('#/hw');
+    if (mode === 'err') { P = null; swStop(); chrome({ title: 'Работа над ошибками', back: '#/prog', tab: 1 }); return shell('<section class="card"><h3>Ошибок нет</h3><p class="muted">Сейчас нет тем, где последние ответы были с ошибками. Отличная работа!</p><a class="btn primary" href="#/prog">К программе</a></section>'); }
     return go('#/prog');
   }
   P = { mode, id, n: 0 }; newQuestion();
 }
 function newQuestion(keepTopic) {
-  let fixed = null;
-  if (P.mode === 'wu') { const w = warmup(); if (w.i >= w.items.length) return viewWarmupDone(); fixed = w.items[w.i]; P.id = fixed.tid; }
-  else if (!keepTopic && P.mode !== P.id) {
+  if (!keepTopic && P.mode !== P.id) {
     const nx = nextTopicFor(P.mode, P.id);
-    if (!nx) return viewSetDone(P.mode);
+    if (!nx) return viewPractice(P.mode);
     if (nx !== P.id) { P.switched = TP(P.id) && P.n ? P.id : null; P.id = nx; }
   }
-  const t = TP(P.id); let it, vi, seed;
-  if (fixed) { vi = fixed.vi % t.variants; seed = fixed.seed; try { it = t.gen(mkRng(seed), vi); } catch (e) { console.error(t.id, e); it = null; } }
-  else ({ it, vi, seed } = makeItem(t));
+  const { it, vi, seed } = makeItem(TP(P.id));
   startItem(it, vi, seed);
 }
 /* a task on screen, from zero: nothing typed, no hints, French text, the stopwatch at 0:00 */
 function startItem(it, vi, seed) {
-  Object.assign(P, { it, vi, seed, vals: {}, tries: 0, hint: 0, sol: false, step: 1, done: false, ok: null, fb: null, rec: false, tr: false, trc: false, tip: null, due: isDue(P.id), t0: Date.now(), away: 0, hid: 0, sec: 0, marks: [] });
+  Object.assign(P, { it, vi, seed, vals: {}, tries: 0, hint: 0, sol: false, done: false, ok: null, fb: null, rec: false, tr: false, trc: false, tip: null, due: isDue(P.id), t0: Date.now(), away: 0, hid: 0, sec: 0, marks: [], ev: null });
   renderPractice(true);
 }
-/* a set of questions is over: the plan of the day or the homework topics */
-function viewSetDone(mode) {
-  P = null; swStop();
-  if (mode === 'hw') return go('#/hw');
-  if (mode !== 'plan') return go('#/');
-  chrome({ title: 'План на сегодня', back: '#/', tab: 0 });
-  const n = todayN(), G = GOAL(), more = planOrder().filter(id => !todayPlan().includes(id)).length;
-  shell('<section class="nextbox hot"><b class="t">' + ico('check') + ' План на сегодня выполнен</b><span class="muted">' + (n >= G ? 'И цель дня тоже: ' + n + ' из ' + G + '.' : 'До цели дня осталось ' + (G - n) + ' — можно добрать задачей Partie 2 или следующей темой.') + '</span><div class="row">' +
-    (more ? '<button class="btn primary" id="bMore">' + ico('play') + 'Ещё тема по плану</button>' : '') + '<a class="btn' + (more ? '' : ' primary') + '" href="#/prog">Задачи Partie 2</a><a class="btn ghost" href="#/">На главную</a></div></section>');
-  if ($('#bMore')) $('#bMore').onclick = () => { const add = planOrder().filter(id => !DB.plan.ids.includes(id)).slice(0, 2); DB.plan.ids.push(...add); save(); go('#/t/plan'); route(); };
-}
-function viewWarmupDone() {
-  P = null; swStop();
-  const w = warmup(); chrome({ title: 'Разминка', back: '#/', tab: 0 });
-  if (!w.items.length) return go('#/');
-  const next = hwOpen() && hwNextStep() ? ['Домашнее задание', hwNextStep()] : planNext() ? ['Дальше по плану', '#/t/plan'] : null;
-  const due = vcDue().length;
-  shell('<section class="nextbox hot"><b class="t">' + ico('check') + ' Разминка: ' + w.ok + ' из ' + w.items.length + '</b><span class="muted">' + (w.ok === w.items.length ? 'Всё верно с первой попытки. Так и будет в Partie 1: коротко и без калькулятора.' : 'Темы с ошибками вернутся в следующих разминках — так они не забудутся к экзамену.') + '</span><div class="row">' +
-    (next ? '<a class="btn primary" href="' + next[1] + '">' + ico('play') + next[0] + '</a>' : '') + (due ? '<a class="btn" href="#/mots/rev">' + ico('dico') + 'Слова на повторение: ' + due + '</a>' : '') + '<a class="btn ghost" href="#/">На главную</a></div></section>');
-}
-const SET_TITLE = { plan: 'План на сегодня', err: 'Работа над ошибками', wu: 'Разминка', hw: 'Домашнее задание' };
-function practiceTitle() { return SET_TITLE[P.mode] || (P.mode.startsWith('mix:') ? 'Вперемешку' : 'Тренировка'); }
-const practiceBack = t => (P.mode === 'hw' ? '#/hw' : SETS.includes(P.mode) ? '#/' : '#/ch/' + t.ch);
+function practiceTitle() { return P.mode === 'err' ? 'Работа над ошибками' : P.mode.startsWith('mix:') ? 'Вперемешку' : 'Тренировка'; }
+const practiceBack = t => (P.mode === 'err' ? '#/prog' : '#/ch/' + t.ch);
 
 /* ---------- the stopwatch of a task: quiet, counts only while the page is on screen ---------- */
 let SW = 0;
@@ -19426,7 +19299,6 @@ function renderPractice(fresh) {
   let h = '<section class="card q" id="qcard">';
   h += '<div class="qtop"><div class="qname"><b>' + esc(t.ru) + '</b><span class="frn" lang="fr">' + esc(t.fr) + '</span></div>' + dotsHtml(s) + '</div>';
   h += '<div class="chips">' + (it.calc ? '<span class="chip">' + ico('calc') + 'с калькулятором</span>' : '<span class="chip warn">' + ico('nocalc') + 'без калькулятора</span>') + lvlChip(t.lvl) +
-    (P.mode === 'wu' ? '<span class="chip">вопрос ' + Math.min(DB.wu.items.length, DB.wu.i + (P.done ? 0 : 1)) + ' из ' + DB.wu.items.length + '</span>' : '') +
     (P.due ? '<span class="chip ok">' + ico('redo') + 'повторение</span>' : '') + (P.switched ? '<span class="chip ok">' + ico('check') + 'следующая тема</span>' : '') + swChip() + '</div>';
   /* the hint about tapping words — only where the statement is French (in «Язык бревета» the question itself may be in Russian) */
   if (it.q && typeof it.q === 'object' && it.q.fr !== it.q.ru) h += tipHtml('tr', 'Условие по-французски, как на экзамене. Незнакомое слово — нажми на него, появится перевод. Весь текст по-русски — кнопка «Перевод» вверху.');
@@ -19435,7 +19307,7 @@ function renderPractice(fresh) {
   h += '<div id="fb">' + fbHtml() + '</div>';
   h += '<div class="row qbtns">' + practiceButtons(t) + '</div>';
   if (P.hint) h += '<div class="hints">' + t.hints.slice(0, P.hint).map((x, i) => '<div class="hint"><b>Подсказка ' + (i + 1) + '.</b> ' + rt(x) + '</div>').join('') + '</div>';
-  if (P.sol) h += '<div class="solbox"><h3>Решение</h3><div class="ansline">Ответ: ' + answerHtml(it.ans) + '</div>' + solHtml(it, LESSON ? P.step : null) + '</div>';
+  if (P.sol) h += '<div class="solbox"><h3>Решение</h3><div class="ansline">Ответ: ' + answerHtml(it.ans) + '</div>' + solHtml(it) + '</div>';
   if (P.done || P.tries) h += '<button type="button" class="linkbtn" id="bReport">Нашёл ошибку в задании? Сообщить</button>';
   h += '</section>';
   h += nextBox(t);
@@ -19452,12 +19324,16 @@ function renderPractice(fresh) {
   if (b('bSol')) b('bSol').onclick = showSolution;
   if (b('bNext')) b('bNext').onclick = () => newQuestion();
   if (b('bSame')) b('bSame').onclick = () => newQuestion(true);
-  if (b('bStep')) b('bStep').onclick = () => { P.step++; renderPractice(); };
   if (b('bReport')) b('bReport').onclick = () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k]));
   P.switched = null;
 }
 const lvlChip = l => (l === 1 || l === 2 ? '<span class="chip lvl' + l + '">' + ['', 'база', 'бревет'][l] + '</span>' : '');
-function dotsHtml(s) { const r = (s.r || '').slice(-3).padStart(3, '-'); return '<div class="dots" title="три верных подряд — тема освоена">' + [...r].map(c => '<i class="' + (c === '1' ? 'on' : c === '0' ? 'x' : '') + '"></i>').join('') + (s.m ? '<b>' + ico('check') + '</b>' : '') + '</div>'; }
+/* progress towards mastery: MASTER_N dots, one per right answer in a row; a red first dot — the last answer was wrong */
+function dotsHtml(s) {
+  const n = MASTER_N, k = s.m ? n : Math.min(n, s.s || 0), miss = !s.m && /0$/.test(s.r || '');
+  let h = ''; for (let i = 0; i < n; i++) h += '<i class="' + (i < k ? 'on' : i === 0 && miss ? 'x' : '') + '"></i>';
+  return '<div class="dots" title="' + n + ' верных подряд — тема освоена' + (s.m ? '' : '; сейчас подряд: ' + k) + '">' + h + (s.m ? '<b>' + ico('check') + '</b>' : '') + '</div>';
+}
 const partCls = i => P.marks && P.marks[i] ? ' ' + P.marks[i] : '';
 const fieldState = i => ({ mark: P.marks && P.marks[i], reveal: P.done && P.ok === false, lock: P.done });
 function fbHtml() {
@@ -19470,12 +19346,11 @@ function practiceButtons(t) {
     (P.hint < t.hints.length ? '<button class="btn" id="bHint">' + ico('bulb') + 'Подсказка ' + (P.hint + 1) + '/' + t.hints.length + '</button>' : '') +
     '<button class="btn ghost" id="bSol">Решение</button>';
 }
-/* the first answer to a task is the one that counts: for the topic, for the day, for the warm-up and the homework */
+/* the first answer to a task is the one that counts: for the topic and for the day */
 function recordFirst(ok) {
   if (P.rec) return; P.rec = true; P.n++; P.sec = swSec(); swStop();
   const answered = ok != null;                       /* null — the solution was opened without an answer: no time is kept */
   P.ev = record(P.id, !!ok, answered ? { sec: P.sec } : null);
-  if (P.mode === 'wu') { const w = warmup(); w.i++; if (ok) w.ok++; save(); }
 }
 const revText = id => { const s = skOf(id); return s.due ? 'следующее — через ' + dn(Math.max(1, Math.round((s.due - today0().getTime()) / 864e5))) : ''; };
 function checkPractice() {
@@ -19499,7 +19374,7 @@ function checkPractice() {
     P.fb = { cls: 'ok', t: first ? 'Верно!' : 'Теперь верно', m: first ? (P.ev === 'kept' ? 'Повторение пройдено: ' + revText(P.id) + '.' : '') : 'Засчитывается как ошибка с первой попытки — но разобраться важнее.' };
   } else {
     vib([40, 60, 40]);
-    P.fb = { cls: near ? 'near' : 'bad', t: near ? 'Почти' : 'Пока неверно', m: (msg || '') + (P.tries >= 2 ? ' Посмотри подсказку или решение — и попробуй следующее задание.' : ' Исправь ответ и проверь ещё раз.') + (first && P.ev === 'lost' ? ' Тема возвращается в работу: нужны снова три верных ответа подряд.' : '') };
+    P.fb = { cls: near ? 'near' : 'bad', t: near ? 'Почти' : 'Пока неверно', m: (msg || '') + (P.tries >= 2 ? ' Посмотри подсказку или решение — и попробуй следующее задание.' : ' Исправь ответ и проверь ещё раз.') + (first && P.ev === 'lost' ? ' Тема возвращается в работу: снова нужны ' + MASTER_N + ' верных ответов подряд.' : '') };
   }
   renderPractice();
   if (!allOk) { const c = $('#qcard'); if (c) { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); } }
@@ -19510,14 +19385,14 @@ function showSolution() {
   renderPractice();
   const sb = $('.solbox'); if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+/* the topic is mastered: the next topic of the chapter, or back to the list of chapters when nothing is left after it */
 function nextBox(t) {
   const s = skOf(t.id);
-  if (!P.done) return '';
-  if (s.m && P.mode === t.id) {
-    const nx = planNext(); const nt = nx && nx !== t.id ? TP(nx) : null;
-    return '<section class="nextbox hot"><b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">Можно закрепить ещё парой заданий или идти дальше. ' + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span><div class="row">' + (nt ? '<a class="btn primary" href="#/t/plan">Дальше по плану: ' + esc(nt.ru) + '</a>' : '<a class="btn primary" href="#/ch/' + t.ch + '">К главе</a>') + '</div></section>';
-  }
-  return '';
+  if (!P.done || !s.m || P.mode !== t.id) return '';
+  const nx = nextTopic(t.id), all = chTopics(t.ch).every(x => isM(x.id));
+  return '<section class="nextbox hot"><b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span><div class="row">' +
+    (nx ? '<a class="btn primary" href="#/t/' + nx.id + '">' + ico('play') + 'Следующая тема: ' + esc(nx.ru) + '</a>'
+      : '<a class="btn primary" href="#/prog">' + ico('books') + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
 /* one-time hints: shown until the student has used the thing they describe (or has seen the hint on five tasks).
    On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить». */
@@ -19531,19 +19406,18 @@ function tipOff(k) { if (!DB || DB.tips[k]) return; DB.tips[k] = 1; saveSoon(); 
 function focusFirst() { if (window.matchMedia && matchMedia('(pointer: coarse)').matches) return; const i = $('#app input.inp:not([readonly])'); if (i) i.focus({ preventScroll: true }); }
 
 /* ===================== PROBLEM (Partie 2): a context and several questions ===================== */
-let Q2 = null;               /* { id, seed, p, tr, st: [{ vals, tries, done, ok, fb, sol, step, rec }] } */
+let Q2 = null;               /* { id, seed, p, tr, st: [{ vals, tries, done, ok, fb, sol, rec }] } */
 function viewProblem(id, seed) {
   const pb = PB(id); if (!pb) return go('#/prog');
   seed = seed || Math.floor(Math.random() * 1e9);
   let p; try { p = pb.gen(mkRng(seed)); } catch (e) { console.error(id, e); return shell('<section class="card"><p>Не получилось составить задачу.</p></section>'); }
   P = null; swStop();
-  Q2 = { id, seed, p, tr: false, trc: false, st: p.qs.map(() => ({ vals: {}, tries: 0, done: false, ok: null, fb: null, sol: false, step: 1, rec: false })) };
+  Q2 = { id, seed, p, tr: false, trc: false, st: p.qs.map(() => ({ vals: {}, tries: 0, done: false, ok: null, fb: null, sol: false, rec: false })) };
   renderProblem(true);
 }
 function renderProblem(fresh) {
   const pb = PB(Q2.id), p = Q2.p;
-  const inHw = hwOpen() && DB.hw.items.some(it => it.k === 'p' && it.id === Q2.id);
-  chrome({ title: 'Задача Partie 2', back: inHw ? '#/hw' : '#/ch/' + pb.ch, tr: true, trOn: Q2.tr, words: true, kb: true, onTr: on => { Q2.tr = on; if (on && !Q2.trc) { Q2.trc = true; dayLog().tr++; tipOff('tr'); saveSoon(); } } });
+  chrome({ title: 'Задача Partie 2', back: '#/ch/' + pb.ch, tr: true, trOn: Q2.tr, words: true, kb: true, onTr: on => { Q2.tr = on; if (on && !Q2.trc) { Q2.trc = true; dayLog().tr++; tipOff('tr'); saveSoon(); } } });
   let h = '<section class="card pbhead"><div class="qname"><b>' + esc(pb.ru) + '</b><span class="frn" lang="fr">' + esc(pb.fr) + '</span></div><div class="chips"><span class="chip">' + ico('calc') + 'с калькулятором</span><span class="chip">' + pb.pts + ' ' + plural(pb.pts, 'балл', 'балла', 'баллов') + '</span><span class="chip src">по мотивам: ' + esc(pb.src) + '</span></div>';
   if (p.ctx) h += '<div class="pctx instr">' + bt(p.ctx) + '</div>';
   if (p.fig) h += '<div class="figw">' + p.fig + '</div>';
@@ -19555,15 +19429,14 @@ function renderProblem(fresh) {
     h += '<div class="ansbox' + (fs.length > 1 ? ' multi' : '') + '">' + fs.map((f, i) => '<div class="part' + (S.marks && S.marks[i] ? ' ' + S.marks[i] : '') + '">' + fieldHtml(f, 'q' + qi + 'f' + i, S.vals['q' + qi + 'f' + i], { mark: S.marks && S.marks[i], reveal: S.done && S.ok === false, lock: S.done }) + '</div>').join('') + '</div>';
     if (S.fb) h += '<div class="fb pop ' + S.fb.cls + '"><b class="t">' + S.fb.t + '</b>' + (S.fb.m ? '<span>' + S.fb.m + '</span>' : '') + '</div>';
     h += '<div class="row">' + (S.done ? '' : '<button class="btn primary" data-chk="' + qi + '">' + ico('check') + 'Проверить</button>') + (S.sol ? '' : '<button class="btn ghost" data-sol="' + qi + '">Решение</button>') + '</div>';
-    if (S.sol) h += '<div class="solbox"><div class="ansline">Ответ: ' + answerHtml(q.ans) + '</div>' + solHtml(q, LESSON ? S.step : null, qi) + '</div>';
+    if (S.sol) h += '<div class="solbox"><div class="ansline">Ответ: ' + answerHtml(q.ans) + '</div>' + solHtml(q) + '</div>';
     if (S.done || S.tries) h += '<button type="button" class="linkbtn" data-rep="' + qi + '">Нашёл ошибку в задании? Сообщить</button>';
     h += '</section>';
   });
   const done = Q2.st.filter(s => s.done).length;
   if (done === p.qs.length) {
     const ok = Q2.st.filter(s => s.first).length;
-    const nxt = hwOpen() ? hwNextStep() : null;
-    h += '<section class="nextbox hot"><b class="t">Задача решена: ' + ok + ' из ' + p.qs.length + ' с первой попытки</b><div class="row">' + (nxt || (DB.hw && DB.hw.doneAt && inHwDone(Q2.id)) ? '<a class="btn primary" href="' + (nxt || '#/hw') + '">' + ico('play') + 'Домашнее задание</a>' : '') + '<button class="btn' + (nxt ? '' : ' primary') + '" id="bAgain">' + ico('redo') + 'Тот же сюжет, другие числа</button><a class="btn" href="#/ch/' + pb.ch + '">К главе</a></div></section>';
+    h += '<section class="nextbox hot"><b class="t">Задача решена: ' + ok + ' из ' + p.qs.length + ' с первой попытки</b><div class="row"><button class="btn primary" id="bAgain">' + ico('redo') + 'Тот же сюжет, другие числа</button><a class="btn" href="#/ch/' + pb.ch + '">К главе</a></div></section>';
   }
   if (fresh) shell(h); else { const y = window.scrollY; $('#app').innerHTML = h; window.scrollTo(0, y); }
   if (fresh) focusFirst();
@@ -19575,7 +19448,6 @@ function renderProblem(fresh) {
   $$('[data-chk]').forEach(b => b.onclick = () => checkProblemQ(+b.dataset.chk));
   $$('[data-sol]').forEach(b => b.onclick = () => { const S = Q2.st[+b.dataset.sol]; S.sol = true; if (!S.done) { S.done = true; S.ok = false; S.first = false; } finishProblemIfDone(); renderProblem(); });
   if ($('#bAgain')) $('#bAgain').onclick = () => viewProblem(Q2.id);
-  $$('[data-stepq]').forEach(b => b.onclick = () => { Q2.st[+b.dataset.stepq].step++; renderProblem(); });
   $$('[data-rep]').forEach(b => b.onclick = () => { const qi = +b.dataset.rep, S = Q2.st[qi]; reportIssue('Задача ' + Q2.id + ' («' + pb.ru + '»), номер ' + Q2.seed + ', вопрос ' + (qi + 1), p.qs[qi], Object.keys(S.vals).sort().map(k => S.vals[k])); });
 }
 /* «Нашёл ошибку в задании?» — everything needed to find exactly this question again (topic, type, number) */
@@ -19596,7 +19468,7 @@ function checkProblemQ(qi) {
   S.tries++;
   if (allOk) { S.done = true; S.ok = true; S.first = S.tries === 1; S.fb = { cls: 'ok', t: S.tries === 1 ? 'Верно!' : 'Теперь верно', m: '' }; vib(25); }
   else { vib([40, 60, 40]); S.fb = { cls: near ? 'near' : 'bad', t: near ? 'Почти' : 'Пока неверно', m: (msg || '') + (S.tries >= 2 ? ' Открой решение этого вопроса.' : ' Исправь и проверь ещё раз.') }; }
-  if (S.tries === 1 && !S.rec) { S.rec = true; dayNote(allOk); }
+  if (S.tries === 1 && !S.rec) { S.rec = true; const x = today().pb[Q2.id] = today().pb[Q2.id] || { n: 0, ok: 0, f: null }; x.n++; if (allOk) x.ok++; dayNote(allOk); }
   finishProblemIfDone();
   renderProblem();
 }
@@ -19604,8 +19476,8 @@ function finishProblemIfDone() {
   if (!Q2.st.every(s => s.done) || Q2.saved) return;
   Q2.saved = true; const f = Q2.st.filter(s => s.first).length / Q2.st.length;
   const x = DB.pb[Q2.id] = Object.assign({ n: 0, best: 0, last: 0, t: 0 }, DB.pb[Q2.id]); x.n++; x.best = Math.max(x.best, f); x.last = f; x.t = Date.now();
-  hwNote('p', Q2.id, f >= 0.6);
-  DB.rd[todayKey()] = ready().p; save(); checkBadges();
+  const td = today().pb[Q2.id] = today().pb[Q2.id] || { n: 0, ok: 0, f: null }; td.f = f;
+  DB.rd[todayKey()] = ready().p; save();
 }
 
 /* ===== js/55-words.js ===== */
@@ -19721,7 +19593,7 @@ function vcAnswer(lemma, ok) {
   const v = DB.vc[lemma]; if (!v) return;
   if (ok) { v.s = Math.min(3, (v.s || 0) + 1); v.due = v.s >= 3 ? 0 : plusDays(Date.now(), VC_STEP[v.s]); }
   else { v.s = 0; v.due = plusDays(Date.now(), VC_STEP[0]); }
-  v.t = Date.now(); save(); checkBadges();
+  v.t = Date.now(); save();
 }
 const vcStage = v => (v.s >= 3 ? '<span class="pill g">выучено</span>' : '<span class="wst">' + [0, 1, 2].map(i => '<i class="' + (i < v.s ? 'on' : '') + '"></i>').join('') + '</span>');
 function viewMots() {
@@ -19739,7 +19611,7 @@ function viewMots() {
       (v.s >= 3 ? '<button class="btn primary" data-a="again">Учить заново</button>' : '<button class="btn primary" data-a="know">Знаю это слово</button>') + '<button class="btn danger" data-a="del">Убрать из списка</button></div>');
     $$('[data-a]', sh).forEach(x => x.onclick = () => {
       if (x.dataset.a === 'know') { v.s = 3; v.due = 0; } else if (x.dataset.a === 'again') { v.s = 0; v.due = plusDays(Date.now(), 1); } else delete DB.vc[k];
-      save(); closeSheet(); checkBadges(); viewMots();
+      save(); closeSheet(); viewMots();
     });
   });
 }
@@ -19763,144 +19635,6 @@ function viewMotsRev() {
   if ($('#wNo')) $('#wNo').onclick = () => ans(false);
 }
 ROUTES.push([/^#\/mots$/, () => { WREV = null; viewMots(); }], [/^#\/mots\/rev$/, () => viewMotsRev()]);
-
-/* ===== js/60-homework.js ===== */
-/* ===================== HOMEWORK: set by the tutor, travels in the progress code =====================
-   DB.hw = { id, due, doneAt, items: [{ k, id, n, done, ok }] }
-     k: 't' — n tasks of a topic, 'p' — a Partie 2 problem, 'x' — a mock exam (id = its mode)
-     id of the homework = the minute it was set (so that both devices see the same number after a code)
-   The tutor sets it in the student's profile on his own device and sends the code; the student's app shows it first on «Сегодня».
-   When everything is done the app offers to send the code back. */
-const hwItemN = it => (it.k === 't' ? it.n : 1);
-const hwItemDone = it => (it.done || 0) >= hwItemN(it);
-const hwItemAlive = it => (it.k === 't' ? !!TP(it.id) : it.k === 'p' ? !!PB(it.id) : !!MODES[it.id]);
-const hwOpen = () => !!(DB.hw && !DB.hw.doneAt && DB.hw.items.some(it => hwItemAlive(it) && !hwItemDone(it)));
-const hwNextTopic = () => (hwOpen() ? DB.hw.items.find(it => it.k === 't' && TP(it.id) && !hwItemDone(it)) : null);
-const inHwDone = id => !!DB.hw && DB.hw.items.some(it => it.id === id && hwItemDone(it));
-/* where the next unfinished part is: the topics first, then the problems, then the mock exams */
-function hwNextStep() {
-  if (!hwOpen()) return null;
-  if (hwNextTopic()) return '#/t/hw';
-  const p = DB.hw.items.find(it => it.k === 'p' && PB(it.id) && !hwItemDone(it)); if (p) return '#/pb/' + p.id;
-  return '#/hw';
-}
-/* an answer, a finished problem or a finished mock exam counts for the homework wherever it was done */
-function hwNote(k, id, ok) {
-  const h = DB.hw; if (!h || h.doneAt) return;
-  const it = h.items.find(x => x.k === k && x.id === id && !hwItemDone(x)); if (!it) return;
-  it.done = (it.done || 0) + 1; if (ok) it.ok = (it.ok || 0) + 1;
-  if (h.items.every(x => hwItemDone(x) || !hwItemAlive(x))) {
-    h.doneAt = Math.floor(Date.now() / 60000) * 60000; pushHwh(DB, h);
-    DB.hwAsk = h.id;                 /* on this device: remind to send the code until it is sent */
-    celebrate({ ic: 'book', title: 'Домашнее задание выполнено!', text: 'Отправь код ' + APP.tutorTo + ' — он увидит, что всё сделано.' });
-  }
-}
-/* how long a homework takes, in minutes: the student's own pace where it is known */
-function hwItemMin(it) {
-  if (it.k === 't') { const t = TP(it.id), s = DB.sk[it.id] || {}; return it.n * (s.tm || (t && t.calc ? 90 : 60)) / 60; }
-  if (it.k === 'p') { const p = PB(it.id); return p ? p.pts * 2.5 : 8; }
-  return { p1: 20, p2: 100, blanc: 120, quick: 10 }[it.id] || 20;
-}
-const hwMinutes = items => Math.max(1, Math.round(items.reduce((s, it) => s + hwItemMin(it), 0)));
-function hwItemTitle(it) {
-  if (it.k === 't') { const t = TP(it.id); return t ? t.ru : 'тема'; }
-  if (it.k === 'p') { const p = PB(it.id); return p ? p.ru : 'задача'; }
-  return MODES[it.id] ? MODES[it.id].ru : 'пробник';
-}
-/* a new homework replaces the current one, which goes to the history as it is */
-function hwSet(items, due) {
-  let id = Math.floor(Date.now() / 60000) * 60000;
-  if (DB.hw) { if (DB.hw.id >= id) id = DB.hw.id + 60000; pushHwh(DB, DB.hw); }
-  DB.hw = { id, due: due || null, doneAt: 0, items: items.map(it => ({ k: it.k, id: it.id, n: it.k === 't' ? it.n : 1, done: 0, ok: 0 })) };
-  save();
-}
-/* «до пятницы, 4 декабря» and how soon that is */
-function hwDueText(h) {
-  if (!h.due) return '';
-  const left = daysTo(h.due), d = parseYmd(h.due);
-  return 'до ' + WDAY_DO[d.getDay()] + ', ' + dateRu(h.due) + (h.doneAt ? '' : left < 0 ? ' · срок прошёл' : left === 0 ? ' · сегодня' : left === 1 ? ' · завтра' : ' · ещё ' + dn(left));
-}
-
-/* ---------- the homework on screen ---------- */
-function hwRow(it) {
-  const done = hwItemDone(it), alive = hwItemAlive(it);
-  const href = it.k === 't' ? '#/t/' + it.id : it.k === 'p' ? '#/pb/' + it.id : '';
-  const sub = !alive ? 'этого задания больше нет в приложении' : it.k === 't' ? 'тема · ' + it.n + ' ' + plural(it.n, 'задание', 'задания', 'заданий') + (it.done ? ' · сделано ' + Math.min(it.n, it.done) + ', верно с первой попытки ' + (it.ok || 0) : '')
-    : it.k === 'p' ? 'задача Partie 2' + (done ? ' · ' + (it.ok ? 'решена' : 'решена меньше чем на 60 %') : '') : 'пробник · ' + MODES[it.id].sub + (done ? ' · сдан' : '');
-  const inner = '<span class="lic">' + ico(done ? 'check' : it.k === 't' ? 'target' : it.k === 'p' ? 'pen' : 'exam') + '</span><span class="lt"><b>' + esc(hwItemTitle(it)) + '</b><span class="muted">' + esc(sub) + '</span></span>' + (it.k === 't' && !done ? '<span class="pill b">' + (it.done || 0) + '/' + it.n + '</span>' : '');
-  if (!alive) return '<div class="lrow">' + inner + '</div>';
-  return it.k === 'x' ? '<button type="button" class="lrow' + (done ? ' done' : '') + '" data-hwx="' + it.id + '">' + inner + '</button>' : '<a class="lrow' + (done ? ' done' : '') + '" href="' + href + '">' + inner + '</a>';
-}
-function viewHw() {
-  chrome({ title: 'Домашнее задание', back: '#/', tab: 0 });
-  const hw = DB.hw; let h = '';
-  if (!hw || !hw.items.length) h += '<section class="card"><b>Домашних заданий пока нет</b><p class="muted">Домашнее задание задаёт ' + esc(APP.tutorBy) + ': оно приходит вместе с кодом прогресса. Вставь код («Я → Вставить код») — и задание появится здесь и на экране «Сегодня».</p><a class="btn" href="#/">На главную</a></section>';
-  else {
-    const tot = hwTotals(hw), left = hw.items.filter(it => hwItemAlive(it) && !hwItemDone(it));
-    h += '<section class="card hero"><div class="htx"><span class="chnum">задано ' + dateRu(ymd(new Date(hw.id))) + '</span><b class="h2">' + (hw.doneAt ? 'Выполнено' : 'Домашнее задание') + '</b><span class="muted">' + (hw.doneAt ? 'сделано ' + dateRu(ymd(new Date(hw.doneAt))) + ' · ' : '') + (hwDueText(hw) || 'без срока') + (hw.doneAt ? '' : ' · осталось примерно ' + hwMinutes(left) + ' мин') + '</span></div><div class="bar"><i style="width:' + pct(tot.done, tot.n) + '%"></i></div>' +
-      (hw.doneAt ? '<p class="muted">Сделано ' + tot.done + ' из ' + tot.n + ', верно с первой попытки ' + tot.ok + '. ' + (DB.hwAsk === hw.id ? 'Отправь код ' + esc(APP.tutorTo) + ' — он увидит результат.' : '') + '</p><div class="row"><button class="btn primary" id="hwCode">' + ico('share') + 'Отправить код</button></div>'
-        : '<div class="row"><a class="btn primary" href="' + hwNextStep() + '">' + ico('play') + (tot.done ? 'Продолжить' : 'Начать') + '</a></div>') + '</section>';
-    h += '<div class="lst">' + hw.items.map(hwRow).join('') + '</div>';
-  }
-  const hist = (DB.hwh || []).filter(x => !hw || x.id !== hw.id).slice().reverse();
-  if (hist.length) h += '<div class="sechead">Прошлые задания</div><div class="lst">' + hist.map(x => '<div class="lrow"><span class="lic">' + ico(x.doneAt ? 'check' : 'x') + '</span><span class="lt"><b>от ' + dateRu(ymd(new Date(x.id))) + '</b><span class="muted">сделано ' + x.done + ' из ' + x.n + ' · верно ' + x.ok + (x.doneAt ? ' · выполнено ' + dateRu(ymd(new Date(x.doneAt))) : ' · не закончено') + '</span></span></div>').join('') + '</div>';
-  shell(h);
-  if ($('#hwCode')) $('#hwCode').onclick = () => codeSheet();
-  $$('[data-hwx]').forEach(b => b.onclick = () => {
-    const k = b.dataset.hwx, md = MODES[k];
-    if (DB.cur) return DB.cur.mode === k ? go('#/exam/run') : confirmSheet('Начать пробник из домашнего задания?', 'Незаконченный пробник «' + esc(MODES[DB.cur.mode].ru) + '» будет закрыт без оценки.', 'Начать', () => { newExam(k); go('#/exam/run'); }, true);
-    confirmSheet(md.ru, md.sub + '. Таймер запустится сразу; перевода в пробнике нет.', 'Начать', () => { newExam(k); go('#/exam/run'); });
-  });
-}
-
-/* ---------- the tutor sets a homework: a ready set for 10–15 minutes, or anything by hand ---------- */
-let HWB = null;          /* { items: { key: { k, id, n } }, due } */
-const hwKey = (k, id) => k + ':' + id;
-/* the ready set: the topics in work with mistakes, then the next ones of the plan, then a review — until about 12 minutes */
-function hwPreset() {
-  const out = [], add = (id, n) => { if (!out.some(x => x.id === id)) out.push({ k: 't', id, n }); };
-  const inWork = TOPICS.filter(t => { const s = DB.sk[t.id]; return s && s.a && !s.m; }).sort((a, b) => (isWeak(b.id) ? 1 : 0) - (isWeak(a.id) ? 1 : 0));
-  const pool = inWork.map(t => t.id).concat(planOrder(), TOPICS.filter(t => isDue(t.id)).map(t => t.id));
-  for (const id of pool) { if (hwMinutes(out) >= 10 || out.length >= 4) break; add(id, 4); }
-  while (out.length && hwMinutes(out) > 15 && out[out.length - 1].n > 2) out[out.length - 1].n--;
-  return out;
-}
-function viewHwNew() {
-  chrome({ title: 'Новое домашнее задание', back: '#/tutor', tab: 3 });
-  if (!HWB) HWB = { items: {}, due: '' };
-  const B = HWB, N = [0, 3, 5, 8, 10];
-  const nOf = id => (B.items[hwKey('t', id)] || {}).n || 0, has = (k, id) => !!B.items[hwKey(k, id)];
-  let h = '<section class="card"><b>Для ученика: ' + esc(DB.name) + '</b><p class="muted">Задание уедет к ученику вместе с кодом прогресса и встанет первым на его экране «Сегодня». Когда он всё сделает, приложение предложит ему отправить код обратно.' + (hwOpen() ? ' <b>Сейчас у ученика есть незаконченное задание — новое его заменит.</b>' : '') + '</p>' +
-    '<div class="row"><button class="btn primary" id="hbPre">' + ico('timer') + 'Подобрать на 10–15 минут</button><button class="btn ghost" id="hbClr">Очистить</button></div></section>';
-  h += '<section class="card"><b>Срок</b><div class="row" style="margin-top:8px"><input class="inp plain" type="date" id="hbDue" value="' + esc(B.due) + '" min="' + ymd(new Date()) + '" style="max-width:190px" aria-label="срок">' + [['', 'без срока'], [addDaysKey(ymd(new Date()), 3), 'через 3 дня'], [addDaysKey(ymd(new Date()), 7), 'через неделю']].map(([v, t]) => '<button class="btn small' + (B.due === v ? ' primary' : '') + '" data-due="' + v + '">' + t + '</button>').join('') + '</div></section>';
-  h += '<section class="card"><b>Пробники</b><div class="row" style="margin-top:8px">' + ['quick', 'p1', 'p2', 'blanc'].map(k => '<button class="btn small' + (has('x', k) ? ' primary' : '') + '" data-x="' + k + '">' + MODES[k].ru + '</button>').join('') + '</div></section>';
-  h += '<section class="card theory hwb">' + CHAPTERS.map(c => {
-    const ts = TOPICS.filter(t => t.ch === c.id), ps = PROBLEMS.filter(p => p.ch === c.id); if (!ts.length && !ps.length) return '';
-    const cnt = ts.filter(t => nOf(t.id)).length + ps.filter(p => has('p', p.id)).length;
-    return '<details' + (B.open === c.id ? ' open' : '') + ' data-ch="' + c.id + '"><summary>' + esc(c.ru) + (cnt ? ' <span class="pill b">' + cnt + '</span>' : '') + '</summary>' +
-      ts.map(t => { const s = DB.sk[t.id] || {}, n = nOf(t.id); return '<div class="hbrow"><span class="nm"><b>' + esc(t.ru) + '</b><span class="muted">' + (s.m ? (isDue(t.id) ? 'освоена · пора повторить' : 'освоена') : s.a ? 'в работе: ' + s.a + ' ' + plural(s.a, 'ответ', 'ответа', 'ответов') + ', последние ' + [...(s.r || '').slice(-5)].map(x => (x === '1' ? '✓' : '✗')).join('') : 'ещё не начата') + '</span></span><span class="nsel">' + N.map(v => '<button type="button" class="' + (n === v && v ? 'on' : '') + '" data-t="' + t.id + '" data-n="' + v + '"' + (v ? '' : ' aria-label="не задавать"') + '>' + (v || '—') + '</button>').join('') + '</span></div>'; }).join('') +
-      (ps.length ? '<div class="chl" style="margin-top:10px">Задачи Partie 2</div>' + ps.map(p => { const s = DB.pb[p.id]; return '<button type="button" class="hbrow pb' + (has('p', p.id) ? ' on' : '') + '" data-p="' + p.id + '"><span class="nm"><b>' + esc(p.ru) + '</b><span class="muted">' + esc(p.src) + (s ? ' · уже решалась: лучший результат ' + Math.round(100 * s.best) + '%' : '') + '</span></span><span class="chk">' + ico('check') + '</span></button>'; }).join('') : '') + '</details>';
-  }).join('') + '</section>';
-  const items = Object.values(B.items);
-  h += '<div class="sticky exfoot"><span class="meta">' + (items.length ? items.length + ' ' + plural(items.length, 'пункт', 'пункта', 'пунктов') + ' · примерно ' + hwMinutes(items) + ' мин' : 'ничего не выбрано') + '</span><button class="btn primary" id="hbGo"' + (items.length ? '' : ' disabled') + '>Задать</button></div>';
-  const y = window.scrollY; shell(h); window.scrollTo(0, B.keepY ? y : 0); B.keepY = true;
-  const again = () => viewHwNew();
-  $$('details[data-ch]').forEach(d => d.addEventListener('toggle', () => { if (d.open) B.open = d.dataset.ch; else if (B.open === d.dataset.ch) B.open = null; }));
-  $$('[data-t]').forEach(b => b.onclick = () => { const k = hwKey('t', b.dataset.t), n = +b.dataset.n; if (n) B.items[k] = { k: 't', id: b.dataset.t, n }; else delete B.items[k]; again(); });
-  $$('[data-p]').forEach(b => b.onclick = () => { const k = hwKey('p', b.dataset.p); if (B.items[k]) delete B.items[k]; else B.items[k] = { k: 'p', id: b.dataset.p, n: 1 }; again(); });
-  $$('[data-x]').forEach(b => b.onclick = () => { const k = hwKey('x', b.dataset.x); if (B.items[k]) delete B.items[k]; else B.items[k] = { k: 'x', id: b.dataset.x, n: 1 }; again(); });
-  $$('[data-due]').forEach(b => b.onclick = () => { B.due = b.dataset.due; again(); });
-  $('#hbDue').onchange = e => { B.due = e.target.value; again(); };
-  $('#hbPre').onclick = () => { B.items = {}; hwPreset().forEach(it => { B.items[hwKey(it.k, it.id)] = it; }); if (!Object.keys(B.items).length) toast('Пока не из чего подбирать — выберите темы вручную'); again(); };
-  $('#hbClr').onclick = () => { B.items = {}; again(); };
-  $('#hbGo').onclick = () => {
-    const list = Object.values(B.items); if (!list.length) return;
-    if (list.length > 20) return toast('Не больше 20 пунктов в одном задании');
-    const set = () => { hwSet(list, B.due || null); HWB = null; go('#/hw'); setTimeout(() => codeSheet(true), 350); };
-    if (hwOpen()) confirmSheet('Заменить текущее задание?', 'У ученика есть незаконченное домашнее задание. Оно уйдёт в историю как есть, новое встанет на его место.', 'Заменить', set, true); else set();
-  };
-}
-ROUTES.push([/^#\/hw$/, () => viewHw()], [/^#\/hw\/new$/, () => viewHwNew()]);
 
 /* ===== js/70-exam.js ===== */
 /* ===================== MOCK EXAMS and the START TEST =====================
@@ -20053,23 +19787,15 @@ function finishExam() {
   const cur = DB.cur; const res = scoreExam(cur, true);
   const p1 = res.parts.filter(p => p.kind === 'short').reduce((s, p) => s + p.score, 0), p2 = res.parts.filter(p => p.kind === 'prob').reduce((s, p) => s + p.score, 0);
   if (cur.mode === 'diag') {
-    /* a right answer marks the topic as known; its first review comes in 3 to 12 days, spread so that they do not all fall on one day */
-    const now = Date.now(); let nk = 0;
-    const known = id => { DB.sk[id] = Object.assign({ a: 0, c: 0, s: 0, t: now, r: '' }, DB.sk[id], { m: 1, d: 1, md: now, rv: 0, due: plusDays(now, 3 + (nk++ % 10)) }); };
-    partItems(0, cur).forEach((x, qi) => {
-      const ok = res.parts[0].qs[qi].ok; const s = DB.sk[x.t.id] = Object.assign({ a: 0, c: 0, s: 0, m: 0, t: 0, r: '' }, DB.sk[x.t.id]);
-      s.a++; s.t = now; s.r = ((s.r || '') + (ok ? '1' : '0')).slice(-8);
-      if (ok) { s.c++; if (!s.m) known(x.t.id); if (x.t.lvl === 2) TOPICS.filter(t => t.ch === x.t.ch && t.lvl === 1 && !DB.sk[t.id]).forEach(t => known(t.id)); }
-      const k = todayKey(); DB.days[k] = (DB.days[k] || 0) + 1; const lg = dayLog(); lg.n++; if (ok) lg.ok++;
-    });
-    DB.diag = { at: now, n: res.n, ok: res.ok }; DB.plan = null; DB.wu = null;
+    /* the start test: every answer counts like an answer in practice — one of the MASTER_N right answers in a row; it shows what to work on */
+    partItems(0, cur).forEach((x, qi) => record(x.t.id, res.parts[0].qs[qi].ok));
+    DB.diag = { at: Date.now(), n: res.n, ok: res.ok };
   }
   const max = cur.mode === 'blanc' ? 18 : cur.mode === 'p2' ? 12 : 6;
   const rec = { mode: cur.mode, t0: cur.t0, t1: Date.now(), p1: Math.round(p1 * 10) / 10, p2: Math.round(p2 * 10) / 10, note: Math.round((p1 + p2) * 10) / 10, max, n: res.n, ok: res.ok, weak: [...res.weak].slice(0, 12) };
   DB.last = { rec, cur };            /* the last test with the answers — for the review screen */
   DB.exams.push(rec); DB.exams = DB.exams.slice(-30); DB.cur = null;
-  hwNote('x', cur.mode, max ? rec.note >= max / 2 : true);
-  DB.rd[todayKey()] = ready().p; save(); EXC.clear(); checkBadges();
+  DB.rd[todayKey()] = ready().p; save(); EXC.clear();
   go('#/exam/res');
 }
 
@@ -20082,11 +19808,11 @@ function viewExamResult() {
   EXC.clear();
   let h = '<section class="card exres"><div class="scorebig">' + (rec.mode === 'diag' ? rec.ok + '<small> из ' + rec.n + '</small>' : n20(rec.note) + '<small> / ' + rec.max + '</small>') + '</div>';
   if (rec.mode === 'blanc') h += '<p class="muted">Partie 1: ' + n20(rec.p1) + ' / 6 · Partie 2: ' + n20(rec.p2) + ' / 12. На экзамене ещё 2 балла дают за ясность и оформление решений — их приложение не проверяет.</p>';
-  else if (rec.mode === 'diag') h += '<p class="muted">Темы с верными ответами засчитаны как знакомые — план их пропустит. Темы с ошибками план поставит первыми.</p>';
+  else if (rec.mode === 'diag') h += '<p class="muted">Каждый ответ засчитан в свою тему, как в тренировке: верный — один из ' + MASTER_N + ' подряд, нужных для освоения. Темы с ошибками — ниже, в «Что повторить».</p>';
   else h += '<p class="muted">Верных ответов: ' + rec.ok + ' из ' + rec.n + (rec.mode === 'p2' ? '. Ещё 2 балла на экзамене — за оформление.' : '') + '</p>';
   const weak = rec.weak.map(id => TP(id) || PB(id)).filter(Boolean);
   if (weak.length) h += '<h3>Что повторить</h3><div class="lst">' + weak.slice(0, 8).map(x => '<a class="lrow" href="' + (x.kind === 'prob' ? '#/pb/' + x.id : '#/t/' + x.id) + '"><span class="lic">' + ico(x.kind === 'prob' ? 'pen' : 'target') + '</span><span class="lt"><b>' + esc(x.ru) + '</b><span class="muted">' + esc(CH(x.ch).ru) + '</span></span></a>').join('') + '</div>';
-  h += '<div class="row"><a class="btn primary" href="#/exam">К пробникам</a>' + (rec.mode === 'diag' ? '<a class="btn" href="#/">К плану</a>' : '') + '</div></section>';
+  h += '<div class="row"><a class="btn primary" href="#/exam">К пробникам</a>' + (rec.mode === 'diag' ? '<a class="btn" href="#/prog">К программе</a>' : '') + '</div></section>';
   h += '<h3 class="sechead">Разбор</h3>';
   cur.parts.forEach((pt, pi) => {
     const items = partItems(pi, cur);
@@ -20108,145 +19834,6 @@ function reviewQ(it, num, vals) {
   h += '<details class="rv"><summary>Решение</summary>' + solHtml(it) + '</details></section>';
   return h;
 }
-
-/* ===== js/75-tutor.js ===== */
-/* ===================== FOR THE TUTOR: all students at a glance, a summary for the parents, lesson mode =====================
-   Nothing here needs a server: the tutor's device knows a student from the progress codes the student sends.
-   «Ученики» appears on the sign-in screen when the device holds two profiles or more. */
-
-/* run fn with db in the place of the signed-in student (read only: nothing is saved meanwhile) */
-function withDb(db, fn) {
-  const cur = DB, ro = READONLY; DB = db; READONLY = true;
-  try { return fn(); } finally { DB = cur; READONLY = ro; }
-}
-const peekDb = id => { const raw = LS.get('db:' + id, null); return raw ? migrate(JSON.parse(JSON.stringify(raw))) : null; };
-const dShort = t => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-const lastAns = s => [...(s.r || '').slice(-5)].map(x => (x === '1' ? '✓' : '✗')).join('');
-
-/* everything the tutor wants to know about the signed-in student, in numbers */
-function studentStats() {
-  const r = ready(), d7 = lastDays(7), d30 = lastDays(30);
-  const lastK = Object.keys(DB.days).filter(k => DB.days[k]).sort().pop() || null;
-  const sk = id => DB.sk[id] || {};
-  const inWork = TOPICS.filter(t => sk(t.id).a && !sk(t.id).m);
-  /* hard: many answers and still not mastered, or mistakes among the last answers */
-  const hardScore = t => { const s = sk(t.id); return (s.m ? 0 : Math.min(10, s.a || 0)) + 3 * [...(s.r || '').slice(-5)].filter(x => x === '0').length; };
-  const hard = TOPICS.filter(t => { const s = sk(t.id); return (s.a >= 6 && !s.m) || isWeak(t.id); }).sort((a, b) => hardScore(b) - hardScore(a)).slice(0, 5);
-  const slow = TOPICS.filter(t => !t.calc && sk(t.id).tm > SLOW).sort((a, b) => sk(b.id).tm - sk(a.id).tm).slice(0, 4);
-  const since = n => { const lim = plusDays(Date.now(), -n); return TOPICS.filter(t => { const s = sk(t.id); return s.m && !s.d && s.md >= lim; }); };
-  /* pace: topics mastered over the last 30 days (or since the start, if it was less than 30 days ago) */
-  const win = Math.min(30, Math.max(7, Math.round((Date.now() - (DB.created || Date.now())) / 864e5))), mWin = since(win).length;
-  const left = r.n - r.m, room = Math.max(0, daysTo(APP.exam) - 14);
-  let pace;
-  if (!left) pace = { ok: true, text: 'все темы освоены — остаются задачи Partie 2 и пробники' };
-  else if (!mWin) pace = { ok: false, text: 'за последние ' + dn(win) + ' новых тем не освоено; осталось ' + left };
-  else {
-    const need = Math.ceil(left / (mWin / win));
-    pace = need <= room ? { ok: true, text: 'в таком темпе (' + mWin + ' ' + plural(mWin, 'тема', 'темы', 'тем') + ' за ' + dn(win) + ') все темы будут освоены к ' + dShort(plusDays(Date.now(), need)) + ' — до экзамена останется время на пробники' }
-      : { ok: false, text: 'в таком темпе (' + mWin + ' ' + plural(mWin, 'тема', 'темы', 'тем') + ' за ' + dn(win) + ') к середине июня останутся неосвоенными примерно ' + Math.max(1, left - Math.floor(room * mWin / win)) + ' из ' + r.n + ' тем' };
-  }
-  return { r, dl: readyDelta(7), d7, d30, lastK, inWork, hard, slow, due: TOPICS.filter(t => isDue(t.id)).length, m7: since(7), m30: since(30), left, pace,
-    exams: DB.exams.filter(e => e.mode !== 'diag').slice(-3).reverse(), hw: DB.hw, imp: DB.imp || 0, words: Object.keys(DB.vc || {}).length, tasks: totalTasks(), streak: streak() };
-}
-const acc = d => (d.n ? Math.round(100 * d.ok / d.n) + ' %' : '—');
-const agoText = k => { if (!k) return 'занятий ещё не было'; const n = -daysTo(k); return n <= 0 ? 'сегодня' : n === 1 ? 'вчера' : dateRu(k) + ' (' + dn(n) + ' назад)'; };
-function hwLine(hw) {
-  if (!hw || !hw.items.length) return 'не задано';
-  const t = hwTotals(hw);
-  return 'от ' + dShort(hw.id) + ': сделано ' + t.done + ' из ' + t.n + ', верно ' + t.ok + (hw.doneAt ? ' · выполнено ' + dShort(hw.doneAt) : hw.due ? ' · ' + hwDueText(hw) : ' · без срока');
-}
-/* the card of one student: for the overview and for the tutor's page */
-function statsHtml(st) {
-  const topicList = (ts, extra) => ts.map(t => '<li><b>' + esc(t.ru) + '</b> <span class="muted">' + extra(t) + '</span></li>').join('');
-  let h = '<div class="pstats"><div><b>' + st.r.p + '%</b><span>готовность' + (st.dl ? ' · ' + (st.dl > 0 ? '+' : '−') + Math.abs(st.dl) + ' за неделю' : '') + '</span></div><div><b>' + st.r.m + '</b><span>тем освоено из ' + st.r.n + '</span></div><div><b>' + st.d7.days + '</b><span>' + plural(st.d7.days, 'день', 'дня', 'дней') + ' из 7 с занятиями</span></div></div>';
-  const rows = [
-    ['Занятие', agoText(st.lastK) + (st.imp ? ' · код получен ' + dShort(st.imp) : '')],
-    ['7 дней', st.d7.n ? st.d7.n + ' ' + plural(st.d7.n, 'задание', 'задания', 'заданий') + ', с первой попытки верно ' + acc(st.d7) + ', новых тем освоено: ' + st.m7.length : 'заданий не было'],
-    ['30 дней', st.d30.n ? dn(st.d30.days) + ' с занятиями, ' + st.d30.n + ' ' + plural(st.d30.n, 'задание', 'задания', 'заданий') + ', верно ' + acc(st.d30) + ', тем освоено: ' + st.m30.length : 'заданий не было'],
-    ['Темы', 'в работе ' + st.inWork.length + ' · ждут повторения ' + st.due + ' · не начато ' + Math.max(0, st.left - st.inWork.length)],
-    ['Темп', st.pace.text],
-    ['Перевод', st.d30.n ? 'всё условие по-русски — в ' + Math.round(100 * Math.min(st.d30.tr, st.d30.n) / st.d30.n) + ' % заданий за 30 дней; переводов слов: ' + st.d30.w + ' (в «Моих словах» ' + st.words + ')' : 'пока нет данных'],
-    ['Пробники', st.exams.length ? st.exams.map(e => (MODES[e.mode] ? MODES[e.mode].ru : e.mode) + ' — ' + n20(e.note) + ' из ' + e.max + ' (' + dShort(e.t0) + ')').join('; ') : 'ещё не было'],
-    ['Домашнее', hwLine(st.hw)]
-  ];
-  h += '<table class="tbl kv">' + rows.map(([k, v]) => '<tr><th>' + k + '</th><td>' + esc(v) + '</td></tr>').join('') + '</table>';
-  if (st.hard.length) h += '<div class="chl">Трудно даётся</div><ul class="tlist">' + topicList(st.hard, t => { const s = DB.sk[t.id] || {}; return (s.m ? 'освоена, но ' : s.a + ' ' + plural(s.a, 'ответ', 'ответа', 'ответов') + ', ') + 'последние ' + lastAns(s); }) + '</ul>';
-  if (st.slow.length) h += '<div class="chl">Медленно: дольше 2 минут на задание без калькулятора</div><ul class="tlist">' + topicList(st.slow, t => 'обычно ' + mmss((DB.sk[t.id] || {}).tm || 0)) + '</ul>';
-  return h;
-}
-
-/* ---------- «Ученики»: everybody on this device ---------- */
-const UNLOCKED = new Set();
-function viewEleves() {
-  if (DB) signOut();
-  chrome({ title: 'Ученики', back: '#/login', tab: -1 }); document.documentElement.classList.add('nologin');
-  const ps = profiles().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  let h = '<section class="card"><p class="muted" style="margin:0">Сводка по каждому ученику на этом устройстве. Она знает то, что было в последнем коде ученика, — попросите прислать свежий код перед уроком. Последние 5 недель видны по дням, более раннее — одной суммой.</p></section>';
-  ps.forEach(p => {
-    const head = '<div class="cont"><span class="lic big">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b class="h2">' + esc(p.name) + '</b></span></div>';
-    if (p.pin && !UNLOCKED.has(p.id)) { h += '<section class="card stud">' + head + '<p class="muted">Профиль закрыт PIN-кодом.</p><div class="row"><button class="btn" data-unlock="' + p.id + '">' + ico('lock') + 'Ввести PIN</button></div></section>'; return; }
-    const db = peekDb(p.id);
-    if (!db) { h += '<section class="card stud">' + head + '<p class="muted">Прогресса пока нет.</p></section>'; return; }
-    const empty = !dbTasks(db) && !db.hw;
-    h += '<section class="card stud">' + head + (empty ? '<p class="muted" style="margin:0">Занятий ещё не было. Вставьте код ученика на экране входа или откройте профиль.</p>' : withDb(db, () => statsHtml(studentStats()))) + '<div class="row"><button class="btn primary" data-open="' + p.id + '" data-to="#/">Открыть профиль</button><button class="btn" data-open="' + p.id + '" data-to="#/hw/new">' + ico('book') + 'Задать ДЗ</button><button class="btn" data-sum="' + p.id + '">Сводка родителям</button></div></section>';
-  });
-  shell(h);
-  const open = (id, to) => { openProfile(id); enterApp(); HWB = null; go(to); };
-  $$('[data-open]').forEach(b => b.onclick = () => open(b.dataset.open, b.dataset.to));
-  $$('[data-unlock]').forEach(b => b.onclick = () => { const p = profOf(b.dataset.unlock); pinSheet(p.name, async pin => { if (await pinOk(p, pin)) { UNLOCKED.add(p.id); closeSheet(); viewEleves(); return true; } return false; }); });
-  $$('[data-sum]').forEach(b => b.onclick = () => { const db = peekDb(b.dataset.sum); if (db) parentSheet(db); });
-}
-
-/* ---------- a summary for the parents: plain text, facts only ---------- */
-function parentText(n) {
-  const d = lastDays(n), r = ready(), dl = readyDelta(n), lim = plusDays(Date.now(), -n);
-  const got = TOPICS.filter(t => { const s = DB.sk[t.id]; return s && s.m && !s.d && s.md >= lim; });
-  const from = new Date(plusDays(Date.now(), -(n - 1))), to = new Date();
-  const span = from.getMonth() === to.getMonth() ? from.getDate() + '–' + to.getDate() + ' ' + MON[to.getMonth()] : from.getDate() + ' ' + MON[from.getMonth()] + ' – ' + to.getDate() + ' ' + MON[to.getMonth()];
-  const L = ['Brevet · математика — ' + DB.name, (n <= 7 ? 'Неделя' : 'Месяц') + ': ' + span, ''];
-  L.push(d.n ? 'Дней с занятиями: ' + d.days + ' из ' + n + '. Решено заданий: ' + d.n + ', с первой попытки верно ' + acc(d) + '.' : 'Занятий в приложении за это время не было.');
-  if (got.length) L.push('Освоено новых тем: ' + got.length + ' — ' + got.slice(0, 6).map(t => t.ru.toLowerCase()).join('; ') + (got.length > 6 ? ' и другие' : '') + '.');
-  L.push('Всего освоено тем: ' + r.m + ' из ' + r.n + '. Готовность к экзамену: ' + r.p + ' %' + (dl ? ' (' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за ' + (n <= 7 ? 'неделю' : 'месяц') + ')' : '') + '.');
-  const ex = DB.exams.filter(e => e.mode !== 'diag' && e.t0 >= lim);
-  if (ex.length) L.push('Пробники: ' + ex.map(e => (MODES[e.mode] ? MODES[e.mode].ru : e.mode) + ' — ' + n20(e.note) + ' из ' + e.max).join('; ') + '.');
-  const hws = (DB.hwh || []).filter(h => h.id >= lim && (!DB.hw || h.id !== DB.hw.id)).map(h => ({ n: h.n, done: h.done, doneAt: h.doneAt })).concat(DB.hw && DB.hw.id >= lim ? [Object.assign({ doneAt: DB.hw.doneAt }, hwTotals(DB.hw))] : []);
-  if (hws.length) L.push('Домашние задания: ' + hws.length + ', выполнено полностью: ' + hws.filter(h => h.doneAt).length + ' (сделано ' + hws.reduce((s, h) => s + h.done, 0) + ' из ' + hws.reduce((s, h) => s + h.n, 0) + ' пунктов).');
-  const hard = TOPICS.filter(t => { const s = DB.sk[t.id]; return s && ((s.a >= 6 && !s.m) || isWeak(t.id)); }).slice(0, 4);
-  if (hard.length) L.push('Над чем работаем: ' + hard.map(t => t.ru.toLowerCase()).join('; ') + '.');
-  L.push('До экзамена (' + APP.examLabel + ') — ' + dn(Math.max(0, daysTo(APP.exam))) + '.');
-  return L.join('\n');
-}
-function parentSheet(db) {
-  const make = n => (db ? withDb(db, () => parentText(n)) : parentText(n));
-  let n = 7;
-  const sh = openSheet('<h3>Сводка для родителей</h3><div class="row"><button class="btn small primary" data-n="7">За неделю</button><button class="btn small" data-n="30">За месяц</button></div><textarea class="inp plain" id="psText" rows="11" aria-label="текст сводки"></textarea><p class="meta">Текст можно поправить перед отправкой. Здесь только то, что посчитало приложение.</p><div class="row">' + (navigator.share ? '<button class="btn primary" id="psShare">' + ico('share') + 'Отправить</button>' : '') + '<button class="btn' + (navigator.share ? '' : ' primary') + '" id="psCopy">Скопировать</button></div>');
-  const fill = () => { $('#psText', sh).value = make(n); $$('[data-n]', sh).forEach(b => b.classList.toggle('primary', +b.dataset.n === n)); };
-  $$('[data-n]', sh).forEach(b => b.onclick = () => { n = +b.dataset.n; fill(); });
-  $('#psCopy', sh).onclick = () => copyText($('#psText', sh).value);
-  if ($('#psShare', sh)) $('#psShare', sh).onclick = () => navigator.share({ text: $('#psText', sh).value }).catch(() => { /* closed */ });
-  fill();
-}
-
-/* ---------- the tutor's page inside a student's profile ---------- */
-function viewTutor() {
-  chrome({ title: 'Репетитору', back: '#/me', tab: 3 });
-  const many = profiles().length > 1;
-  let h = '<section class="card stud"><div class="cont"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b class="h2">' + esc(DB.name) + '</b><span class="muted">всего решено заданий: ' + totalTasks() + '</span></span></div>' + statsHtml(studentStats()) + '</section>';
-  h += '<div class="lst">' +
-    '<a class="lrow" href="#/hw/new"><span class="lic">' + ico('book') + '</span><span class="lt"><b>Задать домашнее задание</b><span class="muted">темы, задачи Partie 2, пробники; срок по желанию. Сейчас: ' + esc(hwLine(DB.hw)) + '</span></span></a>' +
-    '<button type="button" class="lrow" id="tCode"><span class="lic">' + ico('share') + '</span><span class="lt"><b>Отправить код ученику</b><span class="muted">после урока: прогресс и домашнее задание уедут на его устройство</span></span></button>' +
-    '<button type="button" class="lrow" id="tPaste"><span class="lic">' + ico('load') + '</span><span class="lt"><b>Вставить код ученика</b><span class="muted">перед уроком: свежий прогресс с его устройства</span></span></button>' +
-    '<button type="button" class="lrow' + (LESSON ? ' done' : '') + '" id="tLesson"><span class="lic">' + ico(LESSON ? 'check' : 'eye') + '</span><span class="lt"><b>Режим урока: ' + (LESSON ? 'включён' : 'выключен') + '</b><span class="muted">для показа экрана в Zoom: условие по-французски и по-русски рядом, крупнее, решение открывается по шагам</span></span></button>' +
-    '<a class="lrow" href="#/pr"><span class="lic">' + ico('save') + '</span><span class="lt"><b>Печать и PDF</b><span class="muted">лист по теме, смешанный лист, вариант Partie 1, задача Partie 2, Brevet blanc — задания и ответы отдельно</span></span></a>' +
-    '<button type="button" class="lrow" id="tSum"><span class="lic">' + ico('user') + '</span><span class="lt"><b>Сводка для родителей</b><span class="muted">текст за неделю или за месяц</span></span></button>' +
-    (many ? '<a class="lrow" href="#/eleves"><span class="lic">' + ico('list') + '</span><span class="lt"><b>Все ученики</b><span class="muted">обзор по каждому профилю на этом устройстве</span></span></a>' : '') + '</div>';
-  shell(h);
-  $('#tCode').onclick = () => codeSheet(true);
-  $('#tPaste').onclick = pasteSheet;
-  $('#tLesson').onclick = () => { setLesson(!LESSON); toast(LESSON ? 'Режим урока включён' : 'Режим урока выключен'); viewTutor(); };
-  $('#tSum').onclick = () => parentSheet(null);
-}
-ROUTES.push([/^#\/eleves$/, () => viewEleves()], [/^#\/tutor$/, () => { HWB = null; viewTutor(); }]);
 
 /* ===== js/78-print.js ===== */
 /* ===================== PRINT AND PDF: sheets of tasks and, separately, their answers =====================
@@ -20359,7 +19946,7 @@ function viewSheet(spec) {
 /* ---------- choosing what to print ---------- */
 let PRB = { tab: 'f', topic: '', n: 8, mix: {}, per: 3, pb: '' };
 function viewPrint() {
-  chrome({ title: 'Печать и PDF', back: DB ? '#/tutor' : '#/login', tab: 3 });
+  chrome({ title: 'Печать и PDF', back: DB ? '#/me' : '#/login', tab: 3 });
   const B = PRB, tabs = [['f', 'Тема'], ['m', 'Смешанный'], ['a', 'Partie 1'], ['p', 'Задача'], ['b', 'Brevet blanc']];
   const chOpts = fn => CHAPTERS.map(c => { const xs = fn(c); return xs.length ? '<optgroup label="' + esc(c.ru) + '">' + xs.join('') + '</optgroup>' : ''; }).join('');
   let h = '<section class="card"><p class="muted" style="margin:0">Лист для ученика — только по-французски, как на экзамене, с местом для решения. Ответы — отдельным документом, для вас. Каждый лист можно открыть снова по ссылке: числа в нём останутся те же.</p><div class="segs" role="tablist">' + tabs.map(([k, t]) => '<button type="button" role="tab" class="seg' + (B.tab === k ? ' on' : '') + '" data-tab="' + k + '">' + t + '</button>').join('') + '</div></section>';
@@ -20413,7 +20000,7 @@ function viewLogin() {
   let h = '<section class="card login"><div class="logo">' + LOGO + '</div><h2>Brevet · математика</h2><p class="muted">Подготовка к бревету 2027: ' + esc(APP.examLabel) + '.</p></section>';
   if (ps.length) {
     h += '<section class="card"><h3>Кто занимается?</h3><div class="lst">' + ps.map(p => '<button class="lrow" data-prof="' + p.id + '"><span class="lic">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.pin ? 'вход по PIN' : 'без PIN') + '</span></span>' + (p.pin ? ico('lock') : '') + '</button>').join('') + '</div></section>';
-    h += '<div class="row">' + (ps.length > 1 ? '<a class="btn primary" href="#/eleves">' + ico('list') + 'Ученики: обзор</a>' : '') + '<button class="btn" id="bNew">' + ico('plus') + 'Новый ученик</button><button class="btn ghost" id="bMove">' + ico('load') + 'Вставить код</button></div>';
+    h += '<div class="row"><button class="btn" id="bNew">' + ico('plus') + 'Новый ученик</button><button class="btn ghost" id="bMove">' + ico('load') + 'Вставить код</button></div>';
   } else h += newProfileForm();
   shell(h);
   $$('[data-prof]').forEach(b => b.onclick = () => enterProfile(b.dataset.prof));
@@ -20482,15 +20069,13 @@ function forgotPin(p) {
    A code always finds «its» student by the id (or the name) and only adds to the progress, never wipes it. */
 function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + progressCode(); }
 /* forTutor: the tutor sends the student's progress back after a lesson (the words on the sheet differ, the code is the same) */
-function codeSheet(forTutor) {
+function codeSheet() {
   if (!DB) return;
   const text = codeText();
-  const sh = openSheet('<h3>Код прогресса</h3><p class="muted">' + (forTutor === true
-    ? 'В коде весь прогресс ученика «' + esc(DB.name) + '» вместе с домашним заданием. Отправьте его ученику: он вставит код у себя («Я → Вставить код») — ничего не сотрётся, прогресс объединится.'
-    : 'В коде весь твой прогресс. Отправь его ' + esc(APP.tutorTo) + ' в Telegram или WhatsApp: так прогресс сохранится у него, и на уроке он продолжит его вместе с тобой. Потом он пришлёт код обратно — вставь его здесь же, «Я → Вставить код».') + '</p>' +
+  const sh = openSheet('<h3>Код прогресса</h3><p class="muted">В коде весь прогресс ученика «' + esc(DB.name) + '». Ученик отправляет его ' + esc(APP.tutorTo) + ' в Telegram или WhatsApp — так прогресс сохранится и у него. После урока ' + esc(APP.tutorBy) + ' присылает свой код обратно: его вставляют здесь же, «Я → Вставить код». Ничего не сотрётся — прогресс объединится.</p>' +
     '<textarea class="inp plain code" rows="4" readonly aria-label="код прогресса">' + esc(text) + '</textarea><div class="row">' +
     (navigator.share ? '<button class="btn primary" id="cShare">' + ico('share') + 'Отправить</button>' : '') + '<button class="btn' + (navigator.share ? '' : ' primary') + '" id="cCopy">Скопировать</button></div>');
-  const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; DB.hwAsk = 0; save(); };
+  const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); };
   $('#cCopy', sh).onclick = () => { copyText(text); done(); };
   if ($('#cShare', sh)) $('#cShare', sh).onclick = () => navigator.share({ text }).then(() => { done(); closeSheet(); toast('Код отправлен'); route(); }).catch(() => { /* closed the share sheet */ });
 }
@@ -20529,9 +20114,7 @@ function takeProgress(inc) {
 function previewRestore(inc) {
   const a = dbSummary(DB), b = dbSummary(inc);
   const row = (t, x, y) => '<tr><td>' + t + '</td><td>' + x + '</td><td>' + y + '</td></tr>';
-  const newHw = inc.hw && (!DB.hw || inc.hw.id > DB.hw.id);
   const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>В коде</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
-    (newHw ? '<p><b>В коде новое домашнее задание</b>: ' + inc.hw.items.length + ' ' + plural(inc.hw.items.length, 'пункт', 'пункта', 'пунктов') + (inc.hw.due ? ', ' + hwDueText(inc.hw) : '') + '.</p>' : '') +
     '<p class="muted">Ничего не сотрётся: по каждой теме останется то состояние, которое новее, счёт решённого не уменьшится, а нынешний прогресс сохранится копией в «Я → Данные и копии».</p><div class="row"><button class="btn primary" id="rsGo">Объединить</button><button class="btn ghost" id="rsNo">Отмена</button></div>');
   $('#rsGo', sh).onclick = () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); };
   $('#rsNo', sh).onclick = () => { closeSheet(); route(); };
@@ -20541,55 +20124,39 @@ function previewRestore(inc) {
 function greet() { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; }
 function viewToday() {
   chrome({ title: 'Сегодня', tab: 0 });
-  const n = todayN(), G = GOAL(), stk = streak(), wu = warmup(), ids = todayPlan(), pd = planDone(), nx = planNext();
-  const d = new Date();
+  const d = new Date(), n = todayN(), lg = DB.log[todayKey()] || {}, td = today(), t0 = today0().getTime();
   let h = '<div class="hello"><div class="hi">' + greet() + ', ' + esc(DB.name) + '!</div><div class="muted">' + WDAY[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</div></div>';
+  /* only what matters, and only when it is needed: the progress can be lost, a mock exam is running, the app is not on the home screen */
   h += warnHtml();
   if (isIOS() && !isStandalone()) h += '<a class="card rcard late" href="#/install"><span class="lic">' + ico('phone') + '</span><span class="lt"><b>Добавь Brevet на экран «Домой»</b><span class="muted">В Safari прогресс может стереться, если неделю не открывать сайт. С экрана «Домой» — надёжнее.</span></span></a>';
   if (DB.cur) { const md = MODES[DB.cur.mode]; h += '<a class="card rcard late" href="#/exam/run"><span class="lic">' + ico('timer') + '</span><span class="lt"><b>Продолжить: ' + esc(md.ru) + '</b><span class="muted">' + (DB.cur.parts[DB.cur.part].end ? 'Время идёт: осталось ' + mmss((DB.cur.parts[DB.cur.part].end - Date.now()) / 1000) : 'Без таймера') + '</span></span></a>'; }
-  h += hwCard();
-  /* what «Заниматься» starts with: the warm-up, then the homework, then the plan */
-  const step = wuLeft() ? 'Сначала разминка: ' + (wu.i ? 'осталось ' + wuLeft() + ' из ' + wu.items.length : wu.items.length + ' коротких ' + plural(wu.items.length, 'вопрос', 'вопроса', 'вопросов') + ' без калькулятора')
-    : hwOpen() ? 'Дальше — домашнее задание' : nx && TP(nx) ? 'Сейчас по плану: ' + TP(nx).ru : 'План на сегодня выполнен';
-  h += '<section class="card focus"><div class="frow">' + ring(n, G, 76, n) + '<div class="gtx"><b>Цель дня: ' + G + ' ' + plural(G, 'задание', 'задания', 'заданий') + '</b><span class="muted">' + (n >= G ? 'Цель выполнена — можно ещё, если хочется.' : n ? 'Осталось ' + (G - n) + '.' : 'Начни — и день пойдёт в серию.') + '</span></div><div class="streak' + (stk ? ' on' : '') + '">' + ico('flame') + '<b>' + stk + '</b><span>' + plural(stk, 'день', 'дня', 'дней') + '<br>подряд</span></div></div>' +
-    '<a class="btn big wide" href="#/go" id="bGo">' + ico('play') + (n ? 'Продолжить' : 'Заниматься') + '</a>' +
-    '<a class="fplan" href="#/plan"><span>' + esc(step) + '</span><span class="pdots">' + wu.items.map((x, i) => '<i class="wu' + (i < wu.i ? ' on' : '') + '"></i>').join('') + ids.map(id => '<i class="' + (doneToday(id) ? 'on' : '') + '"></i>').join('') + '</span></a></section>';
-  if (!DB.diag) h += '<section class="card guide"><div class="cont"><span class="lic">' + ico('list') + '</span><span class="lt"><b>Стартовая проверка</b><span class="muted">16 вопросов, 15–20 минут. Что знаешь — засчитается, и план не будет тратить на это время.</span></span></div><button class="btn primary" id="bDiag">Пройти</button></section>';
-  const days = daysTo(APP.exam), r = ready();
-  h += '<a class="card count" href="#/me"><span class="cbig"><span class="num">' + Math.max(0, days) + '</span><span class="lab">' + plural(days, 'день', 'дня', 'дней') + ' до бревета</span></span><span class="ctx"><b>Математика · DNB</b><span class="muted">' + esc(APP.examLabel) + '</span><span class="bar"><i style="width:' + r.p + '%"></i></span><span class="muted">готовность ' + r.p + '%</span></span></a>';
-  const weak = TOPICS.filter(t => isWeak(t.id)).length;
-  if (weak) h += '<a class="card rcard" href="#/t/err"><span class="lic">' + ico('redo') + '</span><span class="lt"><b>Работа над ошибками</b><span class="muted">' + weak + ' ' + plural(weak, 'тема', 'темы', 'тем') + ' с недавними ошибками</span></span></a>';
   if (backupDue()) h += '<section class="card guide"><div class="cont"><span class="lic">' + ico('shield') + '</span><span class="lt"><b>' + (DB.bk.at ? 'Пора отправить код прогресса' : 'Прогресс хранится только на этом устройстве') + '</b><span class="muted">' +
     (DB.bk.at ? 'Последний раз — ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ', с тех пор решено ' + (totalTasks() - (DB.bk.n || 0)) + '. ' : 'Если устройство потеряется или приложение удалится, всё решённое пропадёт. ') +
     'Отправь код ' + esc(APP.tutorTo) + ' — это 10 секунд, и прогресс сохранится у него.</span></span></div><button class="btn primary" id="bCode">' + ico('share') + 'Отправить код</button></section>';
-  const wd = vcDue().length;
-  h += '<div class="exrow"><a class="exchip" href="#/exam">' + ico('nocalc') + '<span><b>Partie 1</b><small>20 минут</small></span></a><a class="exchip" href="#/prog">' + ico('pen') + '<span><b>Задачи</b><small>Partie 2</small></span></a>' +
-    '<a class="exchip" href="' + (wd ? '#/mots/rev' : '#/mots') + '">' + ico('dico') + '<span><b>Мои слова</b><small>' + (wd ? 'повторить: ' + wd : 'FR → RU') + '</small></span></a></div>';
+  /* the statistics of the day */
+  const ok = Math.min(n, lg.ok || 0), min = Math.round((lg.sec || 0) / 60);
+  h += '<section class="card"><h3>За сегодня</h3>' + (n
+    ? '<div class="pstats"><div><b>' + n + '</b><span>' + plural(n, 'задание', 'задания', 'заданий') + ' решено</span></div><div><b>' + pct(ok, n) + '%</b><span>верно с первой попытки (' + ok + ')</span></div><div><b>' + (lg.sec ? (min < 1 ? '<1' : min) : '—') + '</b><span>мин занятий</span></div></div>' +
+      (lg.w || lg.tr ? '<p class="meta" style="margin:10px 0 0">Перевод слов: ' + (lg.w || 0) + ' · «Перевод» всего условия: ' + (lg.tr || 0) + '</p>' : '')
+    : '<p class="muted">Сегодня заданий ещё не было. Темы по главам — в «Программе», пробники — в «Пробниках».</p>') + '</section>';
+  const tids = Object.keys(td.tp).filter(id => TP(id));
+  if (tids.length) h += '<section class="card"><h3>Темы</h3><div class="lst">' + tids.map(id => {
+    const t = TP(id), x = td.tp[id];
+    const st = x.ev === 'new' ? '<span class="pill g">освоена</span>' : x.ev === 'kept' ? '<span class="pill g">повторение пройдено</span>' : x.ev === 'lost' ? '<span class="pill r">снова в работе</span>' : dotsHtml(skOf(id));
+    return '<a class="lrow" href="#/t/' + id + '"><span class="lt"><b>' + esc(t.ru) + '</b><span class="muted">' + x.n + ' ' + plural(x.n, 'задание', 'задания', 'заданий') + ' · верно с первой попытки ' + x.ok + '</span></span>' + st + '</a>';
+  }).join('') + '</div></section>';
+  const pids = Object.keys(td.pb).filter(id => PB(id));
+  if (pids.length) h += '<section class="card"><h3>Задачи Partie 2</h3><div class="lst">' + pids.map(id => {
+    const p = PB(id), x = td.pb[id];
+    return '<a class="lrow" href="#/pb/' + id + '"><span class="lt"><b>' + esc(p.ru) + '</b><span class="muted">' + (x.f != null ? 'решена: ' + Math.round(100 * x.f) + ' % вопросов с первой попытки' : 'начата: ' + x.n + ' ' + plural(x.n, 'вопрос', 'вопроса', 'вопросов') + ', верно ' + x.ok) + '</span></span></a>';
+  }).join('') + '</div></section>';
+  const exs = DB.exams.filter(e => (e.t1 || e.t0) >= t0);
+  if (exs.length) h += '<section class="card"><h3>Пробники</h3><div class="lst">' + exs.map(e => '<div class="lrow"><span class="lic num">' + (e.mode === 'diag' ? e.ok + '/' + e.n : n20(e.note)) + '</span><span class="lt"><b>' + esc(MODES[e.mode] ? MODES[e.mode].ru : e.mode) + '</b><span class="muted">' + (e.mode === 'diag' ? 'верно ' + e.ok + ' из ' + e.n : n20(e.note) + ' из ' + e.max) + '</span></span></div>').join('') + '</div></section>';
   shell(h);
-  if ($('#bDiag')) $('#bDiag').onclick = () => { newExam('diag'); go('#/exam/run'); };
   if ($('#bCode')) $('#bCode').onclick = () => codeSheet();
-  if ($('#bHwCode')) $('#bHwCode').onclick = () => codeSheet();
-}
-/* «Заниматься»: the warm-up first, then the homework, then the plan of the day */
-function goStudy() {
-  const next = wuLeft() ? '#/t/wu' : (hwOpen() && hwNextStep()) || '#/t/plan';
-  location.replace(location.pathname + location.search + next);
-}
-/* the homework on «Сегодня»: what is left, or «send the code» when it is done */
-function hwCard() {
-  const hw = DB.hw; if (!hw || !hw.items.length) return '';
-  const tot = hwTotals(hw);
-  if (hw.doneAt) {
-    if (DB.hwAsk !== hw.id) return '';
-    return '<section class="card guide hwc"><div class="cont"><span class="lic">' + ico('check') + '</span><span class="lt"><b>Домашнее задание выполнено</b><span class="muted">Отправь код ' + esc(APP.tutorTo) + ' — он увидит, что всё сделано: ' + tot.done + ' из ' + tot.n + ', верно с первой попытки ' + tot.ok + '.</span></span></div><button class="btn primary" id="bHwCode">' + ico('share') + 'Отправить код</button></section>';
-  }
-  const left = hw.items.filter(it => hwItemAlive(it) && !hwItemDone(it));
-  return '<section class="card hwc' + (hw.due && daysTo(hw.due) < 0 ? ' late' : '') + '"><div class="cont"><span class="lic">' + ico('book') + '</span><span class="lt"><b>Домашнее задание</b><span class="muted">' + (hwDueText(hw) || 'без срока') + ' · примерно ' + hwMinutes(left) + ' мин</span></span></div>' +
-    '<div class="bar"><i style="width:' + pct(tot.done, tot.n) + '%"></i></div><div class="hwl">' + left.slice(0, 3).map(it => '<span>' + esc(hwItemTitle(it)) + (it.k === 't' ? ' · ' + (it.done || 0) + '/' + it.n : '') + '</span>').join('') + (left.length > 3 ? '<span>и ещё ' + (left.length - 3) + '</span>' : '') + '</div>' +
-    '<div class="row"><a class="btn primary" href="' + hwNextStep() + '">' + ico('play') + (tot.done ? 'Продолжить' : 'Начать') + '</a><a class="btn ghost" href="#/hw">Всё задание</a></div></section>';
 }
 /* the reminder: first after 10 answers, then once a week if 30 more answers were added */
-function backupDue() { const n = totalTasks(); if (DB.hw && DB.hwAsk === DB.hw.id) return false; return DB.bk.at ? n - (DB.bk.n || 0) >= 30 && Date.now() - DB.bk.at > 7 * 864e5 : n >= 10; }
+function backupDue() { const n = totalTasks(); return DB.bk.at ? n - (DB.bk.n || 0) >= 30 && Date.now() - DB.bk.at > 7 * 864e5 : n >= 10; }
 function warnHtml() { return SAVE_FAIL ? '<section class="card warnc"><b>Не получается сохранить прогресс</b><p class="muted">Память браузера переполнена. Сохрани копию файлом («Я → Данные и копии») и освободи место на устройстве.</p></section>' : ''; }
 function syncWarn() { const a = $('#app'); if (a && SAVE_FAIL && !$('.warnc')) a.insertAdjacentHTML('afterbegin', warnHtml()); }
 
@@ -20600,10 +20167,13 @@ function viewProg() {
   const r = ready(), due = TOPICS.filter(t => isDue(t.id)).length;
   let h = '<section class="card hero"><div class="hrow"><span class="stile big">' + ico('books') + '</span><div class="htx"><b class="h2">Математика · бревет</b><span class="muted">Освоено тем: ' + r.m + ' из ' + r.n + ' · задачи Partie 2: ' + PROBLEMS.filter(p => (DB.pb[p.id] || {}).best >= 0.6).length + ' из ' + PROBLEMS.length + (due ? ' · ждут повторения: ' + due : '') + '</span></div></div><div class="bar"><i style="width:' + pct(r.m, r.n) + '%"></i></div>' +
     '<input class="inp plain" id="pq" type="search" placeholder="Найти тему или задачу: дроби, Thalès…" autocomplete="off" inputmode="search" aria-label="поиск темы"></section>';
+  const weak = TOPICS.filter(t => isWeak(t.id)).length;
+  if (weak) h += '<a class="card rcard" href="#/t/err"><span class="lic">' + ico('redo') + '</span><span class="lt"><b>Работа над ошибками</b><span class="muted">' + weak + ' ' + plural(weak, 'тема', 'темы', 'тем') + ' с недавними ошибками</span></span></a>';
   h += '<div id="pfound" class="skills" hidden></div>';
   h += '<div class="lst2" id="pchs">' + CHAPTERS.map((c, i) => {
     const [m, n] = chProgress(c.id); const np = PROBLEMS.filter(p => p.ch === c.id).length; if (!n && !np) return '';
-    return '<a class="card chcard" href="#/ch/' + c.id + '"><span class="chtop"><span class="chnum">Глава ' + (i + 1) + '</span><span class="chtitle">' + esc(c.ru) + '</span><span class="chru" lang="fr">' + esc(c.fr) + '</span></span><span class="bar"><i style="width:' + pct(m, n) + '%"></i></span><span class="meta">тем освоено ' + m + ' из ' + n + (np ? ' · задач: ' + np : '') + '</span></a>';
+    const due = TOPICS.filter(t => t.ch === c.id && isDue(t.id)).length;
+    return '<a class="card chcard" href="#/ch/' + c.id + '"><span class="chtop"><span class="chnum">Глава ' + (i + 1) + '</span><span class="chtitle">' + esc(c.ru) + '</span><span class="chru" lang="fr">' + esc(c.fr) + '</span></span><span class="bar"><i style="width:' + pct(m, n) + '%"></i></span><span class="meta">тем освоено ' + m + ' из ' + n + (np ? ' · задач: ' + np : '') + (due ? ' · <b class="duec">повторить: ' + due + '</b>' : '') + '</span></a>';
   }).join('') + '</div>';
   if (AUTOS.length) { const a = autosDone(); h += '<a class="card rcard" href="#/officiel"><span class="lic">' + ico('list') + '</span><span class="lt"><b>Автоматизмы: список министерства</b><span class="muted">' + AUTOS.length + ' умений для Partie 1 — освоено ' + a + '</span></span></a>'; }
   h += '<a class="card rcard" href="#/dico"><span class="lic">' + ico('dico') + '</span><span class="lt"><b>Словарик FR → RU</b><span class="muted">' + GLOSS.length + ' ' + plural(GLOSS.length, 'термин', 'термина', 'терминов') + ' из заданий бревета</span></span></a>';
@@ -20665,21 +20235,20 @@ function viewExam() {
     const k = b.dataset.mode, md = MODES[k];
     const start = () => { newExam(k); go('#/exam/run'); };
     if (DB.cur) return confirmSheet('Начать новый пробник?', 'Незаконченный пробник «' + esc(MODES[DB.cur.mode].ru) + '» будет закрыт без оценки.', 'Начать новый', start, true);
-    confirmSheet(md.ru, md.sub + '. ' + (k === 'diag' ? 'Подсказок нет; что знаешь — засчитается.' : 'Таймер запустится сразу; перевода в пробнике нет. Если закрыть приложение, время продолжит идти.'), 'Начать', start);
+    confirmSheet(md.ru, md.sub + '. ' + (k === 'diag' ? 'Подсказок нет; результат покажет, какие темы повторить.' : 'Таймер запустится сразу; перевода в пробнике нет. Если закрыть приложение, время продолжит идти.'), 'Начать', start);
   });
 }
 
 /* ---------- Me ---------- */
 function viewMe() {
   chrome({ title: 'Я', tab: 3 });
-  const r = ready(), stk = streak(), tt = totalTasks(), dl = readyDelta(7), words = vcList().length, wd = vcDue().length;
-  let h = '<section class="card mehero"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + '</span><span class="muted">Серия ' + dn(stk) + ' · лучшая ' + dn(Math.max(stk, bestStreak())) + '</span></span></section>';
-  h += '<section class="card"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><div><b>' + r.p + '%</b><span>готовность' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></div></div>' + weekChart() + '<p class="meta" style="margin:6px 0 0">Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + ').</p></section>';
-  h += '<section class="card"><h3>Код прогресса</h3><p class="muted">Прогресс хранится только на этом устройстве. Отправляй код ' + esc(APP.tutorTo) + ' хотя бы раз в неделю — так он не пропадёт, а на уроке его можно продолжить на другом устройстве. ' + (DB.bk.at ? 'Последний раз: ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Ещё ни разу не отправлялся.') + '</p><div class="row"><button class="btn primary" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
-  h += '<div class="lst">' + [['#/plan', 'cal', 'План до бревета', 'что и когда'], ['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
-    ['#/hw', 'book', 'Домашние задания', DB.hw ? (DB.hw.doneAt ? 'последнее выполнено' : 'есть задание' + (DB.hw.due ? ' ' + hwDueText(DB.hw) : '')) : 'пока не задавали'],
-    ['#/badges', 'trophy', 'Значки', Object.keys(DB.badges).length + ' из ' + badgeList().length], ['#/data', 'shield', 'Данные и копии', 'копии на устройстве, файл'], ['#/settings', 'gear', 'Настройки', 'имя, PIN, цель дня, тема'],
-    ['#/tutor', 'pen', 'Репетитору', 'домашнее задание, печать, режим урока, сводка']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
+  const r = ready(), tt = totalTasks(), dl = readyDelta(7), words = vcList().length, wd = vcDue().length, days = Math.max(0, daysTo(APP.exam));
+  let h = '<section class="card mehero"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + '</span><span class="muted">до бревета ' + dn(days) + ' · ' + esc(APP.examLabel) + '</span></span></section>';
+  h += '<section class="card"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><div><b>' + r.p + '%</b><span>готовность' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></div></div>' + weekChart() + '<p class="meta" style="margin:6px 0 0">Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + '). Тема освоена после ' + MASTER_N + ' верных ответов подряд.</p></section>';
+  h += '<section class="card"><h3>Код прогресса</h3><p class="muted">Прогресс хранится только на этом устройстве. Отправляй код ' + esc(APP.tutorTo) + ' хотя бы раз в неделю — так он не пропадёт, а на уроке его можно продолжить на другом устройстве. ' + (DB.bk.at ? 'Последний раз: ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Ещё ни разу не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
+  h += '<div class="lst">' + [['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
+    ['#/pr', 'save', 'Печать и PDF', 'лист по теме, вариант Partie 1, задача, Brevet blanc — файлом PDF'],
+    ['#/data', 'shield', 'Данные и копии', 'копии на устройстве, файл'], ['#/settings', 'gear', 'Настройки', 'имя, PIN, клавиатура, тема']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
   h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>';
   shell(h);
   $('#bSwitch').onclick = () => { signOut(); go('#/login'); };
@@ -20688,27 +20257,8 @@ function viewMe() {
 function weekChart() {
   const days = []; const d = today0(); d.setDate(d.getDate() - 13);
   for (let i = 0; i < 14; i++) { days.push(ymd(d)); d.setDate(d.getDate() + 1); }
-  const mx = Math.max(GOAL(), ...days.map(k => DB.days[k] || 0));
-  return '<div class="bplot">' + days.map(k => '<div class="bcol' + ((DB.days[k] || 0) >= goalFor(k) ? ' ok' : '') + '"><i style="height:' + Math.round(100 * (DB.days[k] || 0) / mx) + '%"></i></div>').join('') + '<div class="gline" style="bottom:' + Math.round(100 * GOAL() / mx) + '%"></div></div><div class="blab">' + days.map((k, i) => '<span' + (i === 13 ? ' class="now"' : '') + '>' + (i % 2 === 1 ? '' : +k.slice(8)) + '</span>').join('') + '</div>';
-}
-function viewPlan() {
-  chrome({ title: 'План', back: '#/', tab: 0 });
-  const wu = warmup(), ids = todayPlan(), order = planOrder().filter(id => !ids.includes(id)), days = Math.max(1, daysTo(APP.exam));
-  const per = Math.max(2, Math.round(GOAL() / 6)), left = MAIN().filter(t => !isM(t.id)).length, due = TOPICS.filter(t => isDue(t.id)).length;
-  const weeks = Math.ceil(left / (per * 5));
-  let h = '<section class="card"><h3>Сегодня</h3><div class="lst">' +
-    (wu.items.length ? '<a class="lrow' + (wuLeft() ? '' : ' done') + '" href="#/t/wu"><span class="lic">' + ico(wuLeft() ? 'timer' : 'check') + '</span><span class="lt"><b>Разминка</b><span class="muted">' + wu.items.length + ' коротких ' + plural(wu.items.length, 'вопрос', 'вопроса', 'вопросов') + ' без калькулятора, как в Partie 1' + (wu.i ? ' · сделано ' + Math.min(wu.i, wu.items.length) + ', верно ' + wu.ok : '') + '</span></span></a>' : '') +
-    (hwOpen() ? '<a class="lrow" href="#/hw"><span class="lic">' + ico('book') + '</span><span class="lt"><b>Домашнее задание</b><span class="muted">' + (hwDueText(DB.hw) || 'без срока') + '</span></span></a>' : '') +
-    ids.map(id => { const t = TP(id); if (!t) return ''; const ok = doneToday(id), rv = (DB.plan.rev || []).includes(id); return '<a class="lrow' + (ok ? ' done' : '') + '" href="#/t/' + id + '"><span class="lic">' + ico(ok ? 'check' : rv ? 'redo' : 'target') + '</span><span class="lt"><b>' + esc(t.ru) + '</b><span class="muted">' + esc(CH(t.ch).ru) + ' · ' + (rv ? 'повторение' : ['', 'база', 'бревет'][t.lvl]) + '</span></span>' + dotsHtml(skOf(id)) + '</a>'; }).join('') + '</div></section>';
-  h += '<section class="card"><h3>Повторение</h3><p class="muted">Освоенная тема возвращается одним заданием через 3, 10 и 30 дней — в разминке или в плане. Ответил верно — следующий срок; ошибся — тема снова в работе, пока не будет трёх верных ответов подряд. ' + (due ? 'Сейчас ждут повторения: <b>' + due + '</b>.' : 'Сейчас ничего не ждёт повторения.') + '</p></section>';
-  h += '<section class="card"><h3>Дальше</h3><p class="muted">Осталось тем: ' + left + '. В таком темпе (' + per + ' ' + plural(per, 'тема', 'темы', 'тем') + ' в день, 5 дней в неделю) все темы будут пройдены примерно за ' + weeks + ' ' + plural(weeks, 'неделю', 'недели', 'недель') + ' — до бревета ' + dn(days) + '. Оставшееся время — задачи Partie 2 и пробники.</p>' +
-    (order.length ? '<div class="lst">' + order.slice(0, 12).map(id => { const t = TP(id); return '<a class="lrow" href="#/t/' + id + '"><span class="lic">' + ico('target') + '</span><span class="lt"><b>' + esc(t.ru) + '</b><span class="muted">' + esc(CH(t.ch).ru) + '</span></span></a>'; }).join('') + '</div>' : '') + '</section>';
-  h += '<section class="card"><h3>Пробники</h3><ul class="gsteps"><li>Раз в две недели — <b>Partie 1</b> (20 минут).</li><li>Раз в месяц — <b>Partie 2</b>, а с апреля — раз в неделю.</li><li>С мая — <b>Brevet blanc</b> раз в неделю, в то же время, что экзамен: с 10:00 до 12:00.</li></ul><a class="btn" href="#/exam">К пробникам</a></section>';
-  shell(h);
-}
-function viewBadges() {
-  chrome({ title: 'Значки', back: '#/me', tab: 3 });
-  shell('<div class="badges">' + badgeList().map(b => { const got = !!DB.badges[b.id]; return '<div class="badge' + (got ? ' got' : '') + '"><span class="bm">' + ico(b.ic) + '</span><b>' + b.t + '</b><small>' + b.d + '</small>' + (got ? '' : '<span class="bar"><i style="width:' + pct(Math.min(b.v, b.n), b.n) + '%"></i></span>') + '</div>'; }).join('') + '</div>');
+  const mx = Math.max(10, ...days.map(k => DB.days[k] || 0));
+  return '<div class="bplot">' + days.map(k => '<div class="bcol' + ((DB.days[k] || 0) > 0 ? ' ok' : '') + '"><i style="height:' + Math.round(100 * (DB.days[k] || 0) / mx) + '%"></i></div>').join('') + '</div><div class="blab">' + days.map((k, i) => '<span' + (i === 13 ? ' class="now"' : '') + '>' + (i % 2 === 1 ? '' : +k.slice(8)) + '</span>').join('') + '</div>';
 }
 
 /* ---------- settings ---------- */
@@ -20718,7 +20268,6 @@ function viewSettings() {
   const p = profOf(DB.id) || {};
   let h = '<section class="card"><div class="ansbox"><label for="stName"><b>Имя</b></label><div class="row nowrap"><input class="inp plain" id="stName" value="' + esc(DB.name || '') + '" maxlength="30" autocomplete="given-name"><button class="btn primary" id="stSave">Сохранить</button></div></div></section>';
   h += '<section class="card setl"><div class="setr"><b>PIN</b><div class="row">' + (p.pin ? '<button class="btn small" id="stPin">Сменить PIN</button><button class="btn small danger" id="stPinOff">Убрать PIN</button>' : '<button class="btn small primary" id="stPin">Поставить PIN</button>') + '</div>' + (p.pin ? '<div class="row">' + opt(DB.pinAsk !== false, 'Спрашивать при каждом запуске', 'pinAsk:1') + opt(DB.pinAsk === false, 'Только при смене ученика', 'pinAsk:0') + '</div>' : '') + '<span class="meta">PIN защищает от случайного входа под чужим именем на этом устройстве.</span></div>';
-  h += '<div class="setr"><b>Цель дня</b><div class="row">' + opt(!DB.goal, 'Авто · ' + autoGoal(), 'goal:0') + [10, 15, 20, 30].map(n => opt(DB.goal === n, n, 'goal:' + n)).join('') + '</div><span class="meta">«Авто» считает, сколько заданий в день нужно, чтобы пройти все темы до бревета.</span></div>';
   h += '<div class="setr"><b>Клавиатура для ответов</b><div class="row">' + opt(!DB.kbd, 'Математическая', 'kbd:0') + opt(!!DB.kbd, 'Обычная', 'kbd:1') + '</div></div>';
   h += '<div class="setr"><b>Вибрация</b><div class="row">' + opt(DB.vib !== false, 'Включена', 'vib:1') + opt(DB.vib === false, 'Выключена', 'vib:0') + '</div></div>';
   h += '<div class="setr"><b>Тема оформления</b><div class="row">' + THEMES.map(t => opt(LS.get('theme', 'auto') === t, THEME_RU[t][0].toUpperCase() + THEME_RU[t].slice(1), 'theme:' + t)).join('') + '</div></div></section>';
@@ -20727,7 +20276,6 @@ function viewSettings() {
   $('#stSave').onclick = () => { renameProfile($('#stName').value); toast('Сохранено'); viewSettings(); };
   $$('[data-act]').forEach(b => b.onclick = () => {
     const [k, v] = b.dataset.act.split(':');
-    if (k === 'goal') { DB.goal = +v; DB.plan = null; delete DB.goalH[todayKey()]; }
     if (k === 'kbd') DB.kbd = v === '1';
     if (k === 'vib') { DB.vib = v === '1'; vib(20); }
     if (k === 'pinAsk') DB.pinAsk = v === '1';
@@ -20801,7 +20349,6 @@ function viewInstall(first) {
 /* ---------- routes ---------- */
 ROUTES.push(
   [/^#\/?$/, () => viewToday()],
-  [/^#\/go$/, () => goStudy()],
   [/^#\/officiel$/, () => viewOfficiel()],
   [/^#\/login/, () => { if (DB) signOut(); viewLogin(); }],
   [/^#\/install/, () => viewInstall(!DB)],
@@ -20813,8 +20360,6 @@ ROUTES.push(
   [/^#\/exam\/run$/, () => viewExamRun()],
   [/^#\/exam\/res$/, () => viewExamResult()],
   [/^#\/me$/, () => viewMe()],
-  [/^#\/plan$/, () => viewPlan()],
-  [/^#\/badges$/, () => viewBadges()],
   [/^#\/settings$/, () => viewSettings()],
   [/^#\/data$/, () => viewData()],
   [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])],
@@ -20906,7 +20451,6 @@ function boot() {
   $('#abBack').onclick = goBack;
   $('#tTr').onclick = () => { setTr(!VIEW.trOn); vib(8); };
   $('#tKb').onclick = () => { if (!DB) return; DB.kbd = !DB.kbd; save(); $('#tKb').setAttribute('aria-pressed', DB.kbd ? 'true' : 'false'); $$('input.inp[data-field]').forEach(i => { i.inputMode = ownKb() ? 'none' : 'text'; }); hideKb(); toast(DB.kbd ? 'Обычная клавиатура' : 'Математическая клавиатура'); };
-  LESSON = !!LS.get('lesson', false);
   $('#tabbar').innerHTML = TABS.map(([h, ic, t]) => '<button type="button" class="tab">' + ico(ic) + '<span>' + t + '</span></button>').join('');
   $$('.tab').forEach((t, i) => t.onclick = () => go(TABS[i][0]));
   addEventListener('scroll', () => $('#appbar').classList.toggle('sc', scrollY > 4), { passive: true });

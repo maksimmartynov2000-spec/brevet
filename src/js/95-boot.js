@@ -81,7 +81,6 @@ function boot() {
   $('#abBack').onclick = goBack;
   $('#tTr').onclick = () => { setTr(!VIEW.trOn); vib(8); };
   $('#tKb').onclick = () => { if (!DB) return; DB.kbd = !DB.kbd; save(); $('#tKb').setAttribute('aria-pressed', DB.kbd ? 'true' : 'false'); $$('input.inp[data-field]').forEach(i => { i.inputMode = ownKb() ? 'none' : 'text'; }); hideKb(); toast(DB.kbd ? 'Обычная клавиатура' : 'Математическая клавиатура'); };
-  LESSON = !!LS.get('lesson', false);
   $('#tabbar').innerHTML = TABS.map(([h, ic, t]) => '<button type="button" class="tab">' + ico(ic) + '<span>' + t + '</span></button>').join('');
   $$('.tab').forEach((t, i) => t.onclick = () => go(TABS[i][0]));
   addEventListener('scroll', () => $('#appbar').classList.toggle('sc', scrollY > 4), { passive: true });

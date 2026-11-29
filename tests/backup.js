@@ -123,10 +123,23 @@ function yearDb() {
   ok(await bad(code.slice(0, 200) + (code[200] === 'A' ? 'B' : 'A') + code.slice(201)), 'код с испорченным знаком не читается');
   ok(await bad('просто текст без кода'), 'текст без кода — понятное сообщение');
 
+  /* a code of the previous version (v2 of the app: no mark of the rule at its end) */
+  {
+    const d = JSON.parse(JSON.stringify(db)); const ids = TOPIC_IDS.slice(0, 2);
+    d.sk[ids[0]] = Object.assign({}, d.sk[ids[0]], { m: 1, r: '00111', s: 3, md: day0, due: S.plusDays(day0, 3) });
+    d.sk[ids[1]] = Object.assign({}, d.sk[ids[1]], { m: 1, r: '01111111', s: 7, md: day0, due: S.plusDays(day0, 3) });
+    const u8 = S.packV3(d), oldU8 = Uint8Array.from([...u8.slice(0, u8.length - 2)]);     /* without the mark of the rule and the check byte */
+    let sum = 0; for (const b of oldU8) sum = (sum + b) % 251;
+    const fromOld = S.unpackV3(Uint8Array.from([...oldU8, sum])), fromNew = S.unpackV3(u8);
+    ok(fromOld.sk[ids[0]].m === 0 && fromOld.sk[ids[0]].s === 3 && fromOld.sk[ids[1]].m === 1 && fromNew.sk[ids[0]].m === 1,
+      'код прежней версии: освоение по трём подряд снимается (серия сохраняется), семь подряд — остаётся; новый код освоение не трогает');
+  }
+
   /* the codes of the first version (BRV2: JSON, deflated) are still read */
   const DAY0 = Date.UTC(2026, 0, 1) / DAY, t2d = (t) => (t ? Math.max(0, Math.round(t / DAY - DAY0)) : -1);
   const v1 = { v: 1, id: 'pabc12345', name: 'Тимур', created: day0, sk: {}, pb: {}, days: {}, log: {}, goalH: {}, badges: { first: day0 }, exams: [], bk: { at: 0, n: 0 }, ru: true, tipTr: 1 };
-  A.TOPICS.slice(0, 20).forEach((t, i) => { v1.sk[t.id] = { a: 6 + i, c: 4, s: i % 4, m: i % 2, t: day0 + i * DAY, d: 0, r: '0111' }; });
+  /* mastered by the old rule (3 in a row) — except the topic number 3, which already has 7 right in a row */
+  A.TOPICS.slice(0, 20).forEach((t, i) => { v1.sk[t.id] = { a: 6 + i, c: 4, s: i % 4, m: i % 2, t: day0 + i * DAY, d: 0, r: i === 3 ? '01111111' : '0111' }; });
   A.PROBLEMS.slice(0, 5).forEach((p) => { v1.pb[p.id] = { n: 2, best: 0.75, last: 0.5, t: day0 + DAY }; });
   for (let i = 0; i < 10; i++) { const k = ymd(day0 + i * DAY); v1.days[k] = 12; v1.log[k] = { n: 12, ok: 9 }; }
   const sk2 = {}; for (const k in v1.sk) { const s = v1.sk[k], i = k.indexOf('.'); (sk2[k.slice(0, i)] = sk2[k.slice(0, i)] || {})[k.slice(i + 1)] = [s.a, s.c, s.s, s.m, t2d(s.t), parseInt('1' + s.r, 2)]; }
@@ -135,18 +148,19 @@ function yearDb() {
   const p2 = { a: 'brevet', v: 2, id: v1.id, n: v1.name, c: t2d(v1.created), sk: sk2, pb: pb2, d0: k2d(ks[0]), dn: ks.map((k) => v1.days[k]), ex: [], bd: { first: t2d(day0) }, dg: 0, g: 0 };
   const old = await S.readCode('BRV2.' + zlib.deflateRawSync(Buffer.from(JSON.stringify(p2))).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
   ok(old.name === 'Тимур' && S.dbTasks(old) === 120 && Object.keys(old.sk).length === 20 && Object.keys(old.pb).length === 5, 'код первой версии (BRV2) читается: 120 заданий, 20 тем, 5 задач');
-  const m0 = A.TOPICS[1].id;
-  ok(old.sk[m0].m === 1 && old.sk[m0].due > 0 && old.sk[m0].md > 0 && old.sk[A.TOPICS[0].id].due === 0, 'освоенным темам из старого кода назначено повторение');
+  const m0 = A.TOPICS[1].id, k7 = A.TOPICS[3].id;
+  const back3 = (sk) => sk[m0].m === 0 && sk[m0].s === 3 && !sk[m0].due && !sk[m0].md, kept7 = (sk) => sk[k7].m === 1 && sk[k7].due > 0 && sk[k7].md > 0;
+  ok(back3(old.sk) && kept7(old.sk) && old.sk[A.TOPICS[0].id].due === 0, 'старый код: освоенные по трём подряд темы вернулись в работу (серия 3 из 7 сохранена), а тема с 7 подряд осталась освоенной и получила повторение');
 
   /* a progress file of the first version, and the same progress opened on the device */
   const file = S.readBackup({ app: 'brevet', kind: 'progress', v: 1, at: day0, db: JSON.parse(JSON.stringify(v1)) });
-  ok(file.src === v1.id && S.dbTasks(file) === 120 && file.sk[m0].due > 0 && file.tips.tr === 1 && !('ru' in file), 'файл копии первой версии читается и переводится в новый формат');
+  ok(file.src === v1.id && S.dbTasks(file) === 120 && back3(file.sk) && kept7(file.sk) && file.tips.tr === 1 && !('ru' in file), 'файл копии первой версии читается и переводится в новый формат (правило 7 подряд)');
   mem['brevet:profiles'] = JSON.stringify([{ id: v1.id, name: v1.name, pin: null, at: 1 }]);
   mem['brevet:db:' + v1.id] = JSON.stringify(Object.assign({ saved: day0 }, v1));
   ctx.navigator = {};
   S.openProfile(v1.id);
   const sn = S.snaps(v1.id);
-  ok(S.DB.v === S.DBV && S.DB.sk[m0].due > 0 && sn.length === 1 && sn[0].db.v === 1 && /обновлением/.test(sn[0].why), 'при первом открытии после обновления прогресс переведён в новый формат, прежний сохранён копией');
+  ok(S.DB.v === S.DBV && back3(S.DB.sk) && kept7(S.DB.sk) && sn.length === 1 && sn[0].db.v === 1 && /обновлением/.test(sn[0].why), 'при первом открытии после обновления прогресс переведён в новый формат, прежний сохранён копией');
   ok(JSON.parse(mem['brevet:db:' + v1.id]).v === S.DBV, 'и сразу записан в новом формате');
 
   /* the registry of numbers and the hashes of the words */

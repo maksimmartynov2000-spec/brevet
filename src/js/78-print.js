@@ -108,7 +108,7 @@ function viewSheet(spec) {
 /* ---------- choosing what to print ---------- */
 let PRB = { tab: 'f', topic: '', n: 8, mix: {}, per: 3, pb: '' };
 function viewPrint() {
-  chrome({ title: 'Печать и PDF', back: DB ? '#/tutor' : '#/login', tab: 3 });
+  chrome({ title: 'Печать и PDF', back: DB ? '#/me' : '#/login', tab: 3 });
   const B = PRB, tabs = [['f', 'Тема'], ['m', 'Смешанный'], ['a', 'Partie 1'], ['p', 'Задача'], ['b', 'Brevet blanc']];
   const chOpts = fn => CHAPTERS.map(c => { const xs = fn(c); return xs.length ? '<optgroup label="' + esc(c.ru) + '">' + xs.join('') + '</optgroup>' : ''; }).join('');
   let h = '<section class="card"><p class="muted" style="margin:0">Лист для ученика — только по-французски, как на экзамене, с местом для решения. Ответы — отдельным документом, для вас. Каждый лист можно открыть снова по ссылке: числа в нём останутся те же.</p><div class="segs" role="tablist">' + tabs.map(([k, t]) => '<button type="button" role="tab" class="seg' + (B.tab === k ? ' on' : '') + '" data-tab="' + k + '">' + t + '</button>').join('') + '</div></section>';

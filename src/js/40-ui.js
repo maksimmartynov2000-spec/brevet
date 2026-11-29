@@ -65,9 +65,7 @@ function setTr(on) {
   const b = $('#tTr'); if (b) b.setAttribute('aria-pressed', on ? 'true' : 'false');
   if (VIEW.onTr) VIEW.onTr(!!on);
 }
-/* lesson mode (for the tutor's screen in Zoom): French and Russian together, larger, solutions step by step. A setting of the device. */
-let LESSON = false;
-function setLesson(on) { LESSON = !!on; LS.set('lesson', LESSON); document.documentElement.classList.toggle('lesson', LESSON); }
+
 
 /* ---------- theme (one for the device) ---------- */
 const THEMES = ['auto', 'light', 'dark'], THEME_RU = { auto: 'как в телефоне', light: 'светлая', dark: 'тёмная' };
@@ -138,10 +136,9 @@ function chrome(o) {
   $('#abTitle').textContent = VIEW.title;
   $('#abBack').hidden = root;
   const kbOk = VIEW.kb && window.matchMedia && matchMedia('(pointer: coarse)').matches;      /* the keypad switch is for touch screens only */
-  $('#tTr').hidden = !VIEW.tr || LESSON; $('#tKb').hidden = !kbOk;
+  $('#tTr').hidden = !VIEW.tr; $('#tKb').hidden = !kbOk;
   /* screens without «Перевод» (the mock exams) always show the French text */
-  document.documentElement.classList.toggle('tr', !!(VIEW.tr && VIEW.trOn && !LESSON));
-  document.documentElement.classList.toggle('lesson', LESSON && !!VIEW.tr);
+  document.documentElement.classList.toggle('tr', !!(VIEW.tr && VIEW.trOn));
   document.documentElement.classList.toggle('words', !!VIEW.words);
   $('#tTr').setAttribute('aria-pressed', VIEW.trOn ? 'true' : 'false');
   $('#tKb').setAttribute('aria-pressed', DB && DB.kbd ? 'true' : 'false');
@@ -160,7 +157,7 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 function route() {
   closeSheet(); stopTimer(); swStop(); closeWord();
   const h = location.hash || '#/';
-  if (!DB && !/^#\/(login|install|eleves)/.test(h)) return viewLogin();
+  if (!DB && !/^#\/(login|install)/.test(h)) return viewLogin();
   for (const [re, fn] of ROUTES) { const m = re.exec(h); if (m) return fn(m); }
   return go('#/');
 }

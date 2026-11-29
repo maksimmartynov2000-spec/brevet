@@ -13,7 +13,8 @@ const APP = {
   tutorTo: 'Максиму Николаевичу',               /* to whom the progress code is sent (dative) */
   tutorBy: 'Максим Николаевич'
 };
-const DBV = 2;                     /* version of the progress format; bump it together with migrate() */
+const DBV = 3;                     /* version of the progress format; bump it together with migrate() */
+const MASTER_N = 7;                /* right answers in a row at the first try that make a topic mastered (owner's decision, 29.11.2026; before — 3) */
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('brevet:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('brevet:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
@@ -49,8 +50,15 @@ function newDb(name) {
     kbd: false, vib: true, pinAsk: true
   };
 }
+/* topics mastered under the old rule (3 right in a row) keep the mastery only if their last answers already hold MASTER_N right
+   in a row; the others go back to work, keeping their current run — the student goes on from it (owner's decision, 29.11.2026) */
+const runOf = r => (/1*$/.exec(r || '') || [''])[0].length;
+function oldRuleMastery(sk) {
+  for (const k in sk) { const s = sk[k]; if (s && s.m && runOf(s.r) < MASTER_N) Object.assign(s, { m: 0, md: 0, rv: 0, due: 0, s: runOf(s.r) }); }
+}
 /* older progress is brought up to the current format here.
-   1 → 2: reviews of mastered topics (md, rv, due), my words, homework, readiness by day; «Перевод» is no longer a switch that stays on */
+   1 → 2: reviews of mastered topics (md, rv, due), my words, homework, readiness by day; «Перевод» is no longer a switch that stays on
+   2 → 3: a topic is mastered after MASTER_N right answers in a row (was 3) */
 function migrate(db) {
   const from = db.v || 1;
   ['sk', 'pb', 'days', 'log', 'goalH', 'badges', 'vc', 'rd', 'tips'].forEach(k => { if (!isObj(db[k])) db[k] = {}; });
@@ -67,6 +75,7 @@ function migrate(db) {
     if (db.tipTr) db.tips.tr = 1;
     delete db.ru; delete db.tipTr; db.plan = null;
   }
+  if (from < 3) { oldRuleMastery(db.sk); db.plan = null; db.wu = null; }
   db.v = DBV;
   return db;
 }
