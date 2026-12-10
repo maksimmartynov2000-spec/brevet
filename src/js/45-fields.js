@@ -27,7 +27,13 @@ function keyTex(spec, it) {
 const unitTex = u => u ? '\\;\\text{' + String(u).replace(/%/g, '\\%').replace(/€/g, '€').replace(/²/g, '}^2\\text{').replace(/³/g, '}^3\\text{') + '}' : '';
 function answerHtml(spec) {
   if (spec.k === 'formula') return '<code class="xcode">' + esc(tabNorm(spec.key)) + '</code>' + (spec.fill ? ' <span class="muted">в ' + spec.at + ', затем копия до ' + spec.fill + '</span>' : '');
-  if (spec.k === 'sheet') { const tg = [].concat(...spec.tg.map(tabCells)), f = tg[0]; return f + ': <code class="xcode">' + esc(tabNorm(spec.key[f])) + '</code>' + (tg.length > 1 ? ' <span class="muted">и копия до ' + tg[tg.length - 1] + '</span>' : ''); }
+  if (spec.k === 'sheet') {
+    /* one formula copied over a range: the first cell and «копия до …»; otherwise every cell */
+    const tg = [].concat(...spec.tg.map(tabCells)), f = tg[0], one = c => esc(tabNorm(spec.key[c] == null ? '' : spec.key[c]));
+    const fill = tg.length > 1 && spec.tg.length === 1 && String(spec.key[f] || '').trim()[0] === '=' && tg.every(a => tabNorm(tabFill({ [f]: spec.key[f] }, f, tg[tg.length - 1])[a] || '') === tabNorm(spec.key[a] || ''));
+    if (fill || tg.length === 1) return f + ': <code class="xcode">' + one(f) + '</code>' + (fill ? ' <span class="muted">и копия до ' + tg[tg.length - 1] + '</span>' : '');
+    return tg.map(a => a + ': <code class="xcode">' + one(a) + '</code>').join(' · ');
+  }
   if (spec.k === 'scratch') return spec.mode === 'fill' ? (() => { const lab = scrBlankLab(spec.prog); return scrBlanks(spec.prog).map(b => lab(b) + ' ' + (b.t === 'b' ? '<span class="muted">блок</span> «' + esc(scrBlockText(b.opts[+spec.key[b.q]])) + '»' : '<b>' + esc(scrNumS(spec.key[b.q])) + '</b>')).join(' · '); })()
     : '<div class="figw">' + scrFig(spec.ref) + '</div>';
   if (spec.k === 'multi') return spec.parts.map(p => (p.lab ? bt(p.lab) + ' ' : '') + answerHtml(p.spec)).join('<br>');

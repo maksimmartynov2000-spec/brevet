@@ -333,10 +333,10 @@ function tabGradeFormula(spec, input) {
     if (tabSame(spec.sh, strip(m1), strip(ref), tg, { fixed: spec.fixed, seed: 777 }).ok) return R_NO(GM('', 'В таблице минус перед адресом возводится в степень вместе с числом: -' + neg[1] + '^' + neg[2] + ' — это (−' + neg[1] + ')^' + neg[2] + ', то есть без минуса. Чтобы вычесть степень, поставь скобки: -(' + neg[1] + '^' + neg[2] + ').'));
   }
   const atRes = tabSame(spec.sh, one(s), one(spec.key), [spec.at], { fixed: spec.fixed, seed: 778 });
-  if (spec.fill && atRes.ok) return R_NO(GM('', 'В ячейке ' + spec.at + ' формула считает верно, но после растягивания до ' + spec.fill + ' она берёт не те ячейки. Подумай, какой адрес должен оставаться на месте (знак $), а какой — сдвигаться.'));
+  if (spec.fill && atRes.ok) return R_NO(GM('', 'В ячейке ' + spec.at + ' формула считает верно, но её растягивают до ' + spec.fill + ', а при растягивании адреса сдвигаются вместе с формулой: в ' + spec.fill + ' она превратится в «' + esc(mine[spec.fill]) + '» и возьмёт не те ячейки.' + (/\$/.test(s) ? ' Знак $ не даёт адресу сдвигаться — здесь он мешает.' : '')));
   if (res.orig) return R_NO(GM('', 'С этими числами ответ совпадает случайно: формула берёт не те ячейки или в ней стоит готовое число вместо адреса. Поменяй мысленно число в ячейке — пересчитается ли формула правильно?'), { near: true });
   const f = res.first;
-  if (f && typeof f.ref === 'number' && !tabIsErr(f.mine)) return R_NO(GM('', 'Проверь по ячейке ' + f.cell + ': с числами из таблицы твоя формула даёт ' + tabShow(f.mine) + ', а должно получиться ' + tabShow(f.ref) + '.'));
+  if (f && typeof f.ref === 'number' && !tabIsErr(f.mine)) return R_NO(GM('', 'Проверь по ячейке ' + f.cell + ': с числами из таблицы твоя формула даёт ' + esc(tabShow(f.mine)) + ', а должно получиться ' + tabShow(f.ref) + '.'));
   if (f && tabIsErr(f.mine)) return R_NO(GM('', 'Таблица покажет ' + f.mine.err + ' в ячейке ' + f.cell + (f.mine.err === '#VALEUR!' ? ': формула пытается считать с текстом (например, с заголовком столбца).' : f.mine.err === '#DIV/0!' ? ': получается деление на ноль.' : '.')));
   return R_NO();
 }
@@ -361,10 +361,10 @@ function tabGradeSheet(spec, input) {
   }
   const res = tabSame(spec.sh, all(mine), all(spec.key), tg, { fixed: spec.fixed, seed: 780 });
   if (res.ok) return R_OK();
-  if (firstOk) return R_NO(GM('', 'В ' + tg[0] + ' формула верна, но в ' + res.first.cell + ' — нет. Если копировал формулу, проверь, какой адрес должен был остаться на месте (знак $).'));
+  if (firstOk) return R_NO(GM('', 'В ' + tg[0] + ' формула верна, но в ' + res.first.cell + ' — нет. Выбери ' + res.first.cell + ': в строке fx видно, какие ячейки берёт формула там.' + (typed.some(a => /\$/.test(String(mine[a]))) ? ' Знак $ не даёт адресу сдвигаться при копировании — здесь он мешает.' : '')));
   if (res.orig) return R_NO(GM('', 'С этими числами всё совпадает, но формулы берут не те ячейки или в них стоят готовые числа. Если поменять данные, результат станет неверным.'), { near: true });
   const f = res.first;
-  return R_NO(GM('', 'Ячейка ' + f.cell + ': получается ' + (tabShow(f.mine) || 'пусто') + ', а должно быть ' + tabShow(f.ref) + '.'));
+  return R_NO(GM('', 'Ячейка ' + f.cell + ': получается ' + (esc(tabShow(f.mine)) || 'пусто') + ', а должно быть ' + tabShow(f.ref) + '.'));
 }
 
 /* ---------- a picture of a sheet (a question, a solution, a printed sheet) ----------

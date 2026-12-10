@@ -168,7 +168,7 @@ for (const lc of A.LECONS) {
   let tasks = 0;
   (lc.steps || []).forEach((st, i) => {
     const Ws = W + ' step' + (i + 1);
-    if (st.t != null) textOk(Ws + '.t', st.t, 'ru');
+    if (st.t != null) [].concat(st.t).forEach((p, k) => textOk(Ws + '.t' + (Array.isArray(st.t) ? k : ''), p, 'ru'));   /* one paragraph or several */
     if (st.fig != null) figOk(Ws + '.fig', st.fig);
     if (st.sheet) { if (!st.sheet.sh && !st.sheet.free) err(Ws, 'sheet: needs sh or free'); else lexOk(lc.id, Object.values(st.sheet.sh || {}).filter((v) => typeof v === 'string' && v.trim()[0] !== '=')); }
     if (st.scr) { const S = A.scrRunAll(st.scr, st.start || {}); if (S.err) err(Ws, 'the script does not end: ' + S.err); lexOk(lc.id, [A.scrFig(st.scr)]); }

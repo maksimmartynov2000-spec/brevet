@@ -386,6 +386,7 @@ const textSizes = (page) => page.evaluate(() => {
     await page.screenshot({ path: path.join(WORK, 'lesson-end.png') });
     /* a mistake in a lesson: an explanation, then «open the solution» */
     if (firstLc) {
+      await nav(page, '#/ch/' + info.lc[0][1], 100);   /* the same hash would not open the lesson anew */
       await nav(page, '#/lc/' + firstLc, 150);
       const w = await page.evaluate(() => {
         while ($('#lcNext') && !LC.st[LC.k - 1]) $('#lcNext').click();
