@@ -319,7 +319,7 @@ topic({ id: 'tb.ecrire', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [4],
       let vs; do vs = r.distinct(S.n, 2, 15); while (S.n === 1 && (vs[0] === 2 || vs[0] === 4));   /* A1 = 2 or 4: `=A1*2` and `=2^A1` would show the square too */
       vs.forEach((v, j) => tbPut(sh, TB_COLN[j] + '1', v));
       const ws = tbOpts(r, right, S.W(right), 3);
-      return { q: L('Dans un tableur, quelle formule faut-il saisir dans la cellule ' + S.at + ' pour afficher ' + S.fr + ' ?', 'Какую формулу нужно ввести в ячейку ' + S.at + ' электронной таблицы, чтобы получить ' + S.ru + '?'),
+      return { q: L('On veut obtenir dans la cellule ' + S.at + ' ' + S.fr + '. Quelle formule peut-on saisir dans cette cellule ?', 'Нужно получить в ячейке ' + S.at + ' ' + S.ru + '. Какую формулу можно ввести в эту ячейку?'),
         fig: tabFig(sh, { cols: S.n + 1, rows: 1, q: { [S.at]: '?' } }), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0),
         live: Object.assign({}, sh, { [S.at]: right }), sol: [S.how, tbWhy(ws)] };
     }
@@ -440,8 +440,8 @@ topic({ id: 'tb.fonctions', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [
       if (r() < 0.5) {
         const { sh, y0 } = tbTemp(r), key = '=MOYENNE(B2:F2)';
         sh.B4 = key;
-        return { q: L('La feuille de calcul ci-dessous donne la température maximale relevée le 15 août dans un village, de ' + y0 + ' à ' + (y0 + 4) + '. On a oublié de calculer la moyenne de cette série. Quelle formule peut-on saisir dans la cellule B4 pour que ce calcul soit effectué ?',
-          'В таблице — самая высокая температура 15 августа в одной деревне с ' + y0 + ' по ' + (y0 + 4) + ' год («Année» — год). Среднее этого ряда забыли посчитать. Какую формулу можно ввести в ячейку B4, чтобы его вычислить?'),
+        return { q: L('La feuille de calcul ci-dessous donne la température maximale relevée le 15 août dans un village, de ' + y0 + ' à ' + (y0 + 4) + '. La moyenne de ces températures n\'a pas encore été calculée. Quelle formule peut-on saisir dans la cellule B4 pour l\'obtenir ?',
+          'В таблице — самая высокая температура 15 августа в одной деревне с ' + y0 + ' по ' + (y0 + 4) + ' год («Année» — год). Среднее этих температур ещё не посчитано. Какую формулу можно ввести в ячейку B4, чтобы его получить?'),
           fig: tabFig(sh, { q: { B4: '?' } }), ans: FX(sh, 'B4', key), live: sh, sol: [
             'Температуры — в строке 2, от B2 до F2 (в строке 1 — годы). Их среднее: ' + tbQ(key) + '. Таблица покажет ' + nf(tbNum(sh, 'B4')) + '.',
             'Так же верно ' + tbQ('=SOMME(B2:F2)/5') + ' или ' + tbQ('=(B2+C2+D2+E2+F2)/5') + ': сумма пяти температур, делённая на 5.',
@@ -548,12 +548,12 @@ function tbTarif(r) {
 function tbTarifW(t) {
   const { a, b, xs } = t, A = tbC(a), B = tbC(b), x1 = xs[0];
   return b ? [{ f: '=' + B + '+' + A + '*x', why: 'в таблице нет «x»: вместо неизвестного пишут адрес ячейки, B1' },
-    { f: '=' + B + '+' + A + '*' + x1, why: 'вместо адреса B1 стоит число ' + x1 + ': после растягивания во всех ячейках будет одна и та же цена' },
+    { f: '=' + B + '+' + A + '*' + x1, why: 'вместо адреса B1 стоит число ' + x1 + ': после протягивания во всех ячейках будет одна и та же цена' },
     { f: '=' + A + '+' + B + '*B1', why: 'перепутаны числа: ' + eur(b) + ' платят один раз, а ' + eur(a) + ' — за каждую единицу' },
     { f: '=' + B + '*B1+' + A + '*B1', why: 'так и ' + eur(b) + ' умножаются на число из B1, а их платят один раз' },
     { f: '=' + B + '+' + A + '*A1', why: 'в A1 — текст «' + t.T.lab + '», а не число: таблица покажет ошибку' }]
     : [{ f: '=' + A + '*x', why: 'в таблице нет «x»: вместо неизвестного пишут адрес ячейки, B1' },
-      { f: '=' + A + '*' + x1, why: 'вместо адреса B1 стоит число ' + x1 + ': после растягивания во всех ячейках будет одна и та же цена' },
+      { f: '=' + A + '*' + x1, why: 'вместо адреса B1 стоит число ' + x1 + ': после протягивания во всех ячейках будет одна и та же цена' },
       { f: '=' + A + '+B1', why: 'цену нужно умножить на число, а не прибавить к нему' },
       { f: '=' + A + '*A1', why: 'в A1 — текст «' + t.T.lab + '», а не число: таблица покажет ошибку' },
       { f: '=B1/' + A, why: 'нужно умножить на цену, а не разделить' }];
@@ -569,7 +569,7 @@ function tbDown(r) {
     const sh = { A1: 'Pays', B1: 'Or', C1: 'Argent', D1: 'Bronze', E1: 'Total' };
     r.sh(TB_PAYS.slice()).slice(0, n).forEach((p, i) => { const rw = i + 2; sh['A' + rw] = p; ['B', 'C', 'D'].forEach(c => tbPut(sh, c + rw, r.ri(2, 40))); sh['E' + rw] = '=SOMME(B' + rw + ':D' + rw + ')'; });
     return { sh, at: 'E2', to: 'E' + last, key: '=SOMME(B2:D2)', fr: 'La feuille de calcul ci-dessous donne le nombre de médailles obtenues par quelques pays lors d\'une compétition sportive. Quelle formule a pu être saisie en E2 avant d\'être étirée vers le bas jusqu\'à la cellule E' + last + ' ?',
-      ru: 'В таблице — сколько медалей получили несколько стран на соревнованиях («Pays» — страна, «Or», «Argent», «Bronze» — золото, серебро, бронза). Какую формулу могли ввести в E2, прежде чем растянуть её вниз до ячейки E' + last + '?',
+      ru: 'В таблице — сколько медалей получили несколько стран на соревнованиях («Pays» — страна, «Or», «Argent», «Bronze» — золото, серебро, бронза). Какую формулу могли ввести в E2, прежде чем протянуть её вниз до ячейки E' + last + '?',
       how: 'Total — все медали страны: золото + серебро + бронза. Для страны из строки 2 это ячейки от B2 до D2: ' + tbQ('=SOMME(B2:D2)') + ' или ' + tbQ('=B2+C2+D2') + '.',
       trap: 'Ловушка — ' + tbQ('=SOMME(B2:B' + last + ')') + ': это золотые медали всех стран (столбец), а не все медали одной страны (строка).' };
   }
@@ -598,32 +598,32 @@ function tbStretch1(r) {
 }
 
 topic({ id: 'tb.etirer', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
-  ru: 'Растянуть формулу', fr: 'Étirer une formule',
+  ru: 'Протянуть формулу', fr: 'Étirer une formule',
   hints: [
-    'Растягивают («étirer», «recopier») вниз — номера строк в адресах растут: `=B2*C2` в D2 становится `=B3*C3` в D3. Вправо — сдвигаются буквы столбцов: `=3*B1+5` в B2 становится `=3*C1+5` в C2.',
+    'Протягивают («étirer», «recopier») вниз — номера строк в адресах растут: `=B2*C2` в D2 становится `=B3*C3` в D3. Вправо — сдвигаются буквы столбцов: `=3*B1+5` в B2 становится `=3*C1+5` в C2.',
     'Поэтому формулу пишут только для первой ячейки, с адресами её строки или её столбца, — остальное таблица сделает сама.',
     'Проверь формулу на одной ячейке: подставь числа из таблицы и сравни с тем, что там стоит. Число вместо адреса или буква x в формуле — ошибка.'],
   gen(r, vi) {
     if (vi === 0) {   /* horizontal: x in row 1, the formula of B2 stretched to the right */
       const t = tbTarif(r), x1 = t.xs[0], ex = tbNum(t.sh, 'B2');
       return { q: L(t.fr + ' Le prix à payer est calculé à l\'aide de la feuille de calcul ci-dessous. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
-        t.ru + ' Цена считается в таблице ниже («' + t.T.lab + '» — ' + t.T.labRu + ', «Prix» — цена). Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+        t.ru + ' Цена считается в таблице ниже («' + t.T.lab + '» — ' + t.T.labRu + ', «Prix» — цена). Какую формулу могли ввести в ячейку B2, прежде чем протянуть её вправо до ячейки F2?'),
         fig: tabFig(t.sh), ans: FX(t.sh, 'B2', t.key, { fill: 'F2' }), live: t.sh, sol: [
           'В B2 — цена для числа из B1: ' + (t.b ? eur(t.b) + ' + ' : '') + eur(t.a) + ' × (число из B1). Формула: ' + tbQ(t.key) + (t.b ? ' (или ' + tbQ('=' + tbC(t.a) + '*B1+' + tbC(t.b)) + ')' : '') + '.',
           'Проверка: в B1 — ' + x1 + ', ' + (t.b ? nf(t.b) + ' + ' : '') + nf(t.a) + ' × ' + x1 + ' = ' + nf(ex) + ' — как в B2.',
-          'При растягивании вправо в C2 окажется ' + tbQ(tabShift(t.key, 1, 0)) + ', в D2 — ' + tbQ(tabShift(t.key, 2, 0)) + ': каждая ячейка берёт число над собой. Поэтому в формуле — адрес B1, а не буква x и не число ' + x1 + '.'] };
+          'При протягивании вправо в C2 окажется ' + tbQ(tabShift(t.key, 1, 0)) + ', в D2 — ' + tbQ(tabShift(t.key, 2, 0)) + ': каждая ячейка берёт число над собой. Поэтому в формуле — адрес B1, а не буква x и не число ' + x1 + '.'] };
     }
     if (vi === 1) {   /* vertical: a column stretched down */
       const d = tbDown(r), full = tabFill(d.sh, d.at, d.to), at2 = d.at[0] + '3';
       return { q: L(d.fr, d.ru), fig: tabFig(full), ans: FX(full, d.at, d.key, { fill: d.to }), live: full, sol: [
         d.how,
-        'При растягивании вниз номер строки в адресах растёт: в ' + at2 + ' окажется ' + tbQ(tabShift(d.key, 0, 1)) + ' — формула каждой строки берёт числа своей строки.',
+        'При протягивании вниз номер строки в адресах растёт: в ' + at2 + ' окажется ' + tbQ(tabShift(d.key, 0, 1)) + ' — формула каждой строки берёт числа своей строки.',
         d.trap] };
     }
     if (vi === 2) {   /* QCM: which formula was stretched */
       const t = tbTarif(r), ws = tbOpts(r, t.key, tbTarifW(t), 3);
       return { q: L(t.fr + ' Le prix à payer est calculé à l\'aide de la feuille de calcul ci-dessous. Parmi les quatre formules suivantes, laquelle a pu être saisie dans la cellule B2 avant d\'être étirée vers la droite ?',
-        t.ru + ' Цена считается в таблице ниже. Какую из четырёх формул могли ввести в ячейку B2, прежде чем растянуть её вправо?'),
+        t.ru + ' Цена считается в таблице ниже. Какую из четырёх формул могли ввести в ячейку B2, прежде чем протянуть её вправо?'),
         fig: tabFig(t.sh), ans: MQ(r, [tbQ(t.key)].concat(ws.map(w => tbQ(w.f))), 0), live: t.sh, sol: [
           'Цена для числа из B1: ' + (t.b ? eur(t.b) + ' + ' : '') + eur(t.a) + ' × (число из B1) — это ' + tbQ(t.key) + '. Проверка: ' + (t.b ? nf(t.b) + ' + ' : '') + nf(t.a) + ' × ' + t.xs[0] + ' = ' + nf(tbNum(t.sh, 'B2')) + ' — как в B2.',
           tbWhy(ws)] };
@@ -636,10 +636,10 @@ topic({ id: 'tb.etirer', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
       const live = Object.assign({}, sh, { B2: f1 });
       const opts = [s.right].concat(s.w).map(v => nf(v));
       const ab = v => (v < 0 ? '(' + nf(v) + ')' : nf(v));
-      return { q: L('Dans la cellule ' + from + ', la formule ' + tbQ(f0) + ' a été saisie. On l\'étire jusqu\'à la cellule B2. La valeur obtenue dans la cellule B2 est :',
-        'В ячейку ' + from + ' ввели формулу ' + tbQ(f0) + ' и растянули её до ячейки B2. Какое значение получится в ячейке B2?'),
+      return { q: L('On a saisi la formule ' + tbQ(f0) + ' dans la cellule ' + from + ', puis on l\'a étirée jusqu\'à la cellule B2. Quel nombre s\'affiche alors dans la cellule B2 ?',
+        'В ячейку ' + from + ' ввели формулу ' + tbQ(f0) + ' и протянули её до ячейки B2. Какое значение получится в ячейке B2?'),
         fig: tabFig(sh, { cols: 2, rows: 2, q: { B2: '?' } }), ans: MQ(r, opts, 0), live, sol: [
-          (hor ? 'Формулу растянули вправо: буква в адресе сдвигается на один столбец, A1 → B1.' : 'Формулу растянули вниз: номер строки в адресе растёт на 1, A1 → A2.') + ' В B2 окажется ' + tbQ(f1) + '.',
+          (hor ? 'Формулу протянули вправо: буква в адресе сдвигается на один столбец, A1 → B1.' : 'Формулу протянули вниз: номер строки в адресе растёт на 1, A1 → A2.') + ' В B2 окажется ' + tbQ(f1) + '.',
           'В ' + src + ' — число ' + nf(s.q) + ': ' + nf(s.a) + ' × ' + ab(s.q) + (s.b > 0 ? ' + ' : ' − ') + Math.abs(s.b) + ' = ' + nf(s.right) + '.',
           'Почему не другие варианты: ' + nf(s.w[0]) + ' — значение самой ' + from + ' (как будто формула не сдвинулась); ' + nf(s.w[1]) + ' — так вышло бы, если взять число из ' + from + ' (' + nf(s.w[0]) + ') вместо ' + src + '; ' + nf(s.w[2]) + ' — перепутан знак множителя: ' + nf(-s.a) + ' вместо ' + nf(s.a) + '.'] };
     }
@@ -648,10 +648,10 @@ topic({ id: 'tb.etirer', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
     base.A2 = 'Prix (€)';
     const key = {}; ['B', 'C', 'D', 'E', 'F'].forEach(c => { key[c + '2'] = t.sh[c + '2']; });
     return { q: L(t.fr + ' Saisir dans la cellule B2 une formule qui calcule le prix à payer pour le nombre de la cellule B1, puis l\'étirer vers la droite jusqu\'à la cellule F2.',
-      t.ru + ' Введи в ячейку B2 формулу, которая считает цену для числа из ячейки B1, и растяни её вправо до ячейки F2.'),
+      t.ru + ' Введи в ячейку B2 формулу, которая считает цену для числа из ячейки B1, и протяни её вправо до ячейки F2.'),
       ans: SHEET(base, key, ['B2:F2'], { cols: 6, rows: 2 }), sol: [
         'В B2: ' + tbQ(t.key) + ' — цена для числа из B1.',
-        'Растягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ', в F2 — ' + tbQ(key.F2) + '. Каждая ячейка берёт число над собой.'] };
+        'Протягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ', в F2 — ' + tbQ(key.F2) + '. Каждая ячейка берёт число над собой.'] };
   } });
 
 /* =====================================================================================================
@@ -714,7 +714,7 @@ const TB_STEPS = [
 ];
 /* a wrong formula of a step, and why */
 function tbStepTrap(o, prev, i, x0) {
-  if (i === 0) return o.t === 'sq' ? '`=B1*2` — это удвоение, а не квадрат' : 'число вместо адреса (например, ' + tbQ(tbTidyNum(tbStepF(o, x0 < 0 ? '(' + tbC(x0) + ')' : tbC(x0), 0))) + ') — после растягивания во всех столбцах будет одно и то же';
+  if (i === 0) return o.t === 'sq' ? '`=B1*2` — это удвоение, а не квадрат' : 'число вместо адреса (например, ' + tbQ(tbTidyNum(tbStepF(o, x0 < 0 ? '(' + tbC(x0) + ')' : tbC(x0), 0))) + ') — после протягивания во всех столбцах будет одно и то же';
   switch (o.t) {
     case 'sq': return tbQ('=B1^2') + ' — это квадрат исходного числа, а нужен квадрат результата предыдущего шага (' + prev + ')';
     case 'subsq': return tbQ('=' + prev + '-' + prev + '^2') + ' — вычитать нужно квадрат исходного числа (B1), а не результата';
@@ -734,11 +734,11 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
     if (vi === 0) {   /* the whole program in one formula, stretched to the right */
       const ops = tbProg3(r), s0 = r.ri(-4, 0), xs = [0, 1, 2, 3, 4].map(k => s0 + k), { sh } = tbProgSheet(ops, xs), key = sh.B2;
       return { q: L('Voici un programme de calcul. On a utilisé un tableur pour calculer le résultat de ce programme pour plusieurs nombres de départ. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
-        'Вот программа вычислений (' + tbProgRu(ops) + '). Её результаты для нескольких исходных чисел посчитали в таблице. Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+        'Вот программа вычислений (' + tbProgRu(ops) + '). Её результаты для нескольких исходных чисел посчитали в таблице. Какую формулу могли ввести в ячейку B2, прежде чем протянуть её вправо до ячейки F2?'),
         fig: tbFig2(tbProgFig(ops), tabFig(sh)), ans: FX(sh, 'B2', key, { fill: 'F2' }), live: sh, sol: [
           'Исходное число для B2 — в B1. Шаги по порядку: ' + tbProgChain(ops, 'B1').slice(1).map(tbQ).join(' → ') + '. Формула: ' + tbQ(key) + '.',
           tbParWhy(ops) || 'Скобки не нужны: умножение и степень таблица и так выполнит раньше сложения и вычитания — как в программе.',
-          'Проверка: для ' + nf(xs[0]) + ' из B1 таблица показывает ' + nf(tbNum(sh, 'B2')) + '. После растягивания в C2 будет ' + tbQ(sh.C2) + ' — каждая ячейка берёт число над собой.'] };
+          'Проверка: для ' + nf(xs[0]) + ' из B1 таблица показывает ' + nf(tbNum(sh, 'B2')) + '. После протягивания в C2 будет ' + tbQ(sh.C2) + ' — каждая ячейка берёт число над собой.'] };
     }
     if (vi === 1) {   /* one row per step */
       const ops = r.pick(TB_STEPS)(r), xs = r.distinct(3, -5, 9).sort((p, q) => p - q), sh = {};
@@ -747,7 +747,7 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
       let full = sh; ops.forEach((o, i) => { full = tabFill(full, 'B' + (i + 2), 'D' + (i + 2)); });
       const k = r.ri(0, ops.length - 1), rw = k + 2, at = 'B' + rw, key = full[at], prev = 'B' + (rw - 1), o = ops[k];
       return { q: L('Voici un programme de calcul. Dans la feuille de calcul ci-dessous, chaque ligne correspond à une étape du programme, et chaque colonne à un nombre de départ. Quelle formule a-t-on pu saisir dans la cellule ' + at + ' avant de l\'étirer vers la droite jusqu\'à la cellule D' + rw + ' ?',
-        'Вот программа вычислений (' + tbProgRu(ops) + '). В таблице каждая строка — шаг программы, каждый столбец — своё исходное число. Какую формулу могли ввести в ячейку ' + at + ', прежде чем растянуть её вправо до ячейки D' + rw + '?'),
+        'Вот программа вычислений (' + tbProgRu(ops) + '). В таблице каждая строка — шаг программы, каждый столбец — своё исходное число. Какую формулу могли ввести в ячейку ' + at + ', прежде чем протянуть её вправо до ячейки D' + rw + '?'),
         fig: tabFig(full, { q: { [at]: '?' } }), ans: FX(full, at, key, { fill: 'D' + rw }), live: full, sol: [
           'Строка ' + rw + ' — шаг «' + tbOp(o, k === 0)[0] + '» (' + tbOp(o, k === 0)[1] + '). ' + (k === 0 ? 'Это первый шаг: он применяется к выбранному числу из B1.' : 'Результат предыдущего шага — в ячейке над ней, ' + prev + '.'),
           'Формула: ' + tbQ(key) + (o.t === 'sq' ? ' (или ' + tbQ('=' + prev + '*' + prev) + ')' : '') + '. Для ' + nf(xs[0]) + ' таблица покажет ' + nf(tbNum(full, at)) + '.',
@@ -768,7 +768,7 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
       xs.forEach((x, i) => tbPut(sh, 'A' + (i + 2), x));
       sh.B2 = tbProgF(ops, 'A2');
       const full = tabFill(sh, 'B2', 'B7'), right = sh.B2, x0 = xs[0], num = x0 < 0 ? '(' + tbC(x0) + ')' : tbC(x0);
-      const W = [{ f: tbTidyNum(right.replace(/A2/g, num)), why: 'вместо адреса A2 стоит число ' + nf(x0) + ': после растягивания во всех строках был бы один и тот же результат' },
+      const W = [{ f: tbTidyNum(right.replace(/A2/g, num)), why: 'вместо адреса A2 стоит число ' + nf(x0) + ': после протягивания во всех строках был бы один и тот же результат' },
         { f: right.replace(/A2/g, 'x'), why: 'в таблице нет «x»: вместо неизвестного пишут адрес ячейки, A2' },
         { f: right.replace(/A2/g, 'A1'), why: 'в A1 — заголовок «Nombre choisi», а не число: таблица покажет ошибку' }];
       const P = /\(/.test(right) ? { f: right.replace(/[()]/g, ''), why: 'без скобок таблица выполнит действия в другом порядке: сначала степень и умножение, потом сложение и вычитание' } : null;
@@ -777,7 +777,7 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
       const forced = [S2, P].filter(w => w && r() < 0.6).slice(0, 2);
       const ws = forced.concat(tbOpts(r, right, W.concat([S2, P].filter(w => w && !forced.includes(w))), 3 - forced.length));
       return { q: L('Voici un programme de calcul. On a utilisé un tableur pour calculer ses résultats pour plusieurs nombres de départ. Parmi les quatre formules ci-dessous, laquelle a été saisie dans la cellule B2, puis étirée vers le bas ?',
-        'Вот программа вычислений (' + tbProgRu(ops) + '). Её результаты для нескольких исходных чисел посчитали в таблице. Какую из четырёх формул ввели в ячейку B2, а потом растянули вниз?'),
+        'Вот программа вычислений (' + tbProgRu(ops) + '). Её результаты для нескольких исходных чисел посчитали в таблице. Какую из четырёх формул ввели в ячейку B2, а потом протянули вниз?'),
         fig: tbFig2(tbProgFig(ops), tabFig(full)), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), live: full, sol: [
           'Исходное число для строки 2 — в A2. Шаги программы по порядку: ' + tbProgChain(ops, 'A2').slice(1).map(tbQ).join(' → ') + '. Это ' + tbQ(right) + '; проверка: для ' + nf(x0) + ' получается ' + nf(tbNum(full, 'B2')) + ', как в B2.',
           tbWhy(ws)] };
@@ -787,11 +787,11 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
     base.A2 = 'Résultat';
     const key = {}; ['B', 'C', 'D', 'E', 'F'].forEach(c => { key[c + '2'] = sh[c + '2']; });
     return { q: L('Voici un programme de calcul. Saisir dans la cellule B2 une formule qui calcule le résultat du programme pour le nombre de la cellule B1, puis l\'étirer vers la droite jusqu\'à la cellule F2.',
-      'Вот программа вычислений (' + tbProgRu(ops) + '). Введи в ячейку B2 формулу, которая считает результат программы для числа из ячейки B1, и растяни её вправо до ячейки F2.'),
+      'Вот программа вычислений (' + tbProgRu(ops) + '). Введи в ячейку B2 формулу, которая считает результат программы для числа из ячейки B1, и протяни её вправо до ячейки F2.'),
       fig: tbProgFig(ops), ans: SHEET(base, key, ['B2:F2'], { cols: 6, rows: 2 }), sol: [
         'Шаги по порядку, начиная с B1: ' + tbProgChain(ops, 'B1').slice(1).map(tbQ).join(' → ') + '. В B2: ' + tbQ(key.B2) + '.',
         tbParWhy(ops) || 'Скобки не нужны: умножение и степень таблица и так выполнит раньше сложения и вычитания.',
-        'Растягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт число над собой.'] };
+        'Протягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт число над собой.'] };
   } });
 
 /* =====================================================================================================
@@ -851,21 +851,21 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
     if (vi === 0) {   /* the formula of f, stretched to the right */
       const F = tbFun(r), sh = tbFunSheet([F], xs), key = sh.B2;
       return { q: L('On considère la fonction f définie par $f(x)=' + F.tex + '$. On a calculé des images à l\'aide d\'un tableur. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
-        'Дана функция $f(x)=' + F.tex + '$. Её значения посчитали в таблице. Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+        'Дана функция $f(x)=' + F.tex + '$. Её значения посчитали в таблице. Какую формулу могли ввести в ячейку B2, прежде чем протянуть её вправо до ячейки F2?'),
         fig: tabFig(sh), ans: FX(sh, 'B2', key, { fill: 'F2' }), live: sh, sol: [
           'В B2 считается образ числа из B1: в выражение $' + F.tex + '$ вместо $x$ подставляем адрес B1. Формула: ' + tbQ(key) + (F.sq ? ' (квадрат можно записать и как ' + tbQ('B1*B1') + ')' : '') + '.',
           'Проверка: в B1 — ' + nf(xs[0]) + ', $f(' + xs[0] + ')=' + nf(F.f(xs[0])).replace('−', '-') + '$ — как в B2.',
-          'Ловушки: ' + tbQ('=' + F.F('x')) + ' — буквы x таблица не знает; ' + tbQ('=' + F.F('A1')) + ' — в A1 стоит текст «x», а не число; число вместо B1 — после растягивания во всех ячейках будет одно и то же.'] };
+          'Ловушки: ' + tbQ('=' + F.F('x')) + ' — буквы x таблица не знает; ' + tbQ('=' + F.F('A1')) + ' — в A1 стоит текст «x», а не число; число вместо B1 — после протягивания во всех ячейках будет одно и то же.'] };
     }
     if (vi === 1) {   /* the formula of g in row 3 (f is in row 2) */
       const F = tbFun(r), a = r.sgn() * r.ri(2, 9), b = r.sgn() * r.ri(1, 12), G = { tex: lin(a, b), F: c => tbPolyF([b, a], c) };
       const sh = tbFunSheet([F, G], xs), key = sh.B3, fig = tbWithout(sh, ['C3:F3']);
-      return { q: L('On considère les fonctions f et g définies par $f(x)=' + F.tex + '$ et $g(x)=' + G.tex + '$. Quelle formule doit-on saisir en cellule B3 puis étirer vers la droite pour compléter la ligne 3 ?',
-        'Даны функции $f(x)=' + F.tex + '$ и $g(x)=' + G.tex + '$. Какую формулу нужно ввести в ячейку B3, а потом растянуть вправо, чтобы заполнить строку 3?'),
+      return { q: L('On considère les fonctions f et g définies par $f(x)=' + F.tex + '$ et $g(x)=' + G.tex + '$. On veut calculer les images par la fonction g dans la ligne 3. Quelle formule peut-on saisir dans la cellule B3 avant de l\'étirer vers la droite ?',
+        'Даны функции $f(x)=' + F.tex + '$ и $g(x)=' + G.tex + '$. В строке 3 нужно посчитать значения функции g. Какую формулу можно ввести в ячейку B3, чтобы потом протянуть её вправо?'),
         fig: tabFig(fig, { cols: 6, rows: 3, q: { B3: '?' } }), ans: FX(sh, 'B3', key, { fill: 'F3' }), live: sh, sol: [
           'Строка 3 — значения $g(x)$. Число $x$ для столбца B — в B1, значит, в B3 пишем $' + G.tex + '$ с B1 вместо $x$: ' + tbQ(key) + '.',
           'Ловушка: ' + tbQ('=' + G.F('B2')) + ' — в B2 стоит $f(x)$, а не $x$. Формула строки 3 берёт $x$ из строки 1, как и формула строки 2.',
-          'Проверка: $g(' + xs[0] + ')=' + nf(a * xs[0] + b).replace('−', '-') + '$; после растягивания в C3 будет ' + tbQ(sh.C3) + '.'] };
+          'Проверка: $g(' + xs[0] + ')=' + nf(a * xs[0] + b).replace('−', '-') + '$; после протягивания в C3 будет ' + tbQ(sh.C3) + '.'] };
     }
     if (vi === 2) {   /* reading the table */
       const u = r.ri(0, 2);
@@ -897,14 +897,14 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
       const F = tbFun(r, r.pick(['sq1', 'sq2', 'fact', 'sq3', 'aff'])), sh = tbFunSheet([F], xs), x0 = xs[0], num = x0 < 0 ? '(' + x0 + ')' : String(x0);
       const star = F.sq ? sh.B2.replace(/B1\^2/g, 'B1*B1') : sh.B2, right = r() < 0.5 ? star : sh.B2;
       const W = [{ f: right.replace(/B1/g, 'A1'), why: 'в A1 стоит текст «x», а не число: таблица покажет ошибку' },
-        { f: tbTidyNum(right.replace(/B1/g, num)), why: 'вместо адреса B1 стоит число ' + nf(x0) + ': после растягивания во всех ячейках будет ' + nf(F.f(x0)) },
+        { f: tbTidyNum(right.replace(/B1/g, num)), why: 'вместо адреса B1 стоит число ' + nf(x0) + ': после протягивания во всех ячейках будет ' + nf(F.f(x0)) },
         { f: right.replace(/B1/g, 'x'), why: 'буквы x таблица не знает: вместо неё пишут адрес ячейки B1' }];
       if (F.sq) W.push({ f: right.replace(/B1\*B1|B1\^2/g, 'B1*2'), why: '«B1*2» — это удвоение, а не квадрат' });
       W.push({ f: right.replace(/B1/g, 'B2'), why: 'B2 — сама ячейка с формулой: формула ссылается на себя, таблица покажет ошибку' });
       const sq = W.find(w => /удвоение/.test(w.why)), forced = sq && r() < 0.7 ? [sq] : [];
       const ws = forced.concat(tbOpts(r, right, W.filter(w => !forced.includes(w)), 3 - forced.length));
       return { q: L('On considère la fonction f définie par $f(x)=' + F.tex + '$. On a calculé des images à l\'aide d\'un tableur. Parmi les quatre formules ci-dessous, laquelle a été saisie dans la cellule B2, puis étirée vers la droite ?',
-        'Дана функция $f(x)=' + F.tex + '$, её значения посчитали в таблице. Какую из четырёх формул ввели в ячейку B2, а потом растянули вправо?'),
+        'Дана функция $f(x)=' + F.tex + '$, её значения посчитали в таблице. Какую из четырёх формул ввели в ячейку B2, а потом протянули вправо?'),
         fig: tabFig(sh), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), live: sh, sol: [
           'В B2 — образ числа из B1: в выражение $' + F.tex + '$ вместо $x$ подставлен адрес B1. Это ' + tbQ(right) + '; проверка: $f(' + x0 + ')=' + nf(F.f(x0)).replace('−', '-') + '$, как в B2.',
           tbWhy(ws)] };
@@ -914,10 +914,10 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
     base.A2 = 'f(x)';
     const key = {}; ['B', 'C', 'D', 'E', 'F'].forEach(c => { key[c + '2'] = sh[c + '2']; });
     return { q: L('On considère la fonction f définie par $f(x)=' + F.tex + '$. Saisir dans la cellule B2 une formule qui calcule l\'image du nombre de la cellule B1 par la fonction f, puis l\'étirer vers la droite jusqu\'à la cellule F2.',
-      'Дана функция $f(x)=' + F.tex + '$. Введи в ячейку B2 формулу, которая считает образ числа из ячейки B1, и растяни её вправо до ячейки F2.'),
+      'Дана функция $f(x)=' + F.tex + '$. Введи в ячейку B2 формулу, которая считает образ числа из ячейки B1, и протяни её вправо до ячейки F2.'),
       ans: SHEET(base, key, ['B2:F2'], { cols: 6, rows: 2 }), sol: [
         'В B2: вместо $x$ — адрес B1: ' + tbQ(key.B2) + (F.sq ? ' (квадрат — ' + tbQ('B1^2') + ' или ' + tbQ('B1*B1') + ')' : '') + '.',
-        'Растягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт $x$ над собой. Сверь одно значение с вычислением: $f(' + xs[0] + ')=' + nf(F.f(xs[0])).replace('−', '-') + '$.'] };
+        'Протягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт $x$ над собой. Сверь одно значение с вычислением: $f(' + xs[0] + ')=' + nf(F.f(xs[0])).replace('−', '-') + '$.'] };
   } });
 
 /* =====================================================================================================
@@ -992,7 +992,7 @@ topic({ id: 'tb.pourcentages', ch: 'tb', lvl: 2, calc: false, variants: 5, inter
     }
     if (vi === 1) {   /* the rate is in a cell: a discount or the VAT of each article */
       const n = r.ri(4, 5), last = n + 1, sh = {}, vat = r() < 0.5, tot = r() < 0.5;
-      const K = vat ? { head: ['Article', 'Prix HT (€)', 'TVA', tot ? 'Prix TTC (€)' : 'Montant TVA (€)'], items: r.sh([['Livre', '5,5 %'], ['Chocolat', '5,5 %'], ['Jeu vidéo', '20 %'], ['Casque', '20 %'], ['Pain', '5,5 %'], ['Parapluie', '20 %'], ['Montre', '20 %']]).slice(0, n),
+      const K = vat ? { head: ['Article', 'Prix HT (€)', 'TVA', tot ? 'Prix TTC (€)' : 'Montant TVA (€)'], items: r.sh([['Livre', '5,5 %'], ['Eau', '5,5 %'], ['Jeu vidéo', '20 %'], ['Casque', '20 %'], ['Pain', '5,5 %'], ['Parapluie', '20 %'], ['Montre', '20 %']]).slice(0, n),
         fr: 'Un supermarché calcule ' + (tot ? 'le prix TTC' : 'le montant de la TVA') + ' de chaque article à l\'aide de la feuille de calcul ci-dessous. ' + (tot ? 'Le prix TTC est égal au prix HT augmenté du montant de la TVA.' : 'Le montant de la TVA est égal au prix HT multiplié par le taux de TVA de l\'article.'),
         ru: 'Супермаркет считает ' + (tot ? 'цену с налогом (TTC)' : 'сумму налога (TVA)') + ' для каждого товара в таблице ниже (HT — без налога, в столбце C — ставка налога). ' + (tot ? 'Цена с налогом — это цена без налога плюс сумма налога.' : 'Сумма налога — это цена без налога, умноженная на ставку налога товара.') }
         : { head: ['Article', 'Prix (€)', 'Remise', tot ? 'Prix payé (€)' : 'Montant de la remise (€)'], items: r.sh(TB_CLOTH.slice()).slice(0, n).map(t => [t, r.pick(['10 %', '15 %', '20 %', '25 %', '30 %', '40 %'])]),
@@ -1249,12 +1249,12 @@ lecon({ id: 'lc.tb.formules', ch: 'tb', ru: 'Формулы', fr: 'Les formules'
   } },
   { task: r => {
     const ws = [{ f: 'A1+B1', why: 'нет знака «=»: таблица покажет этот текст' }, { f: '=A1*B1', why: 'это произведение, а не сумма' }, { f: '=A1B1', why: 'между адресами нет знака действия — таблица покажет ошибку' }];
-    return { q: L('Dans un tableur, quelle formule faut-il saisir dans la cellule C1 pour afficher la somme des nombres des cellules A1 et B1 ?', 'Какую формулу нужно ввести в ячейку C1, чтобы получить сумму чисел из ячеек A1 и B1?'),
+    return { q: L('On veut obtenir dans la cellule C1 la somme des nombres des cellules A1 et B1. Quelle formule peut-on saisir dans cette cellule ?', 'Нужно получить в ячейке C1 сумму чисел из ячеек A1 и B1. Какую формулу можно ввести в эту ячейку?'),
       ans: MQ(r, [tbQ('=A1+B1')].concat(ws.map(w => tbQ(w.f))), 0), sol: ['Сумма — знак `+`, в начале — «=»: `=A1+B1`.', tbWhy(ws)] };
   } }] });
 
-lecon({ id: 'lc.tb.recopier', ch: 'tb', ru: 'Растянуть формулу', fr: 'Recopier une formule', steps: [
-  { t: 'Одну формулу часто нужно посчитать для целого столбца или строки. Её пишут один раз, в первой ячейке, и **растягивают** («étirer», «recopier») вниз («vers le bas») или вправо («vers la droite»). Адреса при этом сдвигаются: вниз растут номера строк, и `=B2*C2` из D2 в D3 становится `=B3*C3`, в D4 — `=B4*C4`. На рисунке видны формулы, а не результаты.',
+lecon({ id: 'lc.tb.recopier', ch: 'tb', ru: 'Протянуть формулу', fr: 'Recopier une formule', steps: [
+  { t: 'Одну формулу часто нужно посчитать для целого столбца или строки. Её пишут один раз, в первой ячейке, и **протягивают** («étirer», «recopier») вниз («vers le bas») или вправо («vers la droite»). Адреса при этом сдвигаются: вниз растут номера строк, и `=B2*C2` из D2 в D3 становится `=B3*C3`, в D4 — `=B4*C4`. На рисунке видны формулы, а не результаты.',
     fig: tabFig(tabFill({ A1: 'Article', B1: 'Prix (€)', C1: 'Quantité', D1: 'Total (€)', A2: 'Cahier', B2: '2,5', C2: '4', A3: 'Stylo', B3: '1,2', C3: '10', A4: 'Règle', B4: '3', C4: '2', D2: '=B2*C2' }, 'D2', 'D4'), { f: true }) },
   { t: 'Вправо сдвигаются буквы: `=3*B1+5` из B2 в C2 становится `=3*C1+5`, в D2 — `=3*D1+5`, и каждая ячейка берёт число над собой. Поэтому на экзамене спрашивают формулу **первой** ячейки: «Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite ?» В ответе — адрес её столбца, `=3*B1+5`, а не число и не буква x.',
     fig: tabFig(tabFill({ A1: 'x', B1: '1', C1: '2', D1: '3', A2: 'Résultat', B2: '=3*B1+5' }, 'B2', 'D2'), { f: true }) },
@@ -1263,10 +1263,10 @@ lecon({ id: 'lc.tb.recopier', ch: 'tb', ru: 'Растянуть формулу',
   { task: r => {
     const a = r.ri(2, 9), b = r.ri(1, 9), f = '=' + a + '*B1+' + b, c = r.pick(['C', 'D', 'E']), right = '=' + a + '*' + c + '1+' + b;
     const alt = c === 'C' ? 'D' : String.fromCharCode(c.charCodeAt(0) - 1);
-    const ws = [{ f: f, why: 'адрес не остаётся прежним: при растягивании вправо буква сдвигается' }, { f: '=' + a + '*' + c + '2+' + b, why: 'вправо меняется буква, а номер строки остаётся 1' },
+    const ws = [{ f: f, why: 'адрес не остаётся прежним: при протягивании вправо буква сдвигается' }, { f: '=' + a + '*' + c + '2+' + b, why: 'вправо меняется буква, а номер строки остаётся 1' },
       { f: '=' + a + '*' + alt + '1+' + b, why: 'такая формула окажется в ' + alt + '2, а не в ' + c + '2: буква в адресе сдвигается на столько же столбцов, на сколько сама ячейка' }];
-    return { q: L('Dans la cellule B2, on a saisi la formule ' + tbQ(f) + ', puis on l\'a étirée vers la droite. Quelle formule contient la cellule ' + c + '2 ?',
-      'В ячейку B2 ввели формулу ' + tbQ(f) + ' и растянули её вправо. Какая формула окажется в ячейке ' + c + '2?'),
+    return { q: L('Dans la cellule B2, on a saisi la formule ' + tbQ(f) + ', puis on l\'a étirée vers la droite jusqu\'à la cellule F2. Quelle formule contient la cellule ' + c + '2 ?',
+      'В ячейку B2 ввели формулу ' + tbQ(f) + ' и протянули её вправо до ячейки F2. Какая формула окажется в ячейке ' + c + '2?'),
       ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), sol: [
         'Вправо сдвигается буква: B → ' + c + '. Номер строки и числа остаются: ' + tbQ(right) + '.', tbWhy(ws)] };
   } },
@@ -1274,17 +1274,17 @@ lecon({ id: 'lc.tb.recopier', ch: 'tb', ru: 'Растянуть формулу',
     const a = r.pick([3, 4, 5, 6, 7.5, 8]), sh = {}; tbRow(sh, 1, 'Nombre de places', [1, 2, 3, 4, 5]); sh.A2 = 'Prix (€)'; sh.B2 = '=' + tbC(a) + '*B1';
     const full = tabFill(sh, 'B2', 'F2');
     return { q: L('Dans un cinéma, une place coûte ' + eur(a) + '. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
-      'В кинотеатре билет стоит ' + eur(a) + '. Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+      'В кинотеатре билет стоит ' + eur(a) + '. Какую формулу могли ввести в ячейку B2, прежде чем протянуть её вправо до ячейки F2?'),
       fig: tabFig(full), ans: FX(full, 'B2', sh.B2, { fill: 'F2' }), live: full, sol: [
         'Цена = ' + eur(a) + ' × число билетов. Число билетов для столбца B — в B1: ' + tbQ(sh.B2) + '.',
-        'После растягивания в C2 будет ' + tbQ(full.C2) + ' и т. д. С числом вместо B1 (например, ' + tbQ('=' + tbC(a) + '*1') + ') во всех ячейках была бы одна и та же цена.'] };
+        'После протягивания в C2 будет ' + tbQ(full.C2) + ' и т. д. С числом вместо B1 (например, ' + tbQ('=' + tbC(a) + '*1') + ') во всех ячейках была бы одна и та же цена.'] };
   } },
   { task: r => {
     const sh = { A1: 'Article', B1: 'Prix (€)', C1: 'Prix × 2 (€)' }, vs = r.distinct(4, 3, 40);
     vs.forEach((v, i) => { sh['A' + (i + 2)] = TB_CLOTH[i]; tbPut(sh, 'B' + (i + 2), v); });
     const k = r.ri(3, 5), full = tabFill(Object.assign({}, sh, { C2: '=B2*2' }), 'C2', 'C5');
     return { q: L('Dans la cellule C2, on a saisi la formule ' + tbQ('=B2*2') + ', puis on l\'a étirée vers le bas jusqu\'à la cellule C5. Quel nombre s\'affiche dans la cellule C' + k + ' ?',
-      'В ячейку C2 ввели формулу ' + tbQ('=B2*2') + ' и растянули её вниз до ячейки C5. Какое число появится в ячейке C' + k + '?'),
+      'В ячейку C2 ввели формулу ' + tbQ('=B2*2') + ' и протянули её вниз до ячейки C5. Какое число появится в ячейке C' + k + '?'),
       fig: tabFig(sh, { cols: 3, rows: 5 }), ans: N(tbNum(full, 'C' + k)), live: full, sol: [
         'Вниз растёт номер строки: в C' + k + ' окажется ' + tbQ(full['C' + k]) + '.',
         'В B' + k + ' — ' + nf(tbNum(sh, 'B' + k)) + ', значит, C' + k + ' = ' + nf(tbNum(sh, 'B' + k)) + ' × 2 = ' + nf(tbNum(full, 'C' + k)) + '.'] };
@@ -1321,16 +1321,16 @@ lecon({ id: 'lc.tb.fonctions', ch: 'tb', ru: 'SOMME и MOYENNE', fr: 'SOMME et M
   } }] });
 
 lecon({ id: 'lc.tb.fonction', ch: 'tb', ru: 'Функция в таблице', fr: 'Une fonction dans le tableur', steps: [
-  { t: 'На бревете таблица часто — значения функции или программы вычислений: в строке 1 числа $x$, в строке 2 их образы $f(x)$. Формулу вводят в B2 и растягивают вправо, а вместо $x$ пишут адрес ячейки с $x$: для $f(x)=3x+5$ в B2 — `=3*B1+5`. Букву x таблица не знает, а с числом вместо B1 после растягивания во всех ячейках будет одно и то же.',
+  { t: 'На бревете таблица часто — значения функции или программы вычислений: в строке 1 числа $x$, в строке 2 их образы $f(x)$. Формулу вводят в B2 и протягивают вправо, а вместо $x$ пишут адрес ячейки с $x$: для $f(x)=3x+5$ в B2 — `=3*B1+5`. Букву x таблица не знает, а с числом вместо B1 после протягивания во всех ячейках будет одно и то же.',
     fig: tabFig(tabFill({ A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)', B2: '=3*B1+5' }, 'B2', 'F2'), { sel: 'B2' }) },
   { t: '**Образ** числа — под ним, в строке $f(x)$. **Антецедент** — наоборот: находим значение в строке $f(x)$ и смотрим на $x$ над ним. Если функций две — $f$ в строке 2 и $g$ в строке 3, — решение уравнения $f(x)=g(x)$ ищут в столбце, где в строках 2 и 3 одинаковые числа. Здесь это столбец E: $f(1)=g(1)=8$, значит, $x=1$ — решение.',
     fig: tabFig(tabFill(tabFill({ A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)', B2: '=3*B1+5', A3: 'g(x)', B3: '=B1+7' }, 'B2', 'F2'), 'B3', 'F3'), { hl: ['E1:E3'] }) },
-  { t: 'Попробуй: функция $f(x)=x^2-4$. Введи в B2 формулу `=B1^2-4` и растяни её вправо до F2: «Recopier →», потом касание F2. Потом найди по таблице антецеденты числа 0 — их два.',
+  { t: 'Попробуй: функция $f(x)=x^2-4$. Введи в B2 формулу `=B1^2-4` и протяни её вправо до F2: «Recopier →», потом касание F2. Потом найди по таблице антецеденты числа 0 — их два.',
     sheet: { sh: { A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)' }, tg: ['B2:F2'], cols: 6, rows: 2 } },
   { task: r => {
     const a = r.sgn() * r.ri(2, 6), b = r.sgn() * r.ri(1, 9), xs = tbXs(r), F = { tex: lin(a, b), F: c => tbPolyF([b, a], c) }, sh = tbFunSheet([F], xs);
     return { q: L('On considère la fonction f définie par $f(x)=' + F.tex + '$. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
-      'Дана функция $f(x)=' + F.tex + '$. Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+      'Дана функция $f(x)=' + F.tex + '$. Какую формулу могли ввести в ячейку B2, прежде чем протянуть её вправо до ячейки F2?'),
       fig: tabFig(sh), ans: FX(sh, 'B2', sh.B2, { fill: 'F2' }), live: sh, sol: [
         'Вместо $x$ — адрес B1: ' + tbQ(sh.B2) + '. Знак умножения ставим обязательно: `' + tbC(a) + '*B1`, а не `' + tbC(a) + 'B1`.',
         'Проверка: $f(' + xs[0] + ')=' + nf(a * xs[0] + b).replace('−', '-') + '$ — как в B2.'] };
@@ -1356,10 +1356,10 @@ fiche({ ch: 'tb', id: 'tb.tableur', ru: 'Электронная таблица',
   'Диапазон («une plage de cellules»): `B2:B7` — от B2 до B7, все 6 ячеек. Точка с запятой — «и»: `B2;B7` — только две ячейки.',
   'Формула начинается со знака «=». Знаки: `+`, `-`, `*` (умножить), `/` (разделить), `^` (степень); порядок действий и скобки — как в математике. Вместо чисел пишут адреса: `=B2*C2` — тогда при новых данных результат пересчитается сам.',
   'Функции — с французскими названиями: `=SOMME(B2:B7)` — сумма, `=MOYENNE(B2:B7)` — среднее (в вариантах бревета встречались только они); есть ещё `MAX` и `MIN` — наибольшее и наименьшее. Не SUM и не AVERAGE. Ячейку с самой формулой в диапазон не включают.',
-  'Растянуть формулу («étirer», «recopier vers le bas / vers la droite»): вниз растут номера строк (`=B2*C2` → `=B3*C3`), вправо сдвигаются буквы (`=3*B1+5` → `=3*C1+5`). Поэтому пишут формулу первой ячейки — с адресом её строки или её столбца.',
+  'Протянуть формулу («étirer», «recopier vers le bas / vers la droite»): вниз растут номера строк (`=B2*C2` → `=B3*C3`), вправо сдвигаются буквы (`=3*B1+5` → `=3*C1+5`). Поэтому пишут формулу первой ячейки — с адресом её строки или её столбца.',
   'Функция или программа вычислений: $x$ в строке 1, результат в строке 2. Для $f(x)=3x^2-5$ в B2 пишут `=3*B1^2-5` (или `=3*B1*B1-5`). Образ — под числом, антецедент — над значением; решение $f(x)=g(x)$ — столбец, где значения $f$ и $g$ совпадают.',
   'Проценты: +20 % — `*1,2`, −15 % — `*0,85`. Ставка в ячейке (20 %) — это число 0,2: сумма скидки `=B2*C2`, цена с налогом `=B2*(1+C2)`. Частота: `=B3/B6`, где B6 — общий итог.',
-  'Типичные ошибки: нет «=»; знак × или ÷ вместо `*` и `/`; буква x вместо адреса; число вместо адреса (после растягивания везде одно и то же); `B1*2` вместо квадрата `B1^2`; не та строка или столбец (заголовок, A1, строка $f$ вместо строки $x$); диапазон без функции `=(B2:B7)`; без скобок `=B1+4*2` вместо `=(B1+4)*2`.',
+  'Типичные ошибки: нет «=»; знак × или ÷ вместо `*` и `/`; буква x вместо адреса; число вместо адреса (после протягивания везде одно и то же); `B1*2` вместо квадрата `B1^2`; не та строка или столбец (заголовок, A1, строка $f$ вместо строки $x$); диапазон без функции `=(B2:B7)`; без скобок `=B1+4*2` вместо `=(B1+4)*2`.',
   'Десятичный знак — запятая, и в ячейках (7,5), и в формулах (`=3,5*B1`): так пишет французская таблица и так проверяет приложение. Изредка в вариантах бревета формулу печатают с точкой (`203.2`) — это то же число.',
   'Знак доллара перед буквой или числом адреса закрепляет адрес при копировании. В таблицах он встречается, но в 54 разобранных вариантах бревета 2017–2026 его не было ни разу.'],
   ex: [['`=3*A2+5`, в A2 число 4', '3*4+5=17'], ['`=MOYENNE(B2:B5)` для 10, 12, 15 и 11', '(10+12+15+11)/4=12'], ['`=SOMME(B2;B5)`: B2 = 7, B5 = 3', '7+3=10'], ['`=B2*0,85` для B2 = 40 (−15 %)', '40*0.85=34']],
@@ -1380,8 +1380,8 @@ gloss('une colonne', 'столбец', 'обозначается буквой: A
 gloss('une ligne', 'строка', 'обозначается числом: 1, 2, 3…');
 gloss('une plage de cellules', 'диапазон ячеек', '`B2:B7` — от B2 до B7');
 gloss('saisir une formule', 'ввести формулу', 'набрать её в ячейке');
-gloss('recopier vers le bas', 'скопировать (растянуть) вниз', 'номера строк в формуле растут: `=B2*C2` → `=B3*C3`');
-gloss('recopier vers la droite', 'скопировать (растянуть) вправо', 'буквы столбцов в формуле сдвигаются: `=3*B1` → `=3*C1`');
+gloss('recopier vers le bas', 'скопировать (протянуть) вниз', 'номера строк в формуле растут: `=B2*C2` → `=B3*C3`');
+gloss('recopier vers la droite', 'скопировать (протянуть) вправо', 'буквы столбцов в формуле сдвигаются: `=3*B1` → `=3*C1`');
 gloss('la barre de formule', 'строка формул', 'слева — адрес выбранной ячейки, справа — то, что в ней записано');
 gloss('afficher', 'показывать (выводить)', 'ячейка «affiche» результат формулы');
 gloss('la fonction SOMME', 'функция SOMME (сумма)', '`=SOMME(B2:B7)` — сумма чисел от B2 до B7');
