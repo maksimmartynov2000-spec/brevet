@@ -1142,11 +1142,23 @@ topic({ id: 'st.proba-frequence', ch: 'st', lvl: 2, calc: false, variants: 4,
 /* =====================================================================================================
    ALGORITHMIQUE : SCRATCH
    ===================================================================================================== */
-/* a calculation script: x = réponse, then the steps [op, k] in order */
-function staCalcBlocks(steps, v) {
-  return steps.map(([o, k]) => (o === '+' ? STA_B.add(k, v) : STA_B.set(v, staOp(staVr(v), o, k))));
+/* The scripts are programs of src/js/22-scr.js (SB): the same Scratch 3 pictures as in the chapter «Scratch», the answers are
+   computed by running them (scrRunAll), and after the answer «Посмотреть, как выполняется» runs them on the stage (run). */
+const staRun = (prog, o) => scrRunAll(prog, o || {});
+const staSaid = S => S.out[S.out.length - 1];                         /* what the sprite said last */
+const staSaidN = (prog, o) => +staSaid(staRun(prog, o));              /* … as a number */
+const staUpTo = (prog, i, o) => staRun(SB.prog(prog.s.slice(0, i + 1), prog.d), o);   /* the state after the block i of the script (0: the flag) */
+/* the sprite stays on the stage (480 × 360 steps, with a margin) during the whole run: answers never depend on its edges */
+function staOnStage(prog, o) {
+  const S = scrState(o || {}), it = scrRun(prog, S), ok = () => !S.err && Math.abs(S.x) <= 225 && Math.abs(S.y) <= 165;
+  for (let st = it.next(); !st.done; st = it.next()) if (!ok()) return false;
+  return ok();
 }
-const staApply = (x, steps) => steps.reduce((y, [o, k]) => (o === '+' ? y + k : o === '-' ? y - k : y * k), x);
+const STA_DIRR = { 0: 'вверх', 90: 'вправо', 180: 'вниз', '-90': 'влево' };
+const staP = (u, v) => '(' + nf(u) + ' ; ' + nf(v) + ')';
+/* a calculation script: x = réponse, then the steps [op, k] in order («ajouter k à x», «mettre x à x - k», «mettre x à x * k») */
+const staCalcProg = steps => SB.prog([SB.flag(), SB.ask('Choisis un nombre.'), SB.set('x', SB.ans())]
+  .concat(steps.map(([o, k]) => (o === '+' ? SB.change('x', k) : SB.set('x', (o === '-' ? SB.sub : SB.mul)(SB.v('x'), k))))).concat([SB.say(SB.v('x'), 2)]));
 const staStepRu = ([o, k], v) => (o === '+' ? '«ajouter ' + k + ' à ' + v + '» прибавляет ' + k : o === '-' ? '«mettre ' + v + ' à ' + v + ' - ' + k + '» вычитает ' + k : '«mettre ' + v + ' à ' + v + ' * ' + k + '» умножает на ' + k);
 
 topic({ id: 'al.scratch-lire', ch: 'al', lvl: 1, calc: false, variants: 4,
@@ -1158,63 +1170,76 @@ topic({ id: 'al.scratch-lire', ch: 'al', lvl: 1, calc: false, variants: 4,
   gen(r, vi) {
     if (vi === 0) {   /* variables, no input */
       const T = r.pick([0, 1, 2]), A = r.ri(2, 9), B = r.ri(2, 9), C = r.ri(2, 4), D = r.ri(1, 9);
-      let bs, res, st;
+      let prog, st;
       if (T === 0) {
-        bs = [STA_B.flag(), STA_B.set('a', A), STA_B.set('b', B), STA_B.set('a', staOp(staVr('a'), '+', staVr('b'))), STA_B.set('b', staOp(staVr('a'), '*', C)), STA_B.say(staVr('b'), 2)];
-        res = (A + B) * C;
-        st = ['Сначала a = ' + A + ', b = ' + B + '.', ['«mettre a à a + b»: в a записываем сумму текущих значений:', 'a=' + A + '+' + B + '=' + (A + B)], ['«mettre b à a * ' + C + '» берёт уже новое значение a:', 'b=' + (A + B) + '*' + C + '=' + res], 'Спрайт говорит значение b: ' + res + '.'];
+        prog = SB.prog([SB.flag(), SB.set('a', A), SB.set('b', B), SB.set('a', SB.add(SB.v('a'), SB.v('b'))), SB.set('b', SB.mul(SB.v('a'), C)), SB.say(SB.v('b'), 2)]);
+        const a1 = staUpTo(prog, 3).vars.a, b1 = staUpTo(prog, 4).vars.b;
+        st = ['Сначала a = ' + A + ', b = ' + B + '.', ['«mettre a à a + b»: в a записываем сумму текущих значений:', 'a=' + A + '+' + B + '=' + a1], ['«mettre b à a * ' + C + '» берёт уже новое значение a:', 'b=' + a1 + '*' + C + '=' + b1], 'Спрайт говорит значение b: ' + nf(staSaidN(prog)) + '.'];
       } else if (T === 1) {
-        bs = [STA_B.flag(), STA_B.set('x', A), STA_B.add(B, 'x'), STA_B.set('x', staOp(staVr('x'), '*', C)), STA_B.add(-D, 'x'), STA_B.say(staVr('x'), 2)];
-        res = (A + B) * C - D;
-        st = ['Сначала x = ' + A + '.', ['«ajouter ' + B + ' à x» прибавляет ' + B + ' к текущему значению:', 'x=' + A + '+' + B + '=' + (A + B)], ['«mettre x à x * ' + C + '»:', 'x=' + (A + B) + '*' + C + '=' + (A + B) * C], ['«ajouter −' + D + ' à x» — прибавить отрицательное число, то есть вычесть ' + D + ':', 'x=' + (A + B) * C + '-' + D + '=' + res], 'Спрайт говорит ' + res + '.'];
+        prog = SB.prog([SB.flag(), SB.set('x', A), SB.change('x', B), SB.set('x', SB.mul(SB.v('x'), C)), SB.change('x', -D), SB.say(SB.v('x'), 2)]);
+        const x = i => staUpTo(prog, i).vars.x;
+        st = ['Сначала x = ' + A + '.', ['«ajouter ' + B + ' à x» прибавляет ' + B + ' к текущему значению:', 'x=' + A + '+' + B + '=' + x(2)], ['«mettre x à x * ' + C + '»:', 'x=' + x(2) + '*' + C + '=' + x(3)],
+          ['«ajouter −' + D + ' à x» — прибавить отрицательное число, то есть вычесть ' + D + ':', 'x=' + x(3) + '-' + D + '=' + x(4)], 'Спрайт говорит ' + nf(staSaidN(prog)) + '.'];
       } else {
-        bs = [STA_B.flag(), STA_B.set('a', A), STA_B.set('b', B === A ? B + 1 : B), STA_B.set('a', staVr('b')), STA_B.set('b', staVr('a')), STA_B.say(staOp(staVr('a'), '+', staVr('b')), 2)];
-        const b0 = B === A ? B + 1 : B; res = 2 * b0;
-        st = ['Сначала a = ' + A + ', b = ' + b0 + '.', '«mettre a à b»: в a записываем значение b, то есть ' + b0 + '. Старое значение ' + A + ' потеряно!', '«mettre b à a»: в b записываем текущее значение a — а это уже ' + b0 + '. Значения не поменялись местами: теперь a = b = ' + b0 + '.', ['Спрайт говорит a + b:', b0 + '+' + b0 + '=' + res]];
+        const b0 = B === A ? B + 1 : B;
+        prog = SB.prog([SB.flag(), SB.set('a', A), SB.set('b', b0), SB.set('a', SB.v('b')), SB.set('b', SB.v('a')), SB.say(SB.add(SB.v('a'), SB.v('b')), 2)]);
+        const V = staUpTo(prog, 4).vars;
+        st = ['Сначала a = ' + A + ', b = ' + b0 + '.', '«mettre a à b»: в a записываем значение b, то есть ' + b0 + '. Старое значение ' + A + ' потеряно!',
+          '«mettre b à a»: в b записываем текущее значение a — а это уже ' + V.a + '. Значения не поменялись местами: теперь a = b = ' + V.b + '.', ['Спрайт говорит a + b:', V.a + '+' + V.b + '=' + staSaidN(prog)]];
       }
-      return { q: staL('On exécute le script ci-dessous. Quel nombre le lutin dit-il à la fin ?', 'Запускают скрипт ниже. Какое число скажет спрайт в конце?'), fig: staScratch(bs), ans: N(res), sol: st };
+      return { q: staL('On exécute le script ci-dessous. Quel nombre le lutin dit-il à la fin ?', 'Запускают скрипт ниже. Какое число скажет спрайт в конце?'), fig: scrFig(prog), ans: N(staSaidN(prog)), run: prog, sol: st };
     }
     /* programs with an input */
     const T = r.pick([0, 1, 2, 3]);
     const steps = [[[r.pick(['*', '+']), 0], ['-', 0]], [['+', 0], ['*', 0]], [['*', 0], ['+', 0], ['*', 0]], [['-', 0], ['*', 0], ['+', 0]]][T].map(([o]) => [o, o === '*' ? r.ri(2, 5) : r.ri(2, 9)]);
     if (steps[0][0] === '+' && steps[1][0] === '-' && steps[0][1] === steps[1][1]) steps[1][1] = steps[0][1] === 9 ? 2 : steps[0][1] + 1;   /* +3 then −3 would give the input back */
-    if (vi === 2) {   /* which expression: QCM */
+    if (vi === 2) {   /* which expression: QCM; opts: [expression, its value for x, why it is not the program] — the first one is right */
       const b = r.ri(2, 5), K = r.pick([0, 1, 2, 3]); let a = r.ri(2, 9); if (a === b) a = b + r.ri(1, 4);   /* a ≠ b: otherwise two options coincide */
-      let bs, right, wrong, st;   /* wrong: [expression, why it is not the program] */
+      let bs, opts, st;
       if (K === 0) {
-        bs = [STA_B.set('y', staOp(STA_REP, '+', a)), STA_B.set('y', staOp(staVr('y'), '*', b))];
-        right = `(x+${a})*${b}`; wrong = [[`x+${a}*${b}`, 'здесь на ' + b + ' умножено только ' + a + ', а блок умножает всё значение y — всю сумму'], [`x*${b}+${a}`, 'другой порядок действий: сначала умножить, потом прибавить, а в скрипте сначала прибавляют ' + a], [`(x+${b})*${a}`, 'числа перепутаны: прибавляют ' + a + ', а умножают на ' + b]];
+        bs = [SB.set('y', SB.add(SB.ans(), a)), SB.set('y', SB.mul(SB.v('y'), b))];
+        opts = [[`(x+${a})*${b}`, x => (x + a) * b], [`x+${a}*${b}`, x => x + a * b, 'здесь на ' + b + ' умножено только ' + a + ', а блок умножает всё значение y — всю сумму'],
+          [`x*${b}+${a}`, x => x * b + a, 'другой порядок действий: сначала умножить, потом прибавить, а в скрипте сначала прибавляют ' + a], [`(x+${b})*${a}`, x => (x + b) * a, 'числа перепутаны: прибавляют ' + a + ', а умножают на ' + b]];
         st = ['После первого блока y = x + ' + a + '.', 'Второй блок умножает на ' + b + ' всё значение y, то есть всю сумму: y = (x + ' + a + ') × ' + b + '. Скобки обязательны: без них на ' + b + ' умножилось бы только ' + a + '.'];
       } else if (K === 1) {
-        bs = [STA_B.set('y', staOp(STA_REP, '*', b)), STA_B.set('y', staOp(staVr('y'), '-', a))];
-        right = `${b}x-${a}`; wrong = [[`${b}*(x-${a})`, 'так было бы, если бы сначала вычли ' + a + ', а потом умножили; в скрипте наоборот'], [`x-${a * b}`, 'на ' + b + ' умножают x, а не ' + a], [`${a}x-${b}`, 'числа перепутаны: умножают на ' + b + ', а вычитают ' + a]];
+        bs = [SB.set('y', SB.mul(SB.ans(), b)), SB.set('y', SB.sub(SB.v('y'), a))];
+        opts = [[`${b}x-${a}`, x => b * x - a], [`${b}*(x-${a})`, x => b * (x - a), 'так было бы, если бы сначала вычли ' + a + ', а потом умножили; в скрипте наоборот'],
+          [`x-${a * b}`, x => x - a * b, 'на ' + b + ' умножают x, а не ' + a], [`${a}x-${b}`, x => a * x - b, 'числа перепутаны: умножают на ' + b + ', а вычитают ' + a]];
         st = ['После первого блока y = ' + b + 'x.', 'Второй блок вычитает ' + a + ' из y: y = ' + b + 'x − ' + a + '. Вычитание идёт после умножения, поэтому скобок нет.'];
       } else if (K === 2) {
-        bs = [STA_B.set('y', staOp(STA_REP, '*', STA_REP)), STA_B.add(a, 'y')];
-        right = `x^2+${a}`; wrong = [[`2x+${a}`, 'x × x — это x², а 2x — это x + x'], [`(x+${a})^2`, 'в квадрат возводят только x, а ' + a + ' прибавляют потом'], [`${a}x^2`, 'на ' + a + ' не умножают: блок «ajouter» прибавляет']];
+        bs = [SB.set('y', SB.mul(SB.ans(), SB.ans())), SB.change('y', a)];
+        opts = [[`x^2+${a}`, x => x * x + a], [`2x+${a}`, x => 2 * x + a, 'x × x — это x², а 2x — это x + x'], [`(x+${a})^2`, x => (x + a) * (x + a), 'в квадрат возводят только x, а ' + a + ' прибавляют потом'],
+          [`${a}x^2`, x => a * x * x, 'на ' + a + ' не умножают: блок «ajouter» прибавляет']];
         st = ['«réponse * réponse» — это x × x = x².', '«ajouter ' + a + ' à y» прибавляет ' + a + ': y = x² + ' + a + '.'];
       } else {
-        bs = [STA_B.set('y', staOp(STA_REP, '-', a)), STA_B.set('y', staOp(staVr('y'), '*', staVr('y')))];
-        right = `(x-${a})^2`; wrong = [[`x^2-${a}`, 'на себя умножают всю разность x − ' + a + ', а не только x'], [`x^2-${a * a}`, 'квадрат разности так не раскрывается: (x − ' + a + ')² ≠ x² − ' + a * a + ' (проверь при x = 0: ' + a * a + ' и −' + a * a + ')'], [`2*(x-${a})`, 'y × y — это y², а не 2 × y']];
+        bs = [SB.set('y', SB.sub(SB.ans(), a)), SB.set('y', SB.mul(SB.v('y'), SB.v('y')))];
+        opts = [[`(x-${a})^2`, x => (x - a) * (x - a)], [`x^2-${a}`, x => x * x - a, 'на себя умножают всю разность x − ' + a + ', а не только x'],
+          [`x^2-${a * a}`, x => x * x - a * a, 'квадрат разности так не раскрывается: (x − ' + a + ')² ≠ x² − ' + a * a + ' (проверь при x = 0: ' + a * a + ' и −' + a * a + ')'], [`2*(x-${a})`, x => 2 * (x - a), 'y × y — это y², а не 2 × y']];
         st = ['После первого блока y = x − ' + a + '.', '«mettre y à y * y» умножает всё значение y на само себя: y = (x − ' + a + ')².'];
       }
-      st.push('Почему не другие варианты: ' + wrong.map(e => '$' + e[0] + '$ — ' + e[1]).join('; ') + '.');
-      const blocks = [STA_B.flag(), STA_B.ask('Choisis un nombre.')].concat(bs).concat([STA_B.say(staVr('y'), 2)]);
+      const prog = SB.prog([SB.flag(), SB.ask('Choisis un nombre.')].concat(bs).concat([SB.say(SB.v('y'), 2)])), out = x => staSaidN(prog, { inputs: [x] });
+      /* a check with a number: the first input for which every wrong expression gives another number than the script */
+      const xc = [3, 4, 5, 2, 6, 7, 1].find(x => opts.slice(1).every(o => o[1](x) !== out(x)));
+      st.push('Почему не другие варианты: ' + opts.slice(1).map(e => '$' + e[0] + '$ — ' + e[2]).join('; ') + '.');
+      st.push('Проверка числом: если ввести ' + xc + ', спрайт скажет ' + nf(out(xc)) + '. Выражение $' + opts[0][0] + '$ при $x=' + xc + '$ даёт то же число, а остальные варианты — ' + staI(opts.slice(1).map(o => nf(o[1](xc)))) + '.');
       return { q: staL('On exécute le script ci-dessous et on saisit un nombre $x$. Quelle expression donne le nombre dit par le lutin ?', 'Запускают скрипт и вводят число $x$. Какое выражение задаёт число, которое скажет спрайт?'),
-        fig: staScratch(blocks), ans: MQ(r, ['$' + right + '$'].concat(wrong.map(e => '$' + e[0] + '$')), 0), sol: ['Число, которое ввели, хранится в «réponse», то есть réponse = x.'].concat(st) };
+        fig: scrFig(prog), ans: MQ(r, opts.map(e => '$' + e[0] + '$'), 0), run: prog, sol: ['Число, которое ввели, хранится в «réponse», то есть réponse = x.'].concat(st) };
     }
+    const prog = staCalcProg(steps), out = x => staSaidN(prog, { inputs: [x] });
     /* the program must not give the input back (type 3 would show its answer) */
-    let x0; do { x0 = r.ri(-3, 12); if ((vi === 1 && r() < 0.75) || x0 === 0) x0 = r.ri(1, 12); } while (staApply(x0, steps) === x0);
-    const res = staApply(x0, steps);
-    const blocks = [STA_B.flag(), STA_B.ask('Choisis un nombre.'), STA_B.set('x', STA_REP)].concat(staCalcBlocks(steps, 'x')).concat([STA_B.say(staVr('x'), 2)]);
-    let y = x0; const trace = steps.map(s => { const y2 = staApply(y, [s]); const t = [staStepRu(s, 'x') + ':', (s[0] === '+' ? np(y) + '+' + s[1] : s[0] === '-' ? np(y) + '-' + s[1] : np(y) + '*' + s[1]) + '=' + y2]; y = y2; return t; });
-    if (vi === 1) return { q: staL(`On exécute le script ci-dessous et on saisit le nombre ${nf(x0)}. Quel nombre le lutin dit-il ?`, `Запускают скрипт и вводят число ${nf(x0)}. Какое число скажет спрайт?`),
-      fig: staScratch(blocks), ans: N(res), sol: ['«réponse» = ' + nf(x0) + ', поэтому сначала x = ' + nf(x0) + '.'].concat(trace).concat(['Спрайт говорит значение x: ' + nf(res) + '.']) };
+    let x0; do { x0 = r.ri(-3, 12); if ((vi === 1 && r() < 0.75) || x0 === 0) x0 = r.ri(1, 12); } while (out(x0) === x0);
+    const res = out(x0);
+    if (vi === 1) {
+      /* the value of x after each step: the script run up to that block */
+      const xs = steps.map((s, i) => staUpTo(prog, i + 3, { inputs: [x0] }).vars.x);
+      const trace = steps.map((s, i) => { const y = i ? xs[i - 1] : x0; return [staStepRu(s, 'x') + ':', (s[0] === '+' ? np(y) + '+' + s[1] : s[0] === '-' ? np(y) + '-' + s[1] : np(y) + '*' + s[1]) + '=' + xs[i]]; });
+      return { q: staL(`On exécute le script ci-dessous et on saisit le nombre ${nf(x0)}. Quel nombre le lutin dit-il ?`, `Запускают скрипт и вводят число ${nf(x0)}. Какое число скажет спрайт?`),
+        fig: scrFig(prog), ans: N(res), run: prog, sol: ['«réponse» = ' + nf(x0) + ', поэтому сначала x = ' + nf(x0) + '.'].concat(trace).concat(['Спрайт говорит значение x: ' + nf(res) + '.']) };
+    }
     /* vi 3: backwards */
-    const inv = steps.slice().reverse();
-    let z = res; const back = inv.map(s => { const z2 = s[0] === '+' ? z - s[1] : s[0] === '-' ? z + s[1] : z / s[1]; const t = ['Отменяем ' + (s[0] === '+' ? 'прибавление ' + s[1] + ' — вычитаем:' : s[0] === '-' ? 'вычитание ' + s[1] + ' — прибавляем:' : 'умножение на ' + s[1] + ' — делим:'), (s[0] === '+' ? np(z) + '-' + s[1] : s[0] === '-' ? np(z) + '+' + s[1] : np(z) + '/' + s[1]) + '=' + z2]; z = z2; return t; });
+    let z = res; const back = steps.slice().reverse().map(s => { const z2 = s[0] === '+' ? z - s[1] : s[0] === '-' ? z + s[1] : z / s[1]; const t = ['Отменяем ' + (s[0] === '+' ? 'прибавление ' + s[1] + ' — вычитаем:' : s[0] === '-' ? 'вычитание ' + s[1] + ' — прибавляем:' : 'умножение на ' + s[1] + ' — делим:'), (s[0] === '+' ? np(z) + '-' + s[1] : s[0] === '-' ? np(z) + '+' + s[1] : np(z) + '/' + s[1]) + '=' + z2]; z = z2; return t; });
     return { q: staL(`On exécute le script ci-dessous. Le lutin dit ${nf(res)}. Quel nombre a-t-on saisi ?`, `Запустили скрипт ниже, и спрайт сказал ${nf(res)}. Какое число ввели?`),
-      fig: staScratch(blocks), ans: N(x0), sol: ['Идём от конца к началу и выполняем обратные действия в обратном порядке: вместо умножения — деление, вместо прибавления — вычитание.'].concat(back).concat(['Проверка: если ввести ' + nf(x0) + ', спрайт скажет ' + nf(res) + '.']) };
+      fig: scrFig(prog), ans: N(x0), run: prog, sol: ['Идём от конца к началу и выполняем обратные действия в обратном порядке: вместо умножения — деление, вместо прибавления — вычитание.'].concat(back).concat(['Проверка: если ввести ' + nf(x0) + ', спрайт скажет ' + nf(res) + '.']) };
   } });
 
 /* ---------- moving by instructions: on a grid of cells (columns A…G, rows 1… from the bottom) or with coordinates ---------- */
@@ -1237,25 +1262,13 @@ function staGrid(C, R, at, d) {
   else { const P = (a, k) => [cx + k * Math.sin((d + a) * Math.PI / 180), cy - k * Math.cos((d + a) * Math.PI / 180)]; o += '<polygon points="' + [P(0, 13), P(140, 11), P(220, 11)].map(q => fx(q[0], 1) + ',' + fx(q[1], 1)).join(' ') + '" class="fpt"/>'; }
   return svgFig(W, H, o, 'quadrillage');
 }
-/* the path of a pen: segments [length, turn after it (+90 ↻, −90 ↺, 0 none)], from (0 ; 0) heading h0 → the vertices */
-function staPen(segs, h0) { let p = [0, 0], h = h0; const pts = [p]; segs.forEach(([L, t]) => { for (let k = 0; k < L; k++) p = staStep(p, h); pts.push(p); h += t; }); return pts; }
-/* the path never passes twice through a point of the grid (no overlap, no crossing) */
-function staSimple(pts) { const seen = new Set(['0,0']); for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], n = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); for (let k = 1; k <= n; k++) { const q = (a[0] + (b[0] - a[0]) * k / n) + ',' + (a[1] + (b[1] - a[1]) * k / n); if (seen.has(q)) return false; seen.add(q); } } return true; }
-/* four small drawings A…D on squared paper; the dot is the start; 1 square = u px */
-function staPanels(paths) {
-  const u = 20, PW = 140, PH = 120, pos = [[26, 6], [190, 6], [26, 140], [190, 140]], cols = PW / u, rows = PH / u;
-  let o = '';
-  paths.forEach((pts, i) => {
-    const [px, py] = pos[i], xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    const ox = Math.floor((cols - (Math.max(...xs) - Math.min(...xs))) / 2) - Math.min(...xs), oy = Math.floor((rows - (Math.max(...ys) - Math.min(...ys))) / 2) + Math.max(...ys);
-    for (let k = 0; k <= cols; k++) o += staLn(px + k * u, py, px + k * u, py + PH, 'fgrid');
-    for (let k = 0; k <= rows; k++) o += staLn(px, py + k * u, px + PW, py + k * u, 'fgrid');
-    o += '<polyline points="' + pts.map(p => fx(px + (ox + p[0]) * u, 1) + ',' + fx(py + (oy - p[1]) * u, 1)).join(' ') + '" class="fhl"/>';
-    o += '<circle cx="' + fx(px + ox * u, 1) + '" cy="' + fx(py + oy * u, 1) + '" r="4.5" class="fpt"/>' + staTx(px - 14, py + 16, 'ABCD'[i], 'ftx', 'middle');
-  });
-  return svgFig(340, 266, o, 'quatre figures');
-}
-const staSame = (P, Q) => P.length === Q.length && P.every((p, i) => p[0] === Q[i][0] && p[1] === Q[i][1]);
+/* a pen script on squared paper (1 square = 20 steps): segments [length in squares, turn after it (+90 ↻, −90 ↺, 0 none)], first direction d0 */
+const staPenProg = (segs, d0) => SB.prog([SB.flag(), SB.goto(0, 0), SB.point(d0), SB.pd()].concat(segs.flatMap(([L, t]) => [SB.move(L * 20)].concat(t ? [t > 0 ? SB.turnR(90) : SB.turnL(90)] : []))));
+/* the grid points the pen passes through, in order; the path is simple if it never passes twice through a point (no overlap, no crossing) */
+function staGridPts(S) { const out = [[0, 0]]; S.lines.forEach(([x1, y1, x2, y2]) => { const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 20); for (let k = 1; k <= n; k++) out.push([Math.round((x1 + (x2 - x1) * k / n) / 20), Math.round((y1 + (y2 - y1) * k / n) / 20)]); }); return out; }
+const staSimple = S => { const p = staGridPts(S); return new Set(p.map(q => q.join())).size === p.length; };
+/* the drawing up to a translation: two drawings with the same key look the same */
+function staDrawKey(S) { const xs = S.lines.flatMap(l => [l[0], l[2]]), ys = S.lines.flatMap(l => [l[1], l[3]]), mx = Math.min(...xs), my = Math.min(...ys); return scrCanon(S.lines.map(l => [l[0] - mx, l[1] - my, l[2] - mx, l[3] - my])).join(';'); }
 
 topic({ id: 'al.deplacement', ch: 'al', lvl: 1, calc: false, variants: 4,
   ru: 'Перемещения и фигуры по инструкциям', fr: 'Suivre des instructions : se déplacer, tracer une figure',
@@ -1335,56 +1348,60 @@ topic({ id: 'al.deplacement', ch: 'al', lvl: 1, calc: false, variants: 4,
           why(ws)] };
     }
     if (vi === 2) {   /* coordinates of the sprite: «aller à», «ajouter … à x», «mettre y à …» */
-      let x0, y0, ops, x, y;
+      let x0, y0, ops, prog, S;
       for (let g = 0; g < 200; g++) {
-        x0 = r.ri(-10, 10) * 10; y0 = r.ri(-8, 8) * 10; x = x0; y = y0; ops = [];
-        const k = r.ri(3, 4), kinds = r.sh(['dx', 'dy', 'dx', 'dy']).slice(0, k); if (r() < 0.3) kinds[r.ri(1, k - 1)] = r.pick(['sx', 'sy']);
-        kinds.forEach(t => { const v = t[0] === 'd' ? r.nz(-9, 9) * 10 : r.ri(-10, 10) * 10; ops.push([t, v]); if (t === 'dx') x += v; else if (t === 'dy') y += v; else if (t === 'sx') x = v; else y = v; });
-        if (ops.some(o => o[0][0] === 'd' && o[1] < 0) && (x !== x0 || y !== y0) && x !== y && Math.abs(x) <= 200 && Math.abs(y) <= 160) break;
+        x0 = r.ri(-10, 10) * 10; y0 = r.ri(-8, 8) * 10; ops = [];
+        const k = r.ri(3, 4), kinds = r.sh(['chx', 'chy', 'chx', 'chy']).slice(0, k); if (r() < 0.3) kinds[r.ri(1, k - 1)] = r.pick(['setx', 'sety']);
+        kinds.forEach(t => ops.push([t, t.startsWith('ch') ? r.nz(-9, 9) * 10 : r.ri(-10, 10) * 10]));
+        prog = SB.prog([SB.flag(), SB.goto(x0, y0)].concat(ops.map(([t, v]) => SB[t](v)))); S = staRun(prog);
+        if (ops.some(o => o[0].startsWith('ch') && o[1] < 0) && (S.x !== x0 || S.y !== y0) && S.x !== S.y && staOnStage(prog)) break;
       }
-      const bs = [STA_B.flag(), STA_B.go(x0, y0)].concat(ops.map(([t, v]) => STA_B[t](v)));
-      let cx = x0, cy = y0; const P = (u, v) => '(' + nf(u) + ' ; ' + nf(v) + ')';
-      const st = ['«aller à x: ' + x0 + ' y: ' + y0 + '» ставит спрайт в точку ' + P(x0, y0) + '.'];
-      ops.forEach(([t, v]) => {
-        if (t === 'dx') { cx += v; st.push('«ajouter ' + v + ' à x» — абсцисса ' + (v > 0 ? 'увеличивается на ' + v + ' (сдвиг вправо)' : 'уменьшается на ' + -v + ' (сдвиг влево)') + ': ' + P(cx, cy) + '.'); }
-        else if (t === 'dy') { cy += v; st.push('«ajouter ' + v + ' à y» — ордината ' + (v > 0 ? 'увеличивается на ' + v + ' (сдвиг вверх)' : 'уменьшается на ' + -v + ' (сдвиг вниз)') + ': ' + P(cx, cy) + '.'); }
-        else if (t === 'sx') { cx = v; st.push('«mettre x à ' + v + '» — абсцисса становится равной ' + nf(v) + ' (что бы там ни было раньше), ордината не меняется: ' + P(cx, cy) + '.'); }
-        else { cy = v; st.push('«mettre y à ' + v + '» — ордината становится равной ' + nf(v) + ' (что бы там ни было раньше), абсцисса не меняется: ' + P(cx, cy) + '.'); }
+      const st = ['«aller à x: ' + x0 + ' y: ' + y0 + '» ставит спрайт в точку ' + staP(x0, y0) + '.'];
+      ops.forEach(([t, v], i) => {
+        const Q = staUpTo(prog, i + 2), P = staP(Q.x, Q.y);
+        if (t === 'chx') st.push('«ajouter ' + v + ' à x» — абсцисса ' + (v > 0 ? 'увеличивается на ' + v + ' (сдвиг вправо)' : 'уменьшается на ' + -v + ' (сдвиг влево)') + ': ' + P + '.');
+        else if (t === 'chy') st.push('«ajouter ' + v + ' à y» — ордината ' + (v > 0 ? 'увеличивается на ' + v + ' (сдвиг вверх)' : 'уменьшается на ' + -v + ' (сдвиг вниз)') + ': ' + P + '.');
+        else if (t === 'setx') st.push('«mettre x à ' + v + '» — абсцисса становится равной ' + nf(v) + ' (что бы там ни было раньше), ордината не меняется: ' + P + '.');
+        else st.push('«mettre y à ' + v + '» — ордината становится равной ' + nf(v) + ' (что бы там ни было раньше), абсцисса не меняется: ' + P + '.');
       });
-      st.push('В конце спрайт в точке ' + P(x, y) + ': абсцисса ' + nf(x) + ', ордината ' + nf(y) + '.');
+      st.push('В конце спрайт в точке ' + staP(S.x, S.y) + ': абсцисса ' + nf(S.x) + ', ордината ' + nf(S.y) + '.');
       const w = staWho(r);
       return { q: staL(`${w.n} exécute le script ci-dessous. Quelles sont les coordonnées du lutin à la fin du script ?`, `${w.n} запускает скрипт ниже. Какие координаты будут у спрайта в конце скрипта?`),
-        fig: staScratch(bs), ans: multi([staL('abscisse $x$ :', 'абсцисса $x$:'), N(x)], [staL('ordonnée $y$ :', 'ордината $y$:'), N(y)]), sol: st };
+        fig: scrFig(prog), ans: multi([staL('abscisse $x$ :', 'абсцисса $x$:'), N(S.x)], [staL('ordonnée $y$ :', 'ордината $y$:'), N(S.y)]), run: prog, sol: st };
     }
-    /* vi 3: which figure does the pen draw (no loop) */
-    let segs, right, ws = [];
+    /* vi 3: which figure does the pen draw (no loop): the four drawings are what four scripts draw — this one and three slips */
+    let segs, prog, S, ws = [];
     for (let g = 0; g < 500; g++) {
       const n = r.pick([3, 3, 4]); segs = [];
       for (let k = 0; k < n; k++) segs.push([r.ri(1, 3), k < n - 1 ? r.pick([90, -90]) : 0]);
-      const pts = staPen(segs, 90);
-      if (!staSimple(pts)) continue;   /* the path does not come back on itself */
-      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); if (Math.max(...xs) - Math.min(...xs) > 6 || Math.max(...ys) - Math.min(...ys) > 5) continue;
+      prog = staPenProg(segs, 90); S = staRun(prog);
+      if (!staSimple(S)) continue;   /* the path does not come back on itself */
+      const xs = S.lines.flatMap(l => [l[0], l[2]]), ys = S.lines.flatMap(l => [l[1], l[3]]); if (Math.max(...xs) - Math.min(...xs) > 120 || Math.max(...ys) - Math.min(...ys) > 100) continue;
       const cand = [
-        [staPen(segs.map(([L, t]) => [L, -t]), 90), '↻ и ↺ перепутаны: ↺ — против часовой стрелки (из «вправо» — «вверх»), ↻ — по часовой (из «вправо» — «вниз»)'],
-        [staPen([[segs[1][0], segs[0][1]], [segs[0][0], segs[1][1]]].concat(segs.slice(2)), 90), 'длины первых двух отрезков перепутаны'],
-        [staPen(segs.map(([L, t], k) => [L, k === n - 2 ? -t : t]), 90), 'последний поворот сделан не в ту сторону'],
-        [staPen(segs, 0), 'спрайт начал бы движение вверх, а «s\'orienter à 90» направляет его вправо']];
-      ws = []; cand.forEach(([pp, t]) => { if (ws.length < 3 && !staSame(pp, pts) && staSimple(pp) && !ws.some(w => staSame(w[0], pp))) ws.push([pp, t]); });
-      if (ws.length === 3) { right = pts; break; }
+        [staPenProg(segs.map(([L, t]) => [L, -t]), 90), '↻ и ↺ перепутаны: ↺ — против часовой стрелки (из «вправо» — «вверх»), ↻ — по часовой (из «вправо» — «вниз»)'],
+        [staPenProg([[segs[1][0], segs[0][1]], [segs[0][0], segs[1][1]]].concat(segs.slice(2)), 90), 'длины первых двух отрезков перепутаны'],
+        [staPenProg(segs.map(([L, t], k) => [L, k === n - 2 ? -t : t]), 90), 'последний поворот сделан не в ту сторону'],
+        [staPenProg(segs, 0), 'спрайт начал бы движение вверх, а «s\'orienter à 90» направляет его вправо']];
+      const keys = [staDrawKey(S)]; ws = [];
+      cand.forEach(([pg, t]) => { const Q = staRun(pg), k = staDrawKey(Q); if (ws.length < 3 && staSimple(Q) && !keys.includes(k)) { keys.push(k); ws.push([Q, t]); } });
+      if (ws.length === 3) break;
     }
-    const c = r.ri(0, 3), figs = ws.map(w => w[0]); figs.splice(c, 0, right); const L = i => 'ABCD'[i];
-    const bs = [STA_B.flag(), STA_B.go(0, 0), STA_B.dir(90), STA_B.pen()];
-    segs.forEach(([Ls, t]) => { bs.push(STA_B.fwd(Ls * 20)); if (t) bs.push(t > 0 ? STA_B.rt(90) : STA_B.lt(90)); });
-    let h = 90; const tr = [];
-    segs.forEach(([Ls, t]) => { tr.push('«avancer de ' + Ls * 20 + ' pas» — ' + staNum(Ls, 'клетка', 'клетки', 'клеток') + ' ' + STA_DIRS[staH(h)][1]); if (t) { h += t; tr.push('«tourner ' + (t > 0 ? '↻' : '↺') + ' de 90 degrés» — теперь смотрит ' + STA_DIRS[staH(h)][1]); } });
+    const c = r.ri(0, 3), figs = ws.map(w => w[0]); figs.splice(c, 0, S); const L = i => 'ABCD'[i];
+    const tr = []; prog.s.forEach((b, i) => {
+      if (b.o === 'move') tr.push('«avancer de ' + b.a[0] + ' pas» — ' + staNum(b.a[0] / 20, 'клетка', 'клетки', 'клеток') + ' ' + STA_DIRR[staUpTo(prog, i - 1).d]);
+      else if (b.o === 'turnR' || b.o === 'turnL') tr.push('«tourner ' + (b.o === 'turnR' ? '↻' : '↺') + ' de 90 degrés» — теперь смотрит ' + STA_DIRR[staUpTo(prog, i).d]);
+    });
     const w = staWho(r);
     return { q: staL(`${w.n} exécute le script ci-dessous. Sur les figures, le point indique le départ du lutin et un carreau représente 20 pas. Quelle figure le lutin trace-t-il ?`, `${w.n} запускает скрипт ниже. На рисунках точка — место, откуда спрайт начинает, а одна клетка — 20 шагов. Какую фигуру нарисует спрайт?`),
-      fig: staScratch(bs) + staPanels(figs), ans: MQF([0, 1, 2, 3].map(i => staL('Figure ' + L(i), 'Рисунок ' + L(i))), c), sol: [
+      fig: scrFig(prog) + scrDrawings(figs, { grid: 20, start: [0, 0], ch: 130, label: 'quatre figures' }), ans: MQF([0, 1, 2, 3].map(i => staL('Figure ' + L(i), 'Рисунок ' + L(i))), c), run: prog, sol: [
         '«s\'orienter à 90» — спрайт смотрит вправо; «stylo en position d\'écriture» — дальше он оставляет след. 20 шагов — одна клетка.',
         'По блокам: ' + tr.join('; ') + '.',
         'Такой путь нарисован на рисунке ' + L(c) + '.',
-        'Почему не другие рисунки: ' + ws.map((w, k) => { const i = figs.indexOf(w[0]); return L(i) + ' — ' + w[1]; }).join('; ') + '.'] };
+        'Почему не другие рисунки: ' + ws.map(w => L(figs.indexOf(w[0])) + ' — ' + w[1]).join('; ') + '.'] };
   } });
+
+/* a regular polygon: n times «avancer de L pas», «tourner ↻ de t degrés» (n and t may be «…»), from (0 ; 0) to the right */
+const staPolyProg = (n, t, L, clear) => SB.prog([SB.flag()].concat(clear ? [SB.clear()] : [], [SB.pd(), SB.repeat(n, [SB.move(L), SB.turnR(t)])]));
 
 topic({ id: 'al.scratch-boucle', ch: 'al', lvl: 1, calc: false, variants: 4,
   ru: 'Scratch: циклы и фигуры', fr: 'Scratch : boucles et figures',
@@ -1395,62 +1412,60 @@ topic({ id: 'al.scratch-boucle', ch: 'al', lvl: 1, calc: false, variants: 4,
   gen(r, vi) {
     const w = staWho(r);
     if (vi === 0) {   /* which figure: QCM */
-      const n = r.pick([3, 4, 5, 6, 8, 10]), t = 360 / n, L0 = r.pick([40, 50, 60, 80, 100]);
+      const n = r.pick([3, 4, 5, 6, 8, 10]), t = 360 / n, L0 = r.pick([40, 50, 60, 80, 100].filter(L => staOnStage(staPolyProg(n, t, L, true))));
+      const prog = staPolyProg(n, t, L0, true), S = staRun(prog);
       const trap = { 60: 3, 120: 6 }[t];
       const cands = [trap, n + 1, n - 1, n + 2, n === 8 ? 6 : 8, 4, 3].filter(k => k && k !== n && STA_POLY[k]);
       const ds = []; cands.forEach(k => { if (ds.length < 3 && !ds.includes(k)) ds.push(k); });
-      const bs = [STA_B.flag(), STA_B.clear(), STA_B.pen(), STA_B.rep(n, [STA_B.fwd(L0), STA_B.rt(t)])];
-      const st = ['Блок «répéter ' + n + ' fois» повторяет «avancer» и «tourner» ' + staNum(n, 'раз', 'раза', 'раз') + ': получится ' + n + ' ' + (n < 5 ? 'одинаковые стороны' : 'одинаковых сторон') + ' по ' + L0 + ' шагов.',
+      const st = ['Блок «répéter ' + n + ' fois» повторяет «avancer» и «tourner» ' + staNum(n, 'раз', 'раза', 'раз') + ': получится ' + S.lines.length + ' ' + (n < 5 ? 'одинаковые стороны' : 'одинаковых сторон') + ' по ' + L0 + ' шагов.',
         'После каждой стороны спрайт поворачивает на ' + t + '°, всего ' + n + ' × ' + t + '° = 360° — ровно один оборот, поэтому фигура замыкается и все углы у неё равны. Это ' + STA_POLY[n][1] + '.'];
       if (trap) st.push('Ловушка: ' + t + '° — это угол внутри фигуры «' + STA_POLY[trap][1] + '», но спрайт поворачивает на внешний угол. Для ' + (trap === 3 ? 'треугольника нужен поворот 120°' : 'шестиугольника нужен поворот 60°') + '.');
       st.push('Почему не другие варианты: ' + ds.map(k => '«' + STA_POLY[k][1] + '» — для него нужно ' + staNum(k, 'повторение', 'повторения', 'повторений') + ' с поворотом на ' + 360 / k + '°').join('; ') + '.');
-      return { q: staL('Le lutin exécute le script ci-dessous. Quelle figure dessine-t-il ?', 'Спрайт выполняет скрипт ниже. Какую фигуру он нарисует?'), fig: staScratch(bs),
-        ans: MQ(r, [staL(STA_POLY[n][0].replace(/^un /, 'Un '), STA_POLY[n][1])].concat(ds.map(k => staL(STA_POLY[k][0].replace(/^un /, 'Un '), STA_POLY[k][1]))), 0), sol: st };
+      return { q: staL('Le lutin exécute le script ci-dessous. Quelle figure dessine-t-il ?', 'Спрайт выполняет скрипт ниже. Какую фигуру он нарисует?'), fig: scrFig(prog),
+        ans: MQ(r, [staL(STA_POLY[n][0].replace(/^un /, 'Un '), STA_POLY[n][1])].concat(ds.map(k => staL(STA_POLY[k][0].replace(/^un /, 'Un '), STA_POLY[k][1]))), 0), run: prog, sol: st };
     }
     if (vi === 1) {   /* complete lines 3 and 5 */
-      const n = r.pick([3, 4, 5, 6, 8]), L0 = r.pick([50, 60, 80, 100]);
-      const bs = [STA_B.flag(), STA_B.pen(), STA_B.rep('…', [STA_B.fwd(L0), STA_B.rt('…')])];
+      const n = r.pick([3, 4, 5, 6, 8]), L0 = r.pick([50, 60, 80, 100].filter(L => staOnStage(staPolyProg(n, 360 / n, L))));
       return { q: staL(`${w.n} veut dessiner ${STA_POLY[n][0]} avec le script ci-dessous. Par quelles valeurs doit-on compléter les lignes 3 et 5 ?`, `${w.n} хочет нарисовать ${STA_POLY[n][1]} с помощью скрипта ниже. Какими числами нужно заполнить строки 3 и 5?`),
-        fig: staScratch(bs, { num: true }), ans: multi([staL('ligne 3 :', 'строка 3:'), N(n)], [staL('ligne 5 :', 'строка 5:'), N(360 / n, { unit: '°' })]), sol: [
+        fig: scrFig(staPolyProg('…', '…', L0), { num: true }), ans: multi([staL('ligne 3 :', 'строка 3:'), N(n)], [staL('ligne 5 :', 'строка 5:'), N(360 / n, { unit: '°' })]), run: staPolyProg(n, 360 / n, L0), sol: [
           'У фигуры «' + STA_POLY[n][1] + '» ' + n + ' ' + (n < 5 ? 'равные стороны' : 'равных сторон') + ', поэтому «avancer» и «tourner» повторяем ' + staNum(n, 'раз', 'раза', 'раз') + ': в строке 3 — ' + n + '.',
           ['Обойдя фигуру, спрайт поворачивается в сумме на полный оборот 360°, и все повороты одинаковые:', '360/' + n + '=' + 360 / n, '°'],
           'Ловушка: поворачивать надо на внешний угол, а не на угол внутри фигуры' + (n === 4 ? ' (у квадрата они случайно совпадают — оба по 90°).' : ' (у этой фигуры внутренний угол ' + (180 - 360 / n) + '°).')] };
     }
-    if (vi === 2) {   /* the figure is given, find the missing value */
-      const star = r() < 0.17, n = star ? 5 : r.pick([3, 4, 5, 6, 8]), t = star ? 144 : 360 / n, L0 = r.pick([60, 80, 100]), askN = !star && r() < 0.3;
-      const bs = [STA_B.flag(), STA_B.pen(), STA_B.rep(askN ? '…' : n, [STA_B.fwd(L0), STA_B.rt(askN ? t : '…')])];
-      const z = staScr(bs), top = z.h + 26;
-      const s = z.s + staTx(4, top - 6, 'Figure à obtenir :', 'ftx', 'start') + staShape(staTurtle(n, t), 100, top + 6, 140, 130);
-      const fig = svgFig(340, Math.ceil(top + 146), s, 'script Scratch et figure');
+    if (vi === 2) {   /* the figure is given (drawn by the right script), find the missing value */
+      const star = r() < 0.17, n = star ? 5 : r.pick([3, 4, 5, 6, 8]), t = star ? 144 : 360 / n, askN = !star && r() < 0.3;
+      const L0 = r.pick([60, 80, 100].filter(L => staOnStage(staPolyProg(n, t, L)))), full = staPolyProg(n, t, L0);
+      const fig = scrFig(staPolyProg(askN ? '…' : n, askN ? t : '…', L0)) + scrDrawing(staRun(full), { start: [0, 0], h: 190, label: 'figure à obtenir' });
       const st = star ? [
         'На рисунке пятиконечная звезда: 5 одинаковых отрезков.',
         'Рисуя звезду, спрайт обходит центр два раза, то есть поворачивается в сумме на 2 × 360° = 720°.',
         ['Все 5 поворотов одинаковые:', '720/5=144', '°'],
         'Проверка: при повороте на 72° (360 ÷ 5) получился бы правильный пятиугольник, а не звезда.']
-        : askN ? ['На рисунке ' + STA_POLY[n][1] + ': ' + n + ' равных сторон.', 'Каждое повторение рисует одну сторону и поворачивает на ' + t + '°, поэтому повторений нужно ' + n + ' — и ' + n + ' × ' + t + '° = 360°, полный оборот.']
-          : ['На рисунке ' + STA_POLY[n][1] + ': ' + n + ' равных сторон, ' + n + ' одинаковых поворотов.', ['За весь обход спрайт поворачивается на 360°, поэтому каждый поворот:', '360/' + n + '=' + t, '°'], 'Ловушка: угол внутри фигуры равен ' + (180 - t) + '°, но спрайт поворачивает на внешний угол — тот, на который меняется направление движения.'];
+        : askN ? ['На рисунке ' + STA_POLY[n][1] + ': ' + n + (n < 5 ? ' равные стороны.' : ' равных сторон.'), 'Каждое повторение рисует одну сторону и поворачивает на ' + t + '°, поэтому повторений нужно ' + n + ' — и ' + n + ' × ' + t + '° = 360°, полный оборот.']
+          : ['На рисунке ' + STA_POLY[n][1] + ': ' + n + (n < 5 ? ' равные стороны, ' : ' равных сторон, ') + staNum(n, 'одинаковый поворот', 'одинаковых поворота', 'одинаковых поворотов') + '.', ['За весь обход спрайт поворачивается на 360°, поэтому каждый поворот:', '360/' + n + '=' + t, '°'],
+            n === 4 ? 'У квадрата угол фигуры и поворот совпадают (оба 90°), но у других многоугольников — нет: поворот — это внешний угол, на который меняется направление движения.' : 'Ловушка: угол внутри фигуры равен ' + (180 - t) + '°, но спрайт поворачивает на внешний угол — тот, на который меняется направление движения.'];
       return { q: staL('Par quelle valeur doit-on remplacer les pointillés dans le script pour obtenir la figure dessinée en dessous ?', 'Каким числом нужно заменить многоточие в скрипте, чтобы получилась фигура, нарисованная под ним?'),
-        fig, ans: askN ? N(n) : N(t, { unit: '°' }), sol: st };
+        fig, ans: askN ? N(n) : N(t, { unit: '°' }), run: full, sol: st };
     }
-    /* coordinates of the sprite: QCM */
-    const a = r.ri(2, 10) * 10, b = r.ri(2, 8) * 10, c = r.ri(1, 6) * 10, three = r() < 0.5, t1 = r.pick(['lt', 'rt']), t2 = r.pick(['lt', 'rt']);
-    const bs = [STA_B.flag(), STA_B.go(0, 0), STA_B.dir(90), STA_B.fwd(a), STA_B[t1](90), STA_B.fwd(b)].concat(three ? [STA_B[t2](90), STA_B.fwd(c)] : []);
-    let x = 0, y = 0, h = 90; const trace = [];
-    const mv = d => { x += Math.round(d * Math.sin(h * Math.PI / 180)); y += Math.round(d * Math.cos(h * Math.PI / 180)); trace.push('«avancer de ' + d + '» → (' + nf(x) + ' ; ' + nf(y) + ')'); };
-    const tn = k => { h += k === 'rt' ? 90 : -90; const dir = ((h % 360) + 360) % 360; trace.push('«tourner ' + (k === 'rt' ? '↻' : '↺') + ' de 90» — поворот ' + (k === 'rt' ? 'по часовой стрелке' : 'против часовой стрелки') + ': теперь спрайт смотрит ' + { 0: 'вверх', 90: 'вправо', 180: 'вниз', 270: 'влево' }[dir]); };
-    mv(a); tn(t1); mv(b); if (three) { tn(t2); mv(c); }
-    const P = (u, v) => '(' + nf(u) + ' ; ' + nf(v) + ')';
-    /* the wrong options are the results of the classic slips, each one computed */
-    const mvs = [['f', a], ['t', t1 === 'rt' ? 90 : -90], ['f', b]].concat(three ? [['t', t2 === 'rt' ? 90 : -90], ['f', c]] : []);
+    /* coordinates of the sprite: QCM; the wrong options are what the script gives with the classic slips (each one run) */
+    const a = r.ri(2, 10) * 10, b = r.ri(2, 8) * 10, c = r.ri(1, 6) * 10, three = r() < 0.5, t1 = r.pick(['turnL', 'turnR']), t2 = r.pick(['turnL', 'turnR']);
+    const sw = k => (k === 'turnR' ? 'turnL' : 'turnR');
+    const mk = (d0, swap, flat) => { const T = k => (flat ? [] : [SB[swap ? sw(k) : k](90)]); return SB.prog([SB.flag(), SB.goto(0, 0), SB.point(d0), SB.move(a)].concat(T(t1), [SB.move(b)], three ? T(t2).concat([SB.move(c)]) : [])); };
+    const prog = mk(90), S = staRun(prog), Pe = Q => staP(Q.x, Q.y);
+    const trace = []; prog.s.forEach((bk, i) => {
+      if (i < 3) return;
+      const Q = staUpTo(prog, i);
+      trace.push(bk.o === 'move' ? '«avancer de ' + bk.a[0] + ' pas» → ' + Pe(Q) : '«tourner ' + (bk.o === 'turnR' ? '↻' : '↺') + ' de 90 degrés» — поворот ' + (bk.o === 'turnR' ? 'по часовой стрелке' : 'против часовой стрелки') + ': теперь спрайт смотрит ' + STA_DIRR[Q.d]);
+    });
     const cand = [
-      [P(y, x), 'координаты переставлены: первой пишут абсциссу x (по горизонтали), второй — ординату y'],
-      [P(...staWalk(mvs.map(([k, v]) => [k, k === 't' ? -v : v]), 90)), 'перепутаны ↻ и ↺: ↻ — поворот по часовой стрелке (из «вправо» — «вниз»), ↺ — против часовой (из «вправо» — «вверх»)'],
-      [P(...staWalk(mvs, 0)), 'спрайт начал бы движение вверх, а «s\'orienter à 90» направляет его вправо (0 — вверх)'],
-      [P(a + b + (three ? c : 0), 0), 'повороты не учтены — будто спрайт всё время шёл вправо'],
-      [P(a, b), 'это просто длины двух первых отрезков, а не координаты конечной точки']];
-    const ws = []; cand.forEach(o => { if (ws.length < 3 && o[0] !== P(x, y) && !ws.some(u => u[0] === o[0])) ws.push(o); });
+      [staP(S.y, S.x), 'координаты переставлены: первой пишут абсциссу x (по горизонтали), второй — ординату y'],
+      [Pe(staRun(mk(90, true))), 'перепутаны ↻ и ↺: ↻ — поворот по часовой стрелке (из «вправо» — «вниз»), ↺ — против часовой (из «вправо» — «вверх»)'],
+      [Pe(staRun(mk(0))), 'спрайт начал бы движение вверх, а «s\'orienter à 90» направляет его вправо (0 — вверх)'],
+      [Pe(staRun(mk(90, false, true))), 'повороты не учтены — будто спрайт всё время шёл вправо'],
+      [staP(a, b), 'это просто длины двух первых отрезков, а не координаты конечной точки']];
+    const ws = []; cand.forEach(o => { if (ws.length < 3 && o[0] !== Pe(S) && !ws.some(u => u[0] === o[0])) ws.push(o); });
     return { q: staL("Au départ, l'instruction « s'orienter à 90 » oriente le lutin vers la droite. Quelles sont les coordonnées du lutin à la fin du script ?", 'Сначала блок «s\'orienter à 90» поворачивает спрайт вправо. Какие координаты будут у спрайта в конце скрипта?'),
-      fig: staScratch(bs), ans: MQ(r, [P(x, y)].concat(ws.map(o => o[0])).map(o => staNb(o)), 0), sol: [
+      fig: scrFig(prog), ans: MQ(r, [Pe(S)].concat(ws.map(o => o[0])).map(o => staNb(o)), 0), run: prog, sol: [
         'Спрайт начинает в точке (0 ; 0) и смотрит вправо, то есть в сторону возрастания x. Вверх — возрастание y.',
         trace.join('; ') + '.',
         'Почему не другие варианты: ' + ws.map(o => o[0] + ' — ' + o[1]).join('; ') + '.'] };
@@ -1467,43 +1482,39 @@ topic({ id: 'al.scratch-conditions', ch: 'al', lvl: 2, calc: false, variants: 4,
       const money = vi === 2, t = money ? r.pick([5, 8, 10, 12, 20]) : r.ri(5, 15), cmp = money ? '>' : r.pick(['<', '>']);
       const k1 = money ? r.pick([6, 7, 8, 9]) : r.ri(2, 5), k2 = money ? k1 + r.pick([1, 2, 3]) : r.ri(2, 9), o2 = money ? '*' : r.pick(['-', '+']);
       const roll = r(), v = roll < 0.2 ? t : money ? t + r.pick([-3, -2, -1, 1, 2, 3, 4]) : roll < 0.6 ? t - r.ri(1, 4) : t + r.ri(1, 4);
-      const ok = cmp === '>' ? v > t : v < t;
-      let bs, res;
-      if (!money) {
-        bs = [STA_B.flag(), STA_B.ask('Choisis un nombre.'), STA_B.si(staCmp(STA_REP, cmp, t), [STA_B.say(staOp(STA_REP, '*', k1))], [STA_B.say(staOp(STA_REP, o2, k2))])];
-        res = ok ? v * k1 : o2 === '-' ? v - k2 : v + k2;
-      } else {
-        bs = [STA_B.flag(), STA_B.ask('Nombre de places ?'), STA_B.si(staCmp(STA_REP, '>', t), [STA_B.set('prix', staOp(STA_REP, '*', k1))], [STA_B.set('prix', staOp(STA_REP, '*', k2))]), STA_B.say(staVr('prix'), 2)];
-        res = v * (ok ? k1 : k2);
-      }
+      const cond = (cmp === '>' ? SB.gt : SB.lt)(SB.ans(), t);
+      const prog = money ? SB.prog([SB.flag(), SB.ask('Nombre de places ?'), SB.ifelse(cond, [SB.set('prix', SB.mul(SB.ans(), k1))], [SB.set('prix', SB.mul(SB.ans(), k2))]), SB.say(SB.v('prix'), 2)])
+        : SB.prog([SB.flag(), SB.ask('Choisis un nombre.'), SB.ifelse(cond, [SB.say(SB.mul(SB.ans(), k1))], [SB.say((o2 === '-' ? SB.sub : SB.add)(SB.ans(), k2))])]);
+      const res = staSaidN(prog, { inputs: [v] }), ok = cmp === '>' ? v > t : v < t;
       const st = ['Проверяем условие: ' + v + ' ' + cmp + ' ' + t + ' — ' + (ok ? 'верно.' : 'неверно.') + (v === t ? ' Неравенство строгое, а ' + v + ' равно ' + t + ', а не ' + (cmp === '>' ? 'больше' : 'меньше') + '.' : ''),
         'Значит, выполняется часть «' + (ok ? 'alors' : 'sinon') + '», а другая часть пропускается.',
         ['', money ? v + '*' + (ok ? k1 : k2) + '=' + res : ok ? v + '*' + k1 + '=' + res : v + o2 + k2 + '=' + res, money ? '€' : '']];
       if (money) return { q: staL(`Un cinéma utilise le script ci-dessous pour calculer le prix à payer, en euros, par un groupe. Quel prix le lutin affiche-t-il pour un groupe de ${v} personnes ?`, `Кинотеатр считает стоимость билетов для группы (в евро) с помощью скрипта ниже. Какую цену покажет спрайт для группы из ${staGen(v, 'человека', 'человек')}?`),
-        fig: staScratch(bs), ans: N(res, { unit: '€' }), sol: st.concat(['Смысл скрипта: больше ' + t + ' мест — скидка, место стоит ' + k1 + ' € вместо ' + k2 + ' €.']) };
-      return { q: staL(`On exécute le script ci-dessous et on saisit le nombre ${v}. Quel nombre le lutin dit-il ?`, `Запускают скрипт и вводят число ${v}. Какое число скажет спрайт?`), fig: staScratch(bs), ans: N(res), sol: st };
+        fig: scrFig(prog), ans: N(res, { unit: '€' }), run: prog, sol: st.concat(['Смысл скрипта: больше ' + t + ' мест — скидка, место стоит ' + k1 + ' € вместо ' + k2 + ' €.']) };
+      return { q: staL(`On exécute le script ci-dessous et on saisit le nombre ${v}. Quel nombre le lutin dit-il ?`, `Запускают скрипт и вводят число ${v}. Какое число скажет спрайт?`), fig: scrFig(prog), ans: N(res), run: prog, sol: st };
     }
-    if (vi === 1) {   /* modulo: which number makes the sprite say «Gagné !» */
+    if (vi === 1) {   /* modulo: which number makes the sprite say «Gagné !» (every option is run) */
       const k = r.pick([2, 3, 4, 5]), right = k * r.ri(4, 15);
-      const pool = []; for (let x = 11; x <= 75; x++) if (x % k) pool.push(x);
+      const prog = SB.prog([SB.flag(), SB.ask('Donne un entier.'), SB.set('n', SB.ans()), SB.ifelse(SB.eq(SB.mod(SB.v('n'), k), 0), [SB.say('Gagné !')], [SB.say('Perdu !')])]);
+      const wins = x => staSaid(staRun(prog, { inputs: [x] })) === 'Gagné !';
+      const pool = []; for (let x = 11; x <= 75; x++) if (!wins(x)) pool.push(x);
       const trap = pool.filter(x => (k === 3 ? x % 10 === 3 || Math.floor(x / 10) === 3 : k === 4 ? x % 2 === 0 : k === 5 ? String(x).includes('5') : x % 10 === 1 || x % 10 === 3));
       const wr = r.sh(trap).slice(0, 2); r.sh(pool).forEach(x => { if (wr.length < 3 && !wr.includes(x)) wr.push(x); });
-      const bs = [STA_B.flag(), STA_B.ask('Donne un entier.'), STA_B.set('n', STA_REP), STA_B.si(staCmp(staOp(staVr('n'), 'modulo', k), '=', 0), [STA_B.say('Gagné !')], [STA_B.say('Perdu !')])];
-      return { q: staL('On exécute le script ci-dessous. Pour lequel des nombres suivants le lutin dit-il « Gagné ! » ?', 'Запускают скрипт ниже. При каком из этих чисел спрайт скажет «Gagné !»?'), fig: staScratch(bs),
-        ans: MQ(r, [String(right)].concat(wr.map(String)), 0), sol: [
+      return { q: staL('On exécute le script ci-dessous. Pour lequel des nombres suivants le lutin dit-il « Gagné ! » ?', 'Запускают скрипт ниже. При каком из этих чисел спрайт скажет «Gagné !»?'), fig: scrFig(prog),
+        ans: MQ(r, [String(right)].concat(wr.map(String)), 0), run: prog, sol: [
           'В n записано введённое число. «n modulo ' + k + '» — остаток от деления n на ' + k + '. Условие «остаток = 0» верно, когда число делится на ' + k + ' без остатка.',
           ['Подходит ' + right + ':', right + '=' + k + '*' + right / k + '+0'],
           'Остальные дают остаток: ' + wr.map(x => x + ' = ' + k + ' × ' + Math.floor(x / k) + ' + ' + x % k).join('; ') + '.' + (k === 3 ? ' Цифра 3 в записи числа не делает его кратным 3.' : k === 4 ? ' Чётное число не обязательно делится на 4.' : '')] };
     }
     /* loop with a condition */
     const R = r.ri(5, 8), C = r.pick(['pair', 'mult3', 'sup']), s = r.ri(2, R - 2);
-    const cond = C === 'pair' ? staCmp(staOp(staVr('n'), 'modulo', 2), '=', 0) : C === 'mult3' ? staCmp(staOp(staVr('n'), 'modulo', 3), '=', 0) : staCmp(staVr('n'), '>', s);
+    const cond = C === 'sup' ? SB.gt(SB.v('n'), s) : SB.eq(SB.mod(SB.v('n'), C === 'pair' ? 2 : 3), 0);
     const test = x => (C === 'pair' ? x % 2 === 0 : C === 'mult3' ? x % 3 === 0 : x > s);
-    const bs = [STA_B.flag(), STA_B.set('n', 0), STA_B.set('total', 0), STA_B.rep(R, [STA_B.add(1, 'n'), STA_B.si(cond, [STA_B.add(staVr('n'), 'total')])]), STA_B.say(staVr('total'), 2)];
+    const prog = SB.prog([SB.flag(), SB.set('n', 0), SB.set('total', 0), SB.repeat(R, [SB.change('n', 1), SB.if(cond, [SB.change('total', SB.v('n'))])]), SB.say(SB.v('total'), 2)]);
     const ok = []; for (let x = 1; x <= R; x++) if (test(x)) ok.push(x);
-    const res = staSum(ok);
-    return { q: staL('On exécute le script ci-dessous. Quel nombre le lutin dit-il à la fin ?', 'Запускают скрипт ниже. Какое число скажет спрайт в конце?'), fig: staScratch(bs), ans: N(res), sol: [
-      'Цикл выполняется ' + R + ' раз. В начале каждого повторения n увеличивается на 1, поэтому n по очереди принимает значения 1, 2, …, ' + R + '.',
+    const res = staSaidN(prog);
+    return { q: staL('On exécute le script ci-dessous. Quel nombre le lutin dit-il à la fin ?', 'Запускают скрипт ниже. Какое число скажет спрайт в конце?'), fig: scrFig(prog), ans: N(res), run: prog, sol: [
+      'Цикл выполняется ' + staNum(R, 'раз', 'раза', 'раз') + '. В начале каждого повторения n увеличивается на 1, поэтому n по очереди принимает значения 1, 2, …, ' + R + '.',
       'Условие ' + (C === 'pair' ? '«n modulo 2 = 0» (n чётное)' : C === 'mult3' ? '«n modulo 3 = 0» (n делится на 3)' : '«n > ' + s + '»') + ' верно при n = ' + ok.join(', ') + ' — только эти значения прибавляются к total.',
       ['', 'total=' + ok.join('+') + '=' + res]] };
   } });
@@ -1671,19 +1682,33 @@ fiche({ ch: 'st', id: 'st.probas', ru: 'Вероятности', fr: 'Probabilit
     'L\'événement contraire de A, noté $$\\overline{A}$$, est formé des issues qui ne réalisent pas A : ' + STA_NONA + '.',
     'Dans un arbre, la probabilité d\'une issue est égale au produit des probabilités rencontrées sur le chemin de cette issue.'] });
 fiche({ ch: 'al', id: 'al.scratch', ru: 'Scratch', fr: 'Programmer avec Scratch', body: [
-  'Скрипт выполняется сверху вниз. Переменная («variable») — ячейка памяти с именем: «mettre x à 5» записывает в неё 5 (старое значение теряется), «ajouter 2 à x» прибавляет 2 к тому, что там было.',
-  '«demander … et attendre» ждёт, пока пользователь введёт ответ; введённое значение хранится в «réponse». «dire …» — спрайт («lutin») говорит значение.',
-  'Цикл («boucle») «répéter n fois» повторяет вложенные блоки n раз. Правильный многоугольник с n сторонами: n раз «avancer» и «tourner de 360/n degrés» — за весь обход спрайт поворачивается на 360°.',
-  'Условие «si … alors … sinon»: если условие верно — выполняется первая часть, иначе — вторая. «a modulo b» — остаток от деления a на b.',
-  '«s\'orienter à 90» — смотреть вправо; 0 — вверх, 180 — вниз, −90 — влево. «avancer de 50 pas» — 50 шагов туда, куда спрайт смотрит; ↻ — поворот по часовой стрелке, ↺ — против.',
+  'Скрипт («script») выполняется сверху вниз, по одному блоку, после щелчка по зелёному флажку. Сцена («la scène») — 480 × 360 шагов, центр — точка (0 ; 0): x от −240 до 240, y от −180 до 180.',
+  '«s\'orienter à 90» — смотреть вправо; 0 — вверх, 180 — вниз, −90 — влево. «avancer de 50 pas» — 50 шагов туда, куда спрайт смотрит; «tourner ↻ de 30 degrés» — поворот по часовой стрелке, ↺ — против. Поворот считается от того направления, куда спрайт смотрит сейчас.',
   'Координаты: «aller à x: … y: …» ставит спрайт в точку с этими координатами; «ajouter 30 à x» — сдвиг на 30 вправо (с −30 — влево), «ajouter 30 à y» — вверх (с −30 — вниз); «mettre x à 0» задаёт абсциссу, ордината при этом не меняется.',
+  'Перо («stylo»): после «stylo en position d\'écriture» спрайт оставляет след при любом перемещении — и при «avancer», и при «aller à», и при «ajouter … à x»; после «relever le stylo» перемещается без следа. «effacer tout» стирает рисунок.',
+  'Цикл («boucle») «répéter n fois» повторяет вложенные блоки n раз. Правильный многоугольник с n сторонами: n раз «avancer» и «tourner de 360/n degrés» — за весь обход спрайт поворачивается на 360°. Поворот — это не угол фигуры, а 180° минус угол фигуры: у равностороннего треугольника угол 60°, а поворот 120°.',
+  'Бордюр («frise»): узор («motif») рисуется в цикле, а между узорами спрайт с поднятым пером переходит к началу следующего — на ширину узора плюс промежуток.',
+  'Переменная («variable») — ячейка памяти с именем: «mettre x à 5» записывает в неё 5 (старое значение теряется), «ajouter 2 à x» прибавляет 2 к тому, что там было. «ajouter» внутри цикла меняет значение на каждом повторении — так считают повторения и рисуют спирали.',
+  '«demander … et attendre» ждёт, пока пользователь введёт ответ; введённое значение хранится в «réponse». «dire …» — спрайт («lutin») говорит значение.',
+  'Условие «si … alors … sinon»: если условие верно — выполняется первая часть, иначе — вторая. Сравнения в Scratch только строгие: для целых чисел «≥ 10» записывают как «> 9». «a modulo b» — остаток от деления a на b: «n modulo 2 = 0» значит, что n чётное.',
+  '«nombre aléatoire entre 1 et 6» — целое число от 1 до 6 (оба конца входят), все значения равновозможны, как у честной кости. Вероятность = число подходящих значений ÷ число всех значений. Частота («fréquence») после многих запусков обычно близка к вероятности, но не обязана быть ей равна.',
+  'Свой блок («Mes blocs»): «définir carré» описывает, что делает блок «carré»; каждый раз, когда скрипт доходит до «carré», выполняются эти блоки. У блока может быть параметр: «définir carré (côté)», и тогда «carré (50)» рисует квадрат со стороной 50.',
+  'Частые ошибки: поворот на угол фигуры вместо 180° минус угол; ↻ и ↺ перепутаны; «mettre» вместо «ajouter» и наоборот; «≥ 10» записали как «> 10»; на одно повторение больше или меньше нужного; забыли «relever le stylo» перед переходом — осталась лишняя линия.',
   'Перемещения по клеткам без Scratch: стрелки ↑ ↓ ← → — шаг на клетку в эту сторону листа, куда бы ни смотрел робот; «tourner à droite / à gauche» — поворот на месте, направо или налево от того направления, куда робот смотрит сейчас.'],
-  ex: [['Квадрат', '360/4=90'], ['Равносторонний треугольник', '360/3=120'], ['Правильный шестиугольник', '360/6=60']],
+  ex: [['Квадрат', '360/4=90'], ['Равносторонний треугольник', '360/3=120'], ['Правильный шестиугольник', '360/6=60'], ['Поворот, если угол фигуры 108°', '180-108=72'], ['Кость: «больше 4» — это 5 или 6', 'P=2/6=1/3']],
   frs: [
     'L\'instruction « s\'orienter à 90 » oriente le lutin vers la droite.',
+    'Le lutin est au point de coordonnées (−40 ; 30).',
     'Le bloc « répéter 4 fois » répète 4 fois les instructions qu\'il contient.',
+    'Le lutin dessine un carré de côté 50 pas.',
     'Pour tracer un polygone régulier à $n$ côtés, le lutin tourne $n$ fois du même angle : en tout, il fait un tour, donc chaque angle mesure $360/n$ degrés.',
-    'Le bloc « mettre x à 5 » donne la valeur 5 à la variable x ; le bloc « ajouter 2 à x » augmente de 2 la valeur de x.'] });
+    'Pour tracer un triangle équilatéral, le lutin tourne de 120° à chaque sommet, car $360/3=120$.',
+    'Il faut remplacer la valeur 60 par 120 à la ligne 5.',
+    'Le bloc « mettre x à 5 » donne la valeur 5 à la variable x ; le bloc « ajouter 2 à x » augmente de 2 la valeur de x.',
+    'On saisit le nombre 5 : le lutin dit 16.',
+    'L\'instruction « nombre aléatoire entre 1 et 6 » donne un nombre entier compris entre 1 et 6 ; ces six nombres ont la même probabilité d\'être choisis.',
+    'La probabilité que le lutin dise « Gagné ! » est égale à $1/3$.',
+    'Le bloc « définir carré » indique les instructions exécutées chaque fois que le bloc « carré » est utilisé.'] });
 fiche({ ch: 'tb', id: 'al.tableur', ru: 'Электронная таблица', fr: 'Le tableur', body: [
   'Ячейка («cellule») называется буквой столбца и номером строки: B3 — столбец B, строка 3.',
   'Формула начинается со знака «=»: «=3*A2+5» берёт число из A2, умножает на 3 и прибавляет 5. Умножение — «*», деление — «/».',

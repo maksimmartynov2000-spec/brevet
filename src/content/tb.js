@@ -316,7 +316,8 @@ topic({ id: 'tb.ecrire', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [4],
     }
     if (vi === 3) {   /* QCM: how a formula is written */
       const S = r.pick(TB_SYN), right = r.pick(S.rights), sh = {};
-      r.distinct(S.n, 2, 15).forEach((v, j) => tbPut(sh, TB_COLN[j] + '1', v));
+      let vs; do vs = r.distinct(S.n, 2, 15); while (S.n === 1 && (vs[0] === 2 || vs[0] === 4));   /* A1 = 2 or 4: `=A1*2` and `=2^A1` would show the square too */
+      vs.forEach((v, j) => tbPut(sh, TB_COLN[j] + '1', v));
       const ws = tbOpts(r, right, S.W(right), 3);
       return { q: L('Dans un tableur, quelle formule faut-il saisir dans la cellule ' + S.at + ' pour afficher ' + S.fr + ' ?', 'Какую формулу нужно ввести в ячейку ' + S.at + ' электронной таблицы, чтобы получить ' + S.ru + '?'),
         fig: tabFig(sh, { cols: S.n + 1, rows: 1, q: { [S.at]: '?' } }), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0),
@@ -493,7 +494,8 @@ topic({ id: 'tb.fonctions', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [
           fig: tabFig(sh, { q: { G2: '?' } }), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), live: sh, sol: [
             'Итог — сумма количеств из строки 2, от B2 до F2: ' + tbQ(right) + '.', tbWhy(ws)] };
       }
-      const { p, sh } = tbMarks(r), right = '=MOYENNE(B2:B6)';
+      let t; do t = tbMarks(r); while (Math.abs(tbNum(t.sh, 'B2') + tbNum(t.sh, 'B6') - 2 * [2, 3, 4, 5, 6].reduce((s, k) => s + tbNum(t.sh, 'B' + k), 0) / 5) < 1e-9);   /* `=MOYENNE(B2;B6)` must not show the mean too */
+      const { p, sh } = t, right = '=MOYENNE(B2:B6)';
       sh.A7 = 'Moyenne'; sh.B7 = right;
       const W = [{ f: '=SOMME(B2:B6)', why: 'это сумма оценок, её ещё нужно разделить на 5' }, { f: '=B2+B3+B4+B5+B6/5', why: 'без скобок на 5 разделится только B6' },
         { f: '=MOYENNE(B2;B6)', why: 'точка с запятой — «и»: это среднее только двух оценок, B2 и B6' }, { f: '=AVERAGE(B2:B6)', why: 'английское название, во французской таблице — MOYENNE' },
@@ -510,10 +512,10 @@ topic({ id: 'tb.fonctions', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [
     TB_DAYS.forEach((d, i) => { base['A' + (i + 2)] = d; ['B', 'C', 'D'].forEach(c => tbPut(base, c + (i + 2), r.ri(8, 60))); });
     const key = { B8: '=SOMME(B2:B7)', C8: '=SOMME(C2:C7)', D8: '=SOMME(D2:D7)' };
     return { q: L('Un glacier a noté le nombre de glaces vendues chaque jour pour chaque parfum. Saisir dans la cellule B8 une formule qui calcule le nombre total de glaces ' + fl[0][1] + ' vendues dans la semaine, puis la recopier vers la droite jusqu\'à la cellule D8.',
-      'Продавец мороженого записал, сколько порций каждого вкуса продал за каждый день («Jour» — день). Введи в ячейку B8 формулу, которая считает, сколько всего порций ' + fl[0][2] + ' мороженого продано за неделю, и скопируй её вправо до ячейки D8.'),
+      'Продавец мороженого записал, сколько порций каждого вкуса он продавал каждый день («Jour» — день). Введи в ячейку B8 формулу, которая считает, сколько всего порций ' + fl[0][2] + ' мороженого продано за неделю, и скопируй её вправо до ячейки D8.'),
       ans: SHEET(base, key, ['B8:D8'], { cols: 4, rows: 8 }), sol: [
         'Числа столбца B — от B2 до B7. В B8: ' + tbQ(key.B8) + ' (или ' + tbQ('=B2+B3+B4+B5+B6+B7') + ').',
-        'Копируем вправо: «Recopier →», потом касание D8. буквы в адресах сдвигаются, и в C8 получится ' + tbQ(key.C8) + ', в D8 — ' + tbQ(key.D8) + '. Каждый итог считает свой столбец.'] };
+        'Копируем вправо: «Recopier →», потом касание D8. Буквы в адресах сдвигаются, и в C8 получится ' + tbQ(key.C8) + ', в D8 — ' + tbQ(key.D8) + '. Каждый итог считает свой столбец.'] };
   } });
 
 /* =====================================================================================================
@@ -525,7 +527,7 @@ const TB_TARIF = [
     lab: 'Nombre de séances', labRu: 'число занятий', b: [20, 25, 30, 40, 50], a: [4, 5, 6, 7, 8, 4.5, 5.5], xs: [[1, 2, 3, 4, 5], [2, 4, 6, 8, 10], [5, 10, 15, 20, 25]] },
   { fr: (a, b) => 'Un centre de loisirs propose le tarif suivant : ' + eur(b) + ' d\'inscription, puis ' + eur(a) + ' par demi-journée.', ru: (a, b) => 'Центр досуга: ' + eur(b) + ' за запись, потом ' + eur(a) + ' за каждые полдня.',
     lab: 'Nombre de demi-journées', labRu: 'число полудней', b: [10, 12, 15, 20], a: [2.5, 3, 3.5, 4, 4.5], xs: [[1, 2, 3, 4, 5], [2, 4, 6, 8, 10]] },
-  { fr: (a, b) => 'Un loueur de vélos propose le tarif suivant : ' + eur(b) + ' de forfait, puis ' + eur(a) + ' par heure de location.', ru: (a, b) => 'Прокат велосипедов: ' + eur(b) + ' фиксированно, потом ' + eur(a) + ' за каждый час.',
+  { fr: (a, b) => 'Un loueur de vélos propose le tarif suivant : ' + eur(b) + ' de forfait, puis ' + eur(a) + ' par heure de location.', ru: (a, b) => 'Прокат велосипедов: фиксированная плата ' + eur(b) + ', потом ' + eur(a) + ' за каждый час.',
     lab: 'Nombre d\'heures', labRu: 'число часов', b: [3, 4, 5, 6], a: [1.5, 2, 2.5, 3], xs: [[1, 2, 3, 4, 5], [2, 3, 4, 5, 6]] },
   { fr: (a, b) => 'Une compagnie de taxis applique le tarif suivant : ' + eur(b) + ' de prise en charge, puis ' + eur(a) + ' par kilomètre parcouru.', ru: (a, b) => 'Такси: ' + eur(b) + ' за посадку, потом ' + eur(a) + ' за каждый километр.',
     lab: 'Distance (km)', labRu: 'расстояние в км', b: [3, 4, 5], a: [1.2, 1.5, 1.8, 2], xs: [[5, 10, 15, 20, 25], [2, 4, 6, 8, 10]] },
@@ -1019,7 +1021,7 @@ topic({ id: 'tb.pourcentages', ch: 'tb', lvl: 2, calc: false, variants: 5, inter
     if (vi === 3) {   /* QCM: a multiplier and its meaning */
       const down = r() < 0.5, p = down ? r.pick([5, 10, 15, 20, 25, 30, 40]) : r.pick([2, 4, 5, 10, 15, 20, 25]), k = down ? 1 - p / 100 : 1 + p / 100;
       const sh = { A1: 'Article', B1: 'Prix (€)', C1: 'Nouveau prix (€)' };
-      r.sh(TB_CLOTH.slice()).slice(0, 3).forEach((t, i) => { const rw = i + 2; sh['A' + rw] = t; tbPut(sh, 'B' + rw, r.ri(12, 120)); sh['C' + rw] = '=B' + rw + '*' + tbC(k); });
+      r.sh(TB_CLOTH.slice()).slice(0, 3).forEach((t, i) => { const rw = i + 2; let v; do v = r.ri(12, 120); while (v === 100); sh['A' + rw] = t; tbPut(sh, 'B' + rw, v); sh['C' + rw] = '=B' + rw + '*' + tbC(k); });   /* not 100 €: `=B2-15` would show the new price too */
       if (r() < 0.5) {   /* the formula → what it computes */
         const f = '=B2*' + tbC(k), lab = (w, q) => L('le prix après une ' + (w ? 'hausse' : 'baisse') + ' de ' + q + ' %', 'цена после ' + (w ? 'повышения' : 'снижения') + ' на ' + q + ' %');
         const opts = down ? [lab(false, p), lab(false, 100 - p), lab(true, p), L('le montant de la baisse de ' + p + ' %', 'сумма скидки ' + p + ' %')]
@@ -1094,7 +1096,8 @@ topic({ id: 'tb.stats', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
     'Чтобы проверить утверждение о процентах, посчитай долю: часть ÷ целое × 100.'],
   gen(r, vi) {
     if (vi === 0) {   /* étendue */
-      const { S, sh, vs } = tbMSer(r), mx = Math.max(...vs), mn = Math.min(...vs), e = +(mx - mn).toFixed(6);
+      let t; do t = tbMSer(r); while ([0, 5].includes(t.vs.indexOf(Math.max(...t.vs))) && [0, 5].includes(t.vs.indexOf(Math.min(...t.vs))));   /* the trap (last − first) must not give the answer */
+      const { S, sh, vs } = t, mx = Math.max(...vs), mn = Math.min(...vs), e = +(mx - mn).toFixed(6);
       const ia = vs.indexOf(mx), ib = vs.indexOf(mn);
       return { q: L(S.fr + ' Déterminer l\'étendue de cette série.', S.ru + ' Найди размах этого ряда.'),
         fig: tabFig(sh), ans: N(e), live: Object.assign({}, sh, { A8: 'Étendue', B8: '=MAX(B2:B7)-MIN(B2:B7)' }), sol: [
@@ -1103,7 +1106,8 @@ topic({ id: 'tb.stats', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
           'В таблице размах можно получить формулой ' + tbQ('=MAX(B2:B7)-MIN(B2:B7)') + '. Ловушка — вычитать первое и последнее значения (' + nf(vs[5]) + ' − ' + nf(vs[0]) + '): размах берётся по наибольшему и наименьшему, а не по крайним месяцам.'] };
     }
     if (vi === 1) {   /* weighted mean from a table «value — count» */
-      const t = tbEffMean(r), { E, sh, ns, tot, sp, m } = t;
+      let t; do t = tbEffMean(r); while (Math.abs(t.m - t.E.vals.reduce((p, q) => p + q, 0) / 5) < 1e-9);   /* the trap (the mean of row 1) must not give the answer */
+      const { E, sh, ns, tot, sp, m } = t;
       const it = { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. Calculer ' + E.moy[0] + '.', 'В таблице — ' + E.ru + ' («Effectif» — количество). Вычисли ' + E.moy[1] + '.'),
         fig: tabFig(sh), ans: N(m), live: tabFill(Object.assign({}, sh, { A3: E.short + ' × effectif', B3: '=B1*B2', G3: '=SOMME(B3:F3)', A4: 'Moyenne', B4: '=G3/G2' }), 'B3', 'F3'), sol: [
           'Среднее взвешенное: каждое значение умножаем на его количество, складываем и делим на общее количество.',
@@ -1168,14 +1172,15 @@ topic({ id: 'tb.stats', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
       }
       /* a mean compared with a number */
       const { S, sh, vs } = tbMSer(r), m = vs.reduce((p, q) => p + q, 0) / 6, step = S.d === 10 ? 0.5 : 5;
+      const ex = Math.abs(m * 100 - Math.round(m * 100)) < 1e-9, mt = ex ? nf(m) : nf(m, 2);   /* 915 ÷ 6 = 152,5, but 1010 ÷ 6 ≈ 168,33 */
       let b; do b = Math.round(m / step) * step + r.pick([-2, -1, 1, 2]) * step; while (Math.abs(b - m) < 1e-9);
       const truth = m > b;
       return { q: L(S.fr + ' L\'affirmation suivante est-elle vraie ou fausse ? « La moyenne de cette série est supérieure à ' + nf(b) + '. »',
-        S.ru + ' Верно ли утверждение: «среднее этого ряда больше ' + nf(b) + '»?'),
+        S.ru + ' Верно ли утверждение: «Среднее этого ряда больше ' + nf(b) + '»?'),
         fig: tabFig(sh), ans: TF(truth), live: Object.assign({}, sh, { A8: 'Moyenne', B8: '=MOYENNE(B2:B7)' }), sol: [
           'Среднее — сумма шести значений, делённая на 6 (в таблице: ' + tbQ('=MOYENNE(B2:B7)') + ').',
-          '(' + vs.map(v => nf(v)).join(' + ') + ') ÷ 6 = ' + nf(+(vs.reduce((p, q) => p + q, 0)).toFixed(6)) + ' ÷ 6 ≈ ' + nf(m, 2) + '.',
-          nf(m, 2) + (truth ? ' > ' : ' < ') + nf(b) + ': утверждение ' + (truth ? 'верно.' : 'неверно.')] };
+          '(' + vs.map(v => nf(v)).join(' + ') + ') ÷ 6 = ' + nf(+(vs.reduce((p, q) => p + q, 0)).toFixed(6)) + ' ÷ 6 ' + (ex ? '= ' : '≈ ') + mt + '.',
+          mt + (truth ? ' > ' : ' < ') + nf(b) + ': утверждение ' + (truth ? 'верно.' : 'неверно.')] };
     }
     /* vi 4: live sheet — the helper column, copied down */
     const { E, sh } = tbEffV(r), base = tbWithout(sh, ['C2:C6']), key = {};

@@ -19,7 +19,7 @@ const peDe = p => (/^[AEIOUYÉÈHÀ]/.test(p.n) ? 'd\'' : 'de ') + p.n;   /* «l
 const peRound = (v, k) => { const p = Math.pow(10, k); return Math.round(v * p + (v >= 0 ? 1e-9 : -1e-9)) / p; };
 
 /* ---------- French typography in plain text (not inside $…$ or `…`): no line break before « ? ! : ; » and between a number and its unit ---------- */
-const PE_UNITS = 'cm|mm|km|m|min|h|s|%|€|pas|°|élèves|fois|мин|ч|см|шагов|шага|шаг|раз';
+const PE_UNITS = 'cm|mm|km|m|min|h|s|%|€|pas|°|élèves|fois|мин|ч|см|шагов|шага|шаг|раза|раз';
 const PE_TYU = new RegExp('(\\d) (?=(?:' + PE_UNITS + ')(?![A-Za-zÀ-ÿА-Яа-яЁё0-9²³/]))', 'g');
 function peTy(s) {
   return String(s).split(/(`[^`\n]*`|\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([?!:;»])/g, ' $1').replace(/« /g, '« ').replace(PE_TYU, '$1 ').replace(/(\d [hч]) (?=\d)/g, '$1 ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1 ')).join('');
@@ -101,7 +101,7 @@ peProb({ id: 'p2.trois-methodes', ch: 'tb', lvl: 2, pts: 4,
             '«Ce n\'est pas une solution.», так как $f(0)=(0+' + a + ')^2-0=' + f(0) + '$ и $g(0)=' + c + '+' + a2 + '=' + (c + a2) + '$: числа разные.'),
           L('« Ce n\'est pas une solution. », car le nombre 0 ne peut pas être une solution d\'une équation.',
             '«Ce n\'est pas une solution.», потому что число 0 не может быть решением уравнения.'),
-          L('« C\'est une solution. », car ce programme répond toujours « C\'est une solution. ».',
+          L('« C\'est une solution. », car ce programme répond toujours « C\'est une solution. »',
             '«C\'est une solution.», потому что эта программа всегда отвечает «C\'est une solution.».')], 0),
         run: prog, sol: [
           'Подставляем 0: $f(0)=(0+' + a + ')^2-0=' + f(0) + '$ и $g(0)=' + c + '*0+' + a2 + '=' + g(0) + '$. Числа равны, условие «si f = g» выполнено, и программа говорит «' + said(0) + '».',
@@ -279,7 +279,7 @@ peProb({ id: 'p2.reseaux-sociaux', ch: 'tb', lvl: 2, pts: 4,
     const wMean = M > 90 ? L('Vrai : la durée moyenne, ' + M + ' min, dépasse 1 h 30 min.', 'Верно: средняя длительность, ' + M + ' мин, больше 1 ч 30 мин.')
       : L('Faux : la durée moyenne, ' + M + ' min, est inférieure à 1 h 30 min.', 'Неверно: средняя длительность, ' + M + ' мин, меньше 1 ч 30 мин.');
     const wConv = L((c130 >= 5 ? 'Vrai' : 'Faux') + ' : 1 h 30 min = 130 min, et ' + c130 + ' élève' + (c130 > 1 ? 's' : '') + ' sur 9 passe' + (c130 > 1 ? 'nt' : '') + ' au moins 130 min par jour sur les réseaux sociaux.',
-      (c130 >= 5 ? 'Верно' : 'Неверно') + ': 1 ч 30 мин = 130 мин, и ' + c130 + ' ' + pePl(c130, 'ученик', 'ученика', 'учеников') + ' из 9 проводят в соцсетях не меньше 130 мин в день.');
+      (c130 >= 5 ? 'Верно' : 'Неверно') + ': 1 ч 30 мин = 130 мин, и ' + c130 + ' ' + pePl(c130, 'ученик', 'ученика', 'учеников') + ' из 9 ' + (c130 === 1 ? 'проводит' : 'проводят') + ' в соцсетях не меньше 130 мин в день.');
     const ctx = L('Des élèves de 3e font une enquête dans leur collège sur le temps passé chaque jour par leurs camarades sur les réseaux sociaux. Dans la partie 1, on étudie les réponses d\'un groupe de 9 élèves ; dans la partie 2, les réponses de tout le collège.',
       'Ученики 3e проводят в своём коллеже опрос: сколько времени в день их одноклассники проводят в соцсетях. В части 1 — ответы группы из 9 учеников, в части 2 — ответы всего коллежа.');
     const q1 = 'Partie 1. Voici les durées, en minutes, recueillies auprès d\'un groupe de 9 élèves : ' + list + '.';
@@ -439,13 +439,13 @@ peProb({ id: 'p2.motifs-losanges', ch: 'al', lvl: 2, pts: 4,
     /* question 4: two possible captures and two impossible ones */
     const frieze = (dd, rr) => scrRunAll(SB.prog([SB.goto(X0, Y0), SB.clear(), SB.point(90), SB.repeat(rr, [SB.call('Motif 3'), SB.move(dd)])], [d3]));
     const none = scrRunAll(SB.prog([SB.goto(X0, Y0), SB.point(90)]));
-    const win = { S: frieze(D, R), t: 'Voici le dessin !', ok: true, ru: 'спрайт нарисовал ' + R + ' ромбов с промежутками и сказал «Voici le dessin !» — так бывает, когда n = ' + w },
+    const win = { S: frieze(D, R), t: 'Voici le dessin !', ok: true, ru: 'спрайт нарисовал ' + R + ' ' + pePl(R, 'ромб', 'ромба', 'ромбов') + ' с промежутками и сказал «Voici le dessin !» — так бывает, когда n = ' + w },
       lose = { S: none, t: 'Perdu !', ok: true, ru: 'рисунка нет, спрайт стоит в начальной точке и говорит «Perdu !» — так бывает, когда n ≠ ' + w };
     const bad = r.sh([
       { S: frieze(s, R), t: 'Voici le dessin !', ru: 'ромбы стоят вплотную, а после каждого ромба спрайт проходит ' + D + ' шагов, хотя ромб занимает по низу только ' + s + ': между ромбами должны быть промежутки' },
-      { S: frieze(D, R - 2), t: 'Voici le dessin !', ru: 'ромбов только ' + (R - 2) + ', а цикл повторяется ' + R + ' раз' },
+      { S: frieze(D, R - 2), t: 'Voici le dessin !', ru: 'ромбов только ' + (R - 2) + ', а цикл повторяется ' + R + ' ' + pePl(R, 'раз', 'раза', 'раз') },
       { S: frieze(D, R), t: 'Perdu !', ru: '«Perdu !» спрайт говорит только в ветке «sinon», а там он ничего не рисует' },
-      { S: none, t: 'Voici le dessin !', ru: '«Voici le dessin !» спрайт говорит только после того, как нарисовал ' + R + ' ромбов, а здесь рисунка нет' }]).slice(0, 2);
+      { S: none, t: 'Voici le dessin !', ru: '«Voici le dessin !» спрайт говорит только после того, как нарисовал ' + R + ' ' + pePl(R, 'ромб', 'ромба', 'ромбов') + ', а здесь рисунка нет' }]).slice(0, 2);
     const caps = r.sh([win, lose].concat(bad)), cw = caps.indexOf(win) + 1, cl = caps.indexOf(lose) + 1, okP = [cw, cl].sort((a, b) => a - b);
     const capL = p => L('Les captures n° ' + p[0] + ' et n° ' + p[1] + '.', 'Снимки № ' + p[0] + ' и № ' + p[1] + '.');
     const others = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]].filter(p => p.join() !== okP.join());
@@ -462,8 +462,8 @@ peProb({ id: 'p2.motifs-losanges', ch: 'al', lvl: 2, pts: 4,
         fig: scrFig(SB.prog([], [d1, d2])) + scrDrawings(draws, { ch: 112 }), run: demo,
         ans: MQ(r, [pair(i1, i2)].concat(wrongP.map(p => pair(p[0], p[1]))), 0), sol: [
           'В цикле «répéter … fois» спрайт проходит сторону («avancer de ' + s + ' pas») и поворачивает к следующей: сколько повторений — столько сторон. Поворот — внешний угол многоугольника: за все повторения спрайт делает полный оборот, 360°.',
-          'Motif 1: ' + n1 + ' повторений, поворот ' + (360 / n1) + '° (' + n1 + ' × ' + (360 / n1) + '° = 360°) — ' + PE_POLY[n1][1] + ', рисунок ' + Lt(i1) + '.',
-          'Motif 2: ' + n2 + ' повторений, поворот ' + (360 / n2) + '° (' + n2 + ' × ' + (360 / n2) + '° = 360°) — ' + PE_POLY[n2][1] + ', рисунок ' + Lt(i2) + '.'],
+          'Motif 1: ' + n1 + ' ' + pePl(n1, 'повторение', 'повторения', 'повторений') + ', поворот ' + (360 / n1) + '° (' + n1 + ' × ' + (360 / n1) + '° = 360°) — ' + PE_POLY[n1][1] + ', рисунок ' + Lt(i1) + '.',
+          'Motif 2: ' + n2 + ' ' + pePl(n2, 'повторение', 'повторения', 'повторений') + ', поворот ' + (360 / n2) + '° (' + n2 + ' × ' + (360 / n2) + '° = 360°) — ' + PE_POLY[n2][1] + ', рисунок ' + Lt(i2) + '.'],
         redac: ['Le bloc « Motif 1 » répète ' + n1 + ' fois « avancer de ' + s + ' pas » et « tourner ↺ de ' + (360 / n1) + ' degrés » : le lutin trace ' + PE_POLY[n1][0] + '. C\'est le dessin ' + Lt(i1) + '.',
           'Le bloc « Motif 2 » répète ' + n2 + ' fois ces instructions avec un angle de ' + (360 / n2) + ' degrés : le lutin trace ' + PE_POLY[n2][0] + '. C\'est le dessin ' + Lt(i2) + '.'] },
       { q: L('Le bloc « Motif 3 » doit tracer le losange ci-dessous : le lutin part du point « Départ », orienté vers la droite. Trois instructions de ce bloc ont été effacées (①, ② et ③) : ce sont les instructions A, B et C proposées sous le bloc, et chacune ne doit être utilisée qu\'une seule fois. Compléter le bloc.',
@@ -475,8 +475,8 @@ peProb({ id: 'p2.motifs-losanges', ch: 'al', lvl: 2, pts: 4,
           'Цикл выполняется 2 раза — четыре стороны. Проверка: повороты ' + (180 - phi) + '° + ' + phi + '° + ' + (180 - phi) + '° + ' + phi + '° = 360°, спрайт вернулся в «Départ» и снова смотрит вправо. Если поменять повороты местами, ромб наклонится вправо, а угол ' + phi + '° окажется у точки «Départ».'],
         redac: ['À chaque sommet, le lutin tourne de 180° moins l\'angle du losange en ce sommet.',
           'Ligne ① : ' + insFr(ins[kA]) + ' (instruction ' + Lt(kA) + '), car $180-' + phi + '=' + (180 - phi) + '$. Ligne ② : ' + insFr(ins[kB]) + ' (instruction ' + Lt(kB) + '). Ligne ③ : ' + insFr(ins[kC]) + ' (instruction ' + Lt(kC) + '), car $180-' + (180 - phi) + '=' + phi + '$.'] },
-      { q: L('Partie 2. Le script principal ci-dessous utilise le bloc « Motif 3 ». Rappels : « nombre aléatoire entre 1 et ' + Nn + ' » donne un nombre entier choisi au hasard parmi ' + list + ' ; « s\'orienter à 90 » oriente le lutin vers la droite. Quelles sont les coordonnées du point de départ du lutin ?',
-          'Часть 2. Основной скрипт ниже использует блок «Motif 3». Напоминание: «nombre aléatoire entre 1 et ' + Nn + '» — случайное целое число из ' + list + '; «s\'orienter à 90» поворачивает спрайт вправо. Каковы координаты начальной точки спрайта?'),
+      { q: L('Partie 2. Le script principal ci-dessous utilise le bloc « Motif 3 ». Rappels : « nombre aléatoire entre 1 et ' + Nn + ' » donne un nombre entier choisi au hasard parmi ' + list + '. « s\'orienter à 90 » oriente le lutin vers la droite. Quelles sont les coordonnées du point de départ du lutin ?',
+          'Часть 2. Основной скрипт ниже использует блок «Motif 3». Напоминание: «nombre aléatoire entre 1 et ' + Nn + '» — случайное целое число из ' + list + '. «s\'orienter à 90» поворачивает спрайт вправо. Каковы координаты начальной точки спрайта?'),
         fig: mainFig, run: main, ans: multi(['$x$ =', N(X0)], ['$y$ =', N(Y0)]), sol: [
           'Строка «aller à x: ' + X0 + ' y: ' + Y0 + '» переносит спрайт в точку (' + nf(X0) + ' ; ' + nf(Y0) + '). Отсюда он начинает рисовать.',
           '«effacer tout» стирает прежний рисунок, «s\'orienter à 90» поворачивает спрайт вправо — ни то, ни другое его не сдвигает.'],
@@ -485,7 +485,7 @@ peProb({ id: 'p2.motifs-losanges', ch: 'al', lvl: 2, pts: 4,
       { q: L('On clique sur le drapeau vert. Parmi les quatre captures d\'écran ci-dessous, seules deux sont possibles. Lesquelles ?',
           'Нажимают на зелёный флажок. Из четырёх снимков экрана ниже возможны только два. Какие?'),
         fig: peCaps(caps, Y0), run: main, ans: MQ(r, [capL(okP)].concat(r.sh(others).slice(0, 3).map(capL)), 0), sol: [
-          'Если случайное число n равно ' + w + ', спрайт ' + R + ' раз рисует ромб и проходит ' + D + ' шагов вправо, затем говорит «Voici le dessin !». Иначе он ничего не рисует (рисунок стёрт командой «effacer tout») и говорит «Perdu !».']
+          'Если случайное число n равно ' + w + ', спрайт ' + R + ' ' + pePl(R, 'раз', 'раза', 'раз') + ' рисует ромб и проходит ' + D + ' шагов вправо, затем говорит «Voici le dessin !». Иначе он ничего не рисует (рисунок стёрт командой «effacer tout») и говорит «Perdu !».']
           .concat(caps.map((c, i) => 'Снимок № ' + (i + 1) + ' ' + (c.ok ? 'возможен' : 'невозможен') + ': ' + c.ru + '.')),
         redac: ['Si le nombre n est égal à ' + w + ', le lutin trace ' + R + ' losanges espacés, puis il dit « Voici le dessin ! » : c\'est la capture n° ' + cw + '.',
           'Sinon, il ne trace rien et il dit « Perdu ! » : c\'est la capture n° ' + cl + '.',
@@ -501,7 +501,7 @@ peProb({ id: 'p2.motifs-losanges', ch: 'al', lvl: 2, pts: 4,
           'Программу запускают ' + M + ' раз. Результаты — в таблице ниже. Найди частоту появления сообщения «Voici le dessin !». Запиши ответ десятичной дробью.'),
         fig: runs, ans: N(fr, { dec: true }), sol: [
           'Частота («fréquence») — сколько раз событие произошло, делённое на общее число опытов.',
-          ['Сообщение появилось ' + k + ' раз из ' + M + ':', k + '/' + M + '=' + fr]],
+          ['Сообщение появилось ' + k + ' ' + pePl(k, 'раз', 'раза', 'раз') + ' из ' + M + ':', k + '/' + M + '=' + fr]],
         redac: ['$' + k + '/' + M + '=' + fr + '$ : la fréquence d\'apparition du message « Voici le dessin ! » est ' + nf(+fr) + '.'] },
       { q: L('Pourquoi cette fréquence est-elle différente de la probabilité trouvée à la question 5 ? Choisir la réponse correctement justifiée.',
           'Почему эта частота отличается от вероятности из вопроса 5? Выбери ответ с верным обоснованием.'),
@@ -659,7 +659,7 @@ peProb({ id: 'p2.programme-magique', ch: 'al', lvl: 2, pts: 4,
         redac: ['On résout l\'équation $' + ex + '=' + T + '$ : $' + A + 'x=' + T + '-' + B + '=' + (T - B) + '$, donc $x=' + (T - B) + '/' + A + '=' + fx(x2) + '$.',
           'Il faut choisir ' + nf(x2) + ' au départ.'] },
       { q: L(P2.n + ' veut que le résultat soit toujours ' + A + ' fois plus grand que le nombre de départ. Pour cela, ' + peG(P2, 'il', 'elle') + ' ajoute une ligne 6 à son programme (ci-dessous). Compléter cette ligne.',
-          P2.n + ' хочет, чтобы результат всегда был в ' + A + ' раз больше исходного числа. Для этого ' + peG(P2, 'он добавляет', 'она добавляет') + ' в программу строку 6 (ниже). Дополни эту строку.'),
+          P2.n + ' хочет, чтобы результат всегда был в ' + A + ' ' + pePl(A, 'раз', 'раза', 'раз') + ' больше исходного числа. Для этого ' + peG(P2, 'он добавляет', 'она добавляет') + ' в программу строку 6 (ниже). Дополни эту строку.'),
         ans: SCRF(fred6, { a: B }, { what: ['say'], tests: [{ inputs: [3] }, { inputs: [-2] }, { inputs: [0.5] }], num: true }), run: scrFill(fred6, { a: B }), sol: [
           'После строки 5 в переменной «résultat» — $' + ex + '$ (вопрос 3).',
           'Чтобы осталось $' + A + 'x$, нужно вычесть ' + B + ': $' + ex + '-' + B + '=' + A + 'x$. В пропуск ① — число ' + B + '.',

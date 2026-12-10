@@ -53,7 +53,7 @@ function scShape(S) {
   return scrCanon(L0.map(l => [l[0] - mx, l[1] - my, l[2] - mx, l[3] - my])).join(';');
 }
 const scDraw = S => scrCanon(S.lines).join(';');                               /* the drawing where it is */
-const scLen = S => S.lines.reduce((s, l) => s + Math.hypot(l[2] - l[0], l[3] - l[1]), 0);
+const scLen = S => Math.round(S.lines.reduce((s, l) => s + Math.hypot(l[2] - l[0], l[3] - l[1]), 0) * 1e6) / 1e6;   /* rounded: the engine keeps positions to 1e-9, a sum of 12 sides can be 360,000000003 */
 /* what the sprite said last */
 const scSaid = S => S.out[S.out.length - 1];
 /* a copy of a program where some blocks are changed: f(block) → a block, an array of blocks (several or none) or undefined (kept) */
@@ -115,13 +115,15 @@ function scWin(pts, g) {
         start: [x, y] (dot «Départ» + arrow to the right, under it or above it: startAbove), dims: [[x1, y1, x2, y2, 'text']] (a dashed distance under the figure) } */
 function scFigure(o) {
   const W = 340, H = o.h || 200, pad = o.pad || 34, P = [];
+  /* a length written under the first side, next to the arrow of the start: room for it below the arrow */
+  const startSeg = o.start && (o.segs || []).some(g => Math.abs(g[0] - o.start[0]) < 1e-6 && Math.abs(g[1] - o.start[1]) < 1e-6), padV = startSeg ? Math.max(pad, 46) : pad;
   (o.lines || []).forEach(l => P.push([l[0], l[1]], [l[2], l[3]]));
   (o.dims || []).forEach(l => P.push([l[0], l[1]], [l[2], l[3]]));
   if (o.start) P.push(o.start);
   const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   if (x1 - x0 < 20) { x0 -= 10; x1 += 10; } if (y1 - y0 < 20) { y0 -= 10; y1 += 10; }
-  const k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0), o.kmax || 2.5);
+  const k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * padV) / (y1 - y0), o.kmax || 2.5);
   const ox = (W - k * (x1 - x0)) / 2 - k * x0, oy = (H + k * (y1 - y0)) / 2 + k * y0;
   const X = x => ox + k * x, Y = y => oy - k * y;
   let s = '';
@@ -135,14 +137,16 @@ function scFigure(o) {
     let d = a2 - a1; while (d <= -Math.PI) d += 2 * Math.PI; while (d > Math.PI) d -= 2 * Math.PI;
     const R = 16, p1 = [X(vx) + R * Math.cos(a1), Y(vy) - R * Math.sin(a1)], p2 = [X(vx) + R * Math.cos(a1 + d), Y(vy) - R * Math.sin(a1 + d)], m = a1 + d / 2;
     s += '<path d="M' + fx(p1[0], 1) + ',' + fx(p1[1], 1) + 'A' + R + ',' + R + ' 0 0 ' + (d > 0 ? 0 : 1) + ' ' + fx(p2[0], 1) + ',' + fx(p2[1], 1) + '" class="fang"/>';
-    s += scTx(X(vx) + (R + 15) * Math.cos(m), Y(vy) - (R + 15) * Math.sin(m) + 5, t, 'ftx', 'middle');
+    const dl = Math.min(64, Math.max(R + 15, 17 / Math.sin(Math.abs(d) / 2)));   /* a narrow angle: the text further from the vertex, off both sides */
+    s += scTx(X(vx) + dl * Math.cos(m), Y(vy) - dl * Math.sin(m) + 5, t, 'ftx', 'middle');
   });
   (o.lines || []).forEach(l => { s += scLn(X(l[0]), Y(l[1]), X(l[2]), Y(l[3]), 'fl'); });
   (o.segs || []).forEach(([ax, ay, bx, by, t]) => {
     const mx = (X(ax) + X(bx)) / 2, my = (Y(ay) + Y(by)) / 2, dx = X(bx) - X(ax), dy = Y(by) - Y(ay), n = Math.hypot(dx, dy) || 1;
     let nx = -dy / n, ny = dx / n; const c = o.c ? [X(o.c[0]), Y(o.c[1])] : [W / 2, H / 2];
     if ((mx - c[0]) * nx + (my - c[1]) * ny < 0) { nx = -nx; ny = -ny; }   /* the side away from the centre */
-    s += scTx(mx + 12 * nx, my + 12 * ny + 5, t, 'ftx', Math.abs(nx) > 0.35 ? (nx > 0 ? 'start' : 'end') : 'middle');
+    const first = o.start && Math.abs(ax - o.start[0]) < 1e-6 && Math.abs(ay - o.start[1]) < 1e-6, off = first && Math.abs(ny) > 0.9 && mx - X(ax) < 64 ? 30 : 12;   /* not on the arrow of the start */
+    s += scTx(mx + off * nx, my + off * ny + 5, t, 'ftx', Math.abs(nx) > 0.35 ? (nx > 0 ? 'start' : 'end') : 'middle');
   });
   (o.dims || []).forEach(([ax, ay, bx, by, t]) => {
     s += scLn(X(ax), Y(ay), X(bx), Y(by), 'fdash') + scLn(X(ax), Y(ay) - 5, X(ax), Y(ay) + 5, 'fl2') + scLn(X(bx), Y(by) - 5, X(bx), Y(by) + 5, 'fl2');
@@ -239,11 +243,15 @@ topic({ id: 'al.coordonnees', ch: 'al', lvl: 1, calc: false, variants: 5, inter:
         fig: scrFig(prog), ans: multi([scL('abscisse $x$ :', 'абсцисса $x$:'), N(S.x)], [scL('ordonnée $y$ :', 'ордината $y$:'), N(S.y)]), run: prog, sol: st };
     }
     if (vi === 1) {   /* where does the sprite look at the end */
-      const d0 = r.pick([90, 90, 0, 180, -90]), bs = [SB.flag(), SB.point(d0)], nT = r.ri(3, 4);
-      for (let i = 0; i < nT; i++) {
-        if (r() < 0.5) bs.push(SB.move(10 * r.ri(3, 10)));
-        const loop = i === nT - 1 && r() < 0.5, t = r() < 0.5 ? 'turnR' : 'turnL', a = loop ? 90 : r.pick([90, 90, 180]);
-        bs.push(loop ? SB.repeat(r.pick([2, 3, 5, 6, 7]), [SB[t](a)]) : SB[t](a));
+      let d0, bs;
+      for (let g = 0; g < 50; g++) {   /* the moves keep the sprite on the stage */
+        d0 = r.pick([90, 90, 0, 180, -90]); bs = [SB.flag(), SB.point(d0)]; const nT = r.ri(3, 4);
+        for (let i = 0; i < nT; i++) {
+          if (r() < 0.5) bs.push(SB.move(10 * r.ri(3, 10)));
+          const loop = i === nT - 1 && r() < 0.5, t = r() < 0.5 ? 'turnR' : 'turnL', a = loop ? 90 : r.pick([90, 90, 180]);
+          bs.push(loop ? SB.repeat(r.pick([2, 3, 5, 6, 7]), [SB[t](a)]) : SB[t](a));
+        }
+        if (scOnStage(SB.prog(bs))) break;
       }
       const prog = SB.prog(bs), S = scRun(prog);
       const dirs = [90, -90, 0, 180], why = {}, qt = d => (((d - d0) / 90) % 4 + 4) % 4, rep = bs.find(b => b.o === 'repeat');
@@ -353,6 +361,7 @@ topic({ id: 'al.stylo', ch: 'al', lvl: 1, calc: false, variants: 5, inter: [4],
     const stY = () => 10 * r.ri(-6, 6);
     if (vi === 0) {   /* the total length of what is drawn */
       const T = r.ri(0, 3); let prog, extra = '';
+      for (let g = 0; g < 40; g++) {   /* the same kind of script, on the stage */
       if (T === 0) {
         const k = r.ri(3, 6), a = 10 * r.ri(2, 5), b = 10 * r.ri(1, 3), x0 = -10 * Math.round(k * (a + b) / 20);
         prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(x0, stY()), SB.point(90), SB.repeat(k, [SB.pd(), SB.move(a), SB.pu(), SB.move(b)])]);
@@ -369,6 +378,8 @@ topic({ id: 'al.stylo', ch: 'al', lvl: 1, calc: false, variants: 5, inter: [4],
         const x0 = -10 * r.ri(2, 10), y0 = 10 * r.ri(-6, 2), a = 10 * r.nz(-8, 8), b = 10 * r.nz(-5, 5), c = 10 * r.nz(-6, 6);
         prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(x0, y0), SB.pd(), SB.chx(a), SB.chy(b), SB.pu(), SB.chx(c)]);
         extra = '«ajouter … à x» и «ajouter … à y» тоже двигают спрайт и при опущенном пере рисуют. Длина отрезка — модуль числа: «ajouter ' + Math.min(a, b) + '» сдвигает на ' + Math.abs(Math.min(a, b)) + ' шагов.';
+      }
+      if (scOnStage(prog)) break;
       }
       const S = scRun(prog), len = scrSnap(scLen(S)), parts = S.lines.map(l => scrSnap(Math.hypot(l[2] - l[0], l[3] - l[1])));
       return { q: scL('On exécute le script ci-dessous. Quelle est la longueur totale, en pas, des traits dessinés par le lutin ?', 'Запускают скрипт ниже. Какова общая длина (в шагах) линий, которые нарисует спрайт?'),
@@ -421,7 +432,7 @@ topic({ id: 'al.stylo', ch: 'al', lvl: 1, calc: false, variants: 5, inter: [4],
         const body = miss === 'pu' ? [SB.pd(), SB.move(a), SB.pu(), SB.move(b)] : [SB.pd(), SB.move(a), SB.pu(), SB.move(b)];
         if (turn) body.push(SB.turnL(90));
         const full = SB.prog([SB.flag(), SB.clear(), SB.goto(turn ? -60 : x0, y0), SB.point(90), SB.repeat(turn ? 4 : k, body)]);
-        target = scRun(full);
+        target = scRun(full); if (!scOnStage(full)) continue;
         const at = body.findIndex(bk => bk.o === miss);
         prog = scrCopy(full); prog.s[4].b.splice(at, 1);
         /* line numbers: 1 hat, 2 effacer, 3 aller à, 4 s'orienter, 5 répéter, 6… the body */
@@ -532,7 +543,7 @@ topic({ id: 'al.polygones', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [
       const key = { a: n, b: side, c: t };
       return { q: scL(w.n + ' veut que le lutin trace ' + SC_POLY[n][0] + ' ' + det + '. Par quelles valeurs faut-il remplacer ①, ② et ③ dans le script ?',
         w.n + ' хочет, чтобы спрайт нарисовал ' + SC_POLY[n][1] + ' ' + detR + '. Какими числами нужно заменить ①, ② и ③ в скрипте?'),
-        ans: SCRF(prog, key, { what: ['draw'] }), run: scrFill(prog, key), sol: [
+        ans: SCRF(prog, key, { what: ['draw', 'pos'] }), run: scrFill(prog, key), sol: [
           'У фигуры ' + scNum(n, 'сторона', 'стороны', 'сторон') + '. Один повтор цикла рисует одну сторону и делает один поворот, поэтому ① = ' + n + '.',
           how, 'Значит, ② = ' + side + '.',
           ['Обойдя фигуру, спрайт поворачивается в сумме на 360°, и все повороты одинаковые:', '360/' + n + '=' + t, '°'],
@@ -589,7 +600,7 @@ topic({ id: 'al.polygones', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [
       const n = r.pick([3, 5, 6, 8]), side = n === 8 ? 40 : n === 6 ? 50 : 60; up = r() < 0.6;
       x0 = -10 * Math.round(side / 20); y0 = up ? -60 : 60;
       ref = SB.prog([SB.flag(), SB.pd(), SB.repeat(n, [SB.move(side), up ? SB.turnL(360 / n) : SB.turnR(360 / n)])]); S = scRun(ref, { x: x0, y: y0, d: 90 });
-      fig = scPolyFig(S, { segs: [[0, side + ' pas']], start: true, above: !up, noNames: true });
+      fig = scPolyFig(S, { segs: [[0, side + ' pas']], start: true, above: !up, names: 'A' });   /* only the start A: the statement names it */
       nameF = SC_POLY[n][0] + ' de côté ' + side + ' pas'; nameR = SC_POLY[n][1] + ' со стороной ' + side + ' шагов';
       how = 'Правильный многоугольник с ' + n + ' сторонами: «répéter ' + n + ' fois» { «avancer de ' + side + ' pas», ' + scTurnRu(up ? 'turnL' : 'turnR', 360 / n) + ' } — поворот 360° ÷ ' + n + ' = ' + 360 / n + '°. Фигура лежит ' + (up ? 'выше стартовой стороны, поэтому поворачиваем ↺ (против часовой стрелки).' : 'ниже стартовой стороны, поэтому поворачиваем ↻ (по часовой стрелке).');
     } else {
@@ -640,9 +651,13 @@ topic({ id: 'al.frises', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [4],
   gen(r, vi) {
     const w = scWho(r);
     if (vi === 0) {   /* the gap, the length of the frieze, the abscissa at the end */
-      const T = r.ri(0, 2), m = r.pick(['triangle', 'carré']), c = 10 * r.ri(2, 5), gap = 10 * r.ri(1, 4), step = c + gap, n = r.ri(3, 5);
-      const x0 = -10 * Math.round(((n - 1) * step + c) / 20), y0 = 10 * r.ri(-6, 2);
-      const prog = scFrieze(m, c, x0, y0, n, [SB.move(step)]), S = scRun(prog);
+      const T = r.ri(0, 2); let m, c, gap, step, n, x0, y0, prog;
+      for (let g = 0; g < 40; g++) {   /* the last move too stays on the stage */
+        m = r.pick(['triangle', 'carré']); c = 10 * r.ri(2, 5); gap = 10 * r.ri(1, 4); step = c + gap; n = r.ri(3, 5);
+        x0 = -10 * Math.round(((n - 1) * step + c) / 20); y0 = 10 * r.ri(-6, 2);
+        prog = scFrieze(m, c, x0, y0, n, [SB.move(step)]); if (scOnStage(prog)) break;
+      }
+      const S = scRun(prog);
       const xs = S.lines.flatMap(l => [l[0], l[2]]), len = scrSnap(Math.max(...xs) - Math.min(...xs));
       const what = 'Блок «' + m + '» рисует ' + SC_MOT[m].ru(c) + ' (над нижней стороной, вправо от точки старта) и возвращает спрайт в начальную точку, глядя вправо.';
       if (T === 0) return { q: scL('On exécute le programme ci-dessous : le bloc « ' + m + ' » trace ' + SC_MOT[m].fr(c) + '. Quelle est la distance d, en pas, entre deux motifs voisins de la frise ?',
@@ -902,7 +917,9 @@ topic({ id: 'al.variables', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [
         const body = steps.map((s, i) => (i === ia ? s.b(SB.q('a')) : i === ib ? { q: 'b', t: 'b', opts } : s.b(s.k)));
         prog = SB.prog([SB.flag(), SB.ask('Choisis un nombre'), SB.set('résultat', SB.ans())].concat(body, [SB.say(SB.v('résultat'))]));
         key = { a: steps[ia].k, b: opts.findIndex(o => JSON.stringify(o) === JSON.stringify(right)) }; ref = scrFill(prog, key);
+        /* no other number works in ① (×(−6) + x before a square gives the same as ×4 + x) */
         ok = opts.every((o, j) => j === key.b || !scSameSay(scrFill(prog, { a: key.a, b: j }), ref)) && !scSameSay(scrFill(prog, { a: key.a + 1, b: key.b }), ref);
+        for (let v = -20; ok && v <= 20; v++) if (v !== key.a && scSameSay(scrFill(prog, { a: v, b: key.b }), ref)) ok = false;
       }
       const lab = scrBlankLab(prog), La = lab({ q: 'a' }), Lb = lab({ q: 'b' });
       const qa = ['par quel nombre faut-il remplacer ' + La, 'каким числом нужно заменить ' + La], qb = ['quelle instruction faut-il placer en ' + Lb, 'какой блок поставить вместо ' + Lb], q2 = ia < ib ? [qa, qb] : [qb, qa];
@@ -958,10 +975,10 @@ const SC_NG = { 3: 'triangle', 4: 'carré', 5: 'pentagone', 6: 'hexagone' };
 const scPolyDef = (n, name) => SB.def(name || SC_NG[n], [], [SB.repeat(n, [SB.move(SB.v('côté')), SB.turnL(360 / n)])]);
 /* a program with blocks; the main script starts at (x0 ; y0), heading right, pen down */
 const scBlocProg = (defs, x0, y0, main) => SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(x0, y0), SB.point(90), SB.pd()].concat(main, [SB.pu()]), defs);
-/* the place where a drawing is centred */
+/* the place where a drawing is centred (with the last position of the sprite: its last move stays on the stage too) */
 function scCentre(prog) {
   const S = scRun(prog); if (!S.lines.length) return [0, 0];
-  const xs = S.lines.flatMap(l => [l[0], l[2]]), ys = S.lines.flatMap(l => [l[1], l[3]]);
+  const xs = S.lines.flatMap(l => [l[0], l[2]]).concat([S.x]), ys = S.lines.flatMap(l => [l[1], l[3]]).concat([S.y]);
   return [-10 * Math.round((Math.min(...xs) + Math.max(...xs)) / 20), -10 * Math.round((Math.min(...ys) + Math.max(...ys)) / 20)];
 }
 
@@ -1266,9 +1283,10 @@ topic({ id: 'al.debug', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [3, 4
           'Остальные изменения не дают нужную фигуру — это видно, если запустить изменённый скрипт.'] };
     }
     if (vi === 1) {   /* which line is wrong */
-      let steps, i, j, ref, buggy, Xs = [];
+      const i = r.ri(0, 2);   /* the wrong line: 4, 5 or 6, each as often */
+      let steps, j, ref, buggy, Xs = [];
       for (let g = 0; g < 80; g++) {
-        steps = scSteps(r, 3, 0); i = r.ri(0, 2); j = r.ri(0, 1); ref = scCalcProg(steps);
+        steps = scSteps(r, 3, 0); j = r.ri(0, 1); ref = scCalcProg(steps);
         buggy = scrCopy(ref); buggy.s[3 + i] = scrCopy(steps[i].bad[j][0]);
         Xs = [2, 3, 4, 5, 6, 7].filter(x => scrCmp(scSaid(scRun(ref, { inputs: [x] })), scSaid(scRun(buggy, { inputs: [x] }))) !== 0);
         if (!scSameSay(buggy, ref) && Xs.length) break;
@@ -1276,7 +1294,7 @@ topic({ id: 'al.debug', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [3, 4
       const X = r.pick(Xs), good = scSaid(scRun(ref, { inputs: [X] })), bad = scSaid(scRun(buggy, { inputs: [X] }));
       return { q: scL(w.n + ' veut un script qui réalise le programme de calcul ci-dessous, puis dit le résultat. Une seule ligne de son script est fausse. Laquelle ?',
         w.n + ' хочет скрипт, который выполняет программу вычислений ниже и говорит результат. В скрипте неверна ровно одна строка. Какая?'),
-        fig: scCalcTbl(steps) + scrFig(buggy, { num: true }), ans: MQF([3, 4, 5, 6].map(k => scL('Ligne ' + k, 'Строка ' + k)), i + 1), run: buggy, sol: [
+        fig: scCalcTbl(steps) + scrFig(buggy, { num: true }), ans: MQF([4, 5, 6].map(k => scL('Ligne ' + k, 'Строка ' + k)), i), run: buggy, sol: [
           'Строки 2 и 3 спрашивают число и кладут его в «résultat». Дальше строки 4, 5 и 6 должны выполнять шаги программы по порядку.',
           'Шаг «' + steps[i].fr + '» — строка ' + (i + 4) + ': там стоит «' + scBlk(steps[i].bad[j][0]) + '» — ' + steps[i].bad[j][1] + '. Нужно «' + scBlk(steps[i].b(steps[i].k)) + '».',
           'Проверка с числом ' + X + ': по программе получается ' + scVal(good) + ', а скрипт говорит ' + scVal(bad) + '.'] };
@@ -1504,7 +1522,7 @@ lecon({ id: 'lc.al.boucles', ch: 'al', ru: 'Циклы и многоугольн
     const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(x0, y0), SB.point(90), SB.pd(), SB.repeat(SB.q('a'), [SB.move(L), SB.turnL(SB.q('b'))]), SB.pu()]), key = { a: n, b: 360 / n }, ref = scrFill(prog, key);
     return { q: scL('Le lutin doit tracer ' + SC_POLY[n][0] + ' de côté ' + L + ' pas, comme sur la figure ci-dessous (le point indique le départ du lutin, orienté vers la droite). Par quels nombres faut-il remplacer ① et ② ?',
       'Спрайт должен нарисовать ' + SC_POLY[n][1] + ' со стороной ' + L + ' шагов, как на рисунке ниже (точка — место старта, спрайт смотрит вправо). Какими числами нужно заменить ① и ②?'),
-      fig: scPolyFig(scRun(ref), { segs: [[0, L + ' pas']], start: true, noNames: true, h: 170 }), ans: SCRF(prog, key, { what: ['draw'] }), run: ref, sol: [
+      fig: scPolyFig(scRun(ref), { segs: [[0, L + ' pas']], start: true, noNames: true, h: 170 }), ans: SCRF(prog, key, { what: ['draw', 'pos'] }), run: ref, sol: [
         'У фигуры ' + scNum(n, 'сторона', 'стороны', 'сторон') + ', за один повтор спрайт рисует одну сторону: ① = ' + n + '.', ['Поворот:', '360÷' + n + '=' + 360 / n, '°'], '② = ' + 360 / n + '.'] };
   } }] });
 
