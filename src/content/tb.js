@@ -28,6 +28,7 @@ function tbPl(n, one, few, many) { const a = Math.abs(n) % 100, b = a % 10; retu
 const tbWho = r => (r() < 0.5 ? { n: r.pick(PRENOMS_F), f: true } : { n: r.pick(PRENOMS_M), f: false });
 function tbPeople(r, k) { const all = PRENOMS_F.map(n => ({ n, f: true })).concat(PRENOMS_M.map(n => ({ n, f: false }))); return r.sh(all).slice(0, k); }
 const tbG = (p, m, f) => (p.f ? f : m);
+const tbDe = n => (/^[AEIOUÉÈH]/.test(n) ? 'd\'' : 'de ') + n;   /* «les notes de Léa», «d'Emma», «d'Hugo», «de Yanis» */
 /* the options of a QCM: the right one first, then the mistakes { f, why } that differ from it and from each other (by what they show
    and by how they are written); k of them at random */
 function tbOpts(r, right, wrongs, k) {
@@ -47,7 +48,7 @@ const TB_GRIDS = [
     ru: 'В таблице — оценки четырёх учеников по 20-балльной шкале («Prénom» — имя; «Maths», «Français», «Anglais» — математика, французский, английский).',
     it: (p, j) => ['la note obtenue par ' + p.n + ' en ' + ['maths', 'français', 'anglais'][j], 'оценка ' + p.n + ' по ' + ['математике', 'французскому', 'английскому'][j]],
     col: j => ['les notes de maths', 'оценки по математике', 'les notes de français', 'оценки по французскому', 'les notes d\'anglais', 'оценки по английскому'].slice(2 * j, 2 * j + 2),
-    row: p => ['toutes les notes de ' + p.n, 'все оценки ' + p.n] },
+    row: p => ['toutes les notes ' + tbDe(p.n), 'все оценки ' + p.n] },
   { corner: 'Prénom', cols: ['janvier', 'février', 'mars'], lo: 0, hi: 15,
     fr: 'La feuille de calcul ci-dessous donne le nombre de livres lus par quatre élèves en janvier, en février et en mars.',
     ru: 'В таблице — сколько книг прочитали четыре ученика в январе, феврале и марте («Prénom» — имя; janvier, février, mars — январь, февраль, март).',
@@ -183,6 +184,8 @@ function tbProgChain(ops, c) {
   return out;
 }
 const tbProgF = (ops, c) => '=' + tbProgChain(ops, c).pop();
+/* a number put instead of an address, as a pupil would write it: =((-1)+9)*(-1) → =(-1+9)*(-1) (not before ^: (-1)^2 keeps them) */
+const tbTidyNum = f => f.replace(/([=(])\((-[\d,]+)\)(?![\^\d,])/g, '$1$2');
 const tbFig2 = (a, b) => a + '<div style="height:12px"></div>' + b;   /* two figures, one under the other */
 const tbProgFig = ops => tbl([['Programme de calcul'], ['Choisir un nombre']].concat(ops.map((o, i) => [tbOp(o, i === 0)[0]])));
 const tbProgRu = ops => 'выбрать число; ' + ops.map((o, i) => tbOp(o, i === 0)[1]).join('; ');
@@ -331,7 +334,7 @@ topic({ id: 'tb.ecrire', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [4],
     }
     const { G, sh } = tbGeo(r), k = r.pick(G.asks), base = tbWithout(sh, G.asks.map(a => a.at)), inputs = TB_COLN.slice(0, G.n).map(c => c + '2');
     G.asks.forEach(a => { if (a !== k) base[a.at] = a.key; });
-    return { q: L('La feuille de calcul ci-dessous doit calculer ' + G.fr + '.' + (G.frn || '') + ' Saisir dans la cellule ' + k.at + ' une formule qui calcule ' + k.w[0] + '. Modifier ensuite ' + (G.n > 1 ? 'les nombres de la ligne 2' : 'le nombre de la cellule A2') + ' pour vérifier.',
+    return { q: L('La feuille de calcul ci-dessous doit permettre de calculer ' + G.fr + '.' + (G.frn || '') + ' Saisir dans la cellule ' + k.at + ' une formule qui calcule ' + k.w[0] + '. Modifier ensuite ' + (G.n > 1 ? 'les nombres de la ligne 2' : 'le nombre de la cellule A2') + ' pour vérifier.',
       'Таблица ниже должна вычислять ' + G.ru + '.' + (G.run || '') + ' Введи в ячейку ' + k.at + ' формулу, которая вычисляет ' + k.w[1] + '. Потом поменяй ' + (G.n > 1 ? 'числа в строке 2' : 'число в A2') + ' и проверь.'),
       ans: SHEET(base, { [k.at]: k.key }, [k.at], { edit: [inputs[0] + ':' + inputs[inputs.length - 1]], cols: G.head.length + 1, rows: 3 }), sol: [
         k.how,
@@ -446,7 +449,7 @@ topic({ id: 'tb.fonctions', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [
       const { p, sh } = tbMarks(r), k = r() < 0.8 ? 0 : r.ri(1, 2), fn = ['MOYENNE', 'MAX', 'MIN'][k], key = '=' + fn + '(B2:B6)';
       sh.A7 = ['Moyenne', 'Meilleure note', 'Moins bonne note'][k]; sh.B7 = key;
       const what = [['la moyenne de ses notes', 'среднее её оценок', 'среднее его оценок'], ['sa meilleure note', 'её лучшую оценку', 'его лучшую оценку'], ['sa moins bonne note', 'её худшую оценку', 'его худшую оценку']][k];
-      return { q: L('La feuille de calcul ci-dessous donne les notes de ' + p.n + ' en mathématiques ce trimestre. Quelle formule doit-on saisir en cellule B7 pour calculer ' + what[0] + ' ?',
+      return { q: L('La feuille de calcul ci-dessous donne les notes ' + tbDe(p.n) + ' en mathématiques ce trimestre. Quelle formule doit-on saisir en cellule B7 pour calculer ' + what[0] + ' ?',
         'В таблице — оценки ' + p.n + ' по математике за триместр («Contrôle» — контрольная, «Note» — оценка). Какую формулу нужно ввести в ячейку B7, чтобы вычислить ' + tbG(p, what[2], what[1]) + '?'),
         fig: tabFig(sh, { q: { B7: '?' } }), ans: FX(sh, 'B7', key), live: sh, sol: [
           'Оценки — в столбце B, от B2 до B6 (в B1 — заголовок).',
@@ -496,7 +499,7 @@ topic({ id: 'tb.fonctions', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [
         { f: '=MOYENNE(B2;B6)', why: 'точка с запятой — «и»: это среднее только двух оценок, B2 и B6' }, { f: '=AVERAGE(B2:B6)', why: 'английское название, во французской таблице — MOYENNE' },
         { f: '=MOYENNE(B2:B7)', why: 'в диапазон попала сама B7 — формула ссылается на свою ячейку, таблица покажет ошибку' }];
       const ws = tbOpts(r, right, W, 3);
-      return { q: L('La feuille de calcul ci-dessous donne les notes de ' + p.n + ' en mathématiques ce trimestre. Quelle formule peut-on saisir dans la cellule B7 pour calculer la moyenne de ses notes ?',
+      return { q: L('La feuille de calcul ci-dessous donne les notes ' + tbDe(p.n) + ' en mathématiques ce trimestre. Quelle formule peut-on saisir dans la cellule B7 pour calculer la moyenne de ses notes ?',
         'В таблице — оценки ' + p.n + ' по математике за триместр. Какую формулу можно ввести в ячейку B7, чтобы вычислить среднее ' + tbG(p, 'его', 'её') + ' оценок?'),
         fig: tabFig(sh, { q: { B7: '?' } }), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), live: sh, sol: [
           'Среднее пяти оценок от B2 до B6: ' + tbQ(right) + '. Таблица покажет ' + nf(tbNum(sh, 'B7')) + '.', tbWhy(ws)] };
@@ -510,7 +513,7 @@ topic({ id: 'tb.fonctions', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [
       'Продавец мороженого записал, сколько порций каждого вкуса продал за каждый день («Jour» — день). Введи в ячейку B8 формулу, которая считает, сколько всего порций ' + fl[0][2] + ' мороженого продано за неделю, и скопируй её вправо до ячейки D8.'),
       ans: SHEET(base, key, ['B8:D8'], { cols: 4, rows: 8 }), sol: [
         'Числа столбца B — от B2 до B7. В B8: ' + tbQ(key.B8) + ' (или ' + tbQ('=B2+B3+B4+B5+B6+B7') + ').',
-        'Копируем вправо («Recopier» → D8): буквы в адресах сдвигаются, и в C8 получится ' + tbQ(key.C8) + ', в D8 — ' + tbQ(key.D8) + '. Каждый итог считает свой столбец.'] };
+        'Копируем вправо: «Recopier →», потом касание D8. буквы в адресах сдвигаются, и в C8 получится ' + tbQ(key.C8) + ', в D8 — ' + tbQ(key.D8) + '. Каждый итог считает свой столбец.'] };
   } });
 
 /* =====================================================================================================
@@ -555,6 +558,9 @@ function tbTarifW(t) {
 }
 /* a column filled down: totals of a row, a bill, a conversion */
 const TB_PAYS = ['France', 'Italie', 'Japon', 'Brésil', 'Canada', 'Espagne', 'Kenya', 'Norvège', 'Chine', 'Australie'];
+/* with the article (« obtenues par la Norvège ») and in Russian, in the genitive (« медалей Норвегии ») */
+const TB_PAYS_ART = { France: 'la France', Italie: 'l\'Italie', Japon: 'le Japon', 'Brésil': 'le Brésil', Canada: 'le Canada', Espagne: 'l\'Espagne', Kenya: 'le Kenya', 'Norvège': 'la Norvège', Chine: 'la Chine', Australie: 'l\'Australie' };
+const TB_PAYS_RU = { France: 'Франции', Italie: 'Италии', Japon: 'Японии', 'Brésil': 'Бразилии', Canada: 'Канады', Espagne: 'Испании', Kenya: 'Кении', 'Norvège': 'Норвегии', Chine: 'Китая', Australie: 'Австралии' };
 function tbDown(r) {
   const u = r.ri(0, 2), n = r.ri(4, 6), last = n + 1;
   if (u === 0) {
@@ -643,7 +649,7 @@ topic({ id: 'tb.etirer', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
       t.ru + ' Введи в ячейку B2 формулу, которая считает цену для числа из ячейки B1, и растяни её вправо до ячейки F2.'),
       ans: SHEET(base, key, ['B2:F2'], { cols: 6, rows: 2 }), sol: [
         'В B2: ' + tbQ(t.key) + ' — цена для числа из B1.',
-        'Растягиваем вправо («Recopier» → F2): в C2 будет ' + tbQ(key.C2) + ', в F2 — ' + tbQ(key.F2) + '. Каждая ячейка берёт число над собой.'] };
+        'Растягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ', в F2 — ' + tbQ(key.F2) + '. Каждая ячейка берёт число над собой.'] };
   } });
 
 /* =====================================================================================================
@@ -706,7 +712,7 @@ const TB_STEPS = [
 ];
 /* a wrong formula of a step, and why */
 function tbStepTrap(o, prev, i, x0) {
-  if (i === 0) return o.t === 'sq' ? '`=B1*2` — это удвоение, а не квадрат' : 'число вместо адреса (например, ' + tbQ(tbStepF(o, x0 < 0 ? '(' + tbC(x0) + ')' : tbC(x0), 0)) + ') — после растягивания во всех столбцах будет одно и то же';
+  if (i === 0) return o.t === 'sq' ? '`=B1*2` — это удвоение, а не квадрат' : 'число вместо адреса (например, ' + tbQ(tbTidyNum(tbStepF(o, x0 < 0 ? '(' + tbC(x0) + ')' : tbC(x0), 0))) + ') — после растягивания во всех столбцах будет одно и то же';
   switch (o.t) {
     case 'sq': return tbQ('=B1^2') + ' — это квадрат исходного числа, а нужен квадрат результата предыдущего шага (' + prev + ')';
     case 'subsq': return tbQ('=' + prev + '-' + prev + '^2') + ' — вычитать нужно квадрат исходного числа (B1), а не результата';
@@ -760,7 +766,7 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
       xs.forEach((x, i) => tbPut(sh, 'A' + (i + 2), x));
       sh.B2 = tbProgF(ops, 'A2');
       const full = tabFill(sh, 'B2', 'B7'), right = sh.B2, x0 = xs[0], num = x0 < 0 ? '(' + tbC(x0) + ')' : tbC(x0);
-      const W = [{ f: right.replace(/A2/g, num), why: 'вместо адреса A2 стоит число ' + nf(x0) + ': после растягивания во всех строках был бы один и тот же результат' },
+      const W = [{ f: tbTidyNum(right.replace(/A2/g, num)), why: 'вместо адреса A2 стоит число ' + nf(x0) + ': после растягивания во всех строках был бы один и тот же результат' },
         { f: right.replace(/A2/g, 'x'), why: 'в таблице нет «x»: вместо неизвестного пишут адрес ячейки, A2' },
         { f: right.replace(/A2/g, 'A1'), why: 'в A1 — заголовок «Nombre choisi», а не число: таблица покажет ошибку' }];
       const P = /\(/.test(right) ? { f: right.replace(/[()]/g, ''), why: 'без скобок таблица выполнит действия в другом порядке: сначала степень и умножение, потом сложение и вычитание' } : null;
@@ -783,7 +789,7 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
       fig: tbProgFig(ops), ans: SHEET(base, key, ['B2:F2'], { cols: 6, rows: 2 }), sol: [
         'Шаги по порядку, начиная с B1: ' + tbProgChain(ops, 'B1').slice(1).map(tbQ).join(' → ') + '. В B2: ' + tbQ(key.B2) + '.',
         tbParWhy(ops) || 'Скобки не нужны: умножение и степень таблица и так выполнит раньше сложения и вычитания.',
-        'Растягиваем вправо («Recopier» → F2): в C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт число над собой.'] };
+        'Растягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт число над собой.'] };
   } });
 
 /* =====================================================================================================
@@ -863,7 +869,7 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
       const u = r.ri(0, 2);
       if (u === 2) {
         const m = tbMeet(r, xs), sh = tbFunSheet([m.f, m.g], xs), col = TB_COLN[xs.indexOf(m.xm) + 1];
-        return { q: L('On considère les fonctions f et g définies par $f(x)=' + m.f.tex + '$ et $g(x)=' + m.g.tex + '$. On a calculé des images à l\'aide d\'un tableur. Par lecture du tableau ci-dessus, donner une solution de l\'équation $f(x)=g(x)$.',
+        return { q: L('On considère les fonctions f et g définies par $f(x)=' + m.f.tex + '$ et $g(x)=' + m.g.tex + '$. On a calculé des images à l\'aide d\'un tableur. Par lecture du tableau ci-dessous, donner une solution de l\'équation $f(x)=g(x)$.',
           'Даны функции $f(x)=' + m.f.tex + '$ и $g(x)=' + m.g.tex + '$, их значения посчитали в таблице. По таблице найди решение уравнения $f(x)=g(x)$.'),
           fig: tabFig(sh), ans: N(m.xm), live: sh, sol: [
             'Решение уравнения $f(x)=g(x)$ — такое $x$, при котором в строках $f(x)$ и $g(x)$ стоят одинаковые числа.',
@@ -889,7 +895,7 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
       const F = tbFun(r, r.pick(['sq1', 'sq2', 'fact', 'sq3', 'aff'])), sh = tbFunSheet([F], xs), x0 = xs[0], num = x0 < 0 ? '(' + x0 + ')' : String(x0);
       const star = F.sq ? sh.B2.replace(/B1\^2/g, 'B1*B1') : sh.B2, right = r() < 0.5 ? star : sh.B2;
       const W = [{ f: right.replace(/B1/g, 'A1'), why: 'в A1 стоит текст «x», а не число: таблица покажет ошибку' },
-        { f: right.replace(/B1/g, num), why: 'вместо адреса B1 стоит число ' + nf(x0) + ': после растягивания во всех ячейках будет ' + nf(F.f(x0)) },
+        { f: tbTidyNum(right.replace(/B1/g, num)), why: 'вместо адреса B1 стоит число ' + nf(x0) + ': после растягивания во всех ячейках будет ' + nf(F.f(x0)) },
         { f: right.replace(/B1/g, 'x'), why: 'буквы x таблица не знает: вместо неё пишут адрес ячейки B1' }];
       if (F.sq) W.push({ f: right.replace(/B1\*B1|B1\^2/g, 'B1*2'), why: '«B1*2» — это удвоение, а не квадрат' });
       W.push({ f: right.replace(/B1/g, 'B2'), why: 'B2 — сама ячейка с формулой: формула ссылается на себя, таблица покажет ошибку' });
@@ -909,7 +915,7 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
       'Дана функция $f(x)=' + F.tex + '$. Введи в ячейку B2 формулу, которая считает образ числа из ячейки B1, и растяни её вправо до ячейки F2.'),
       ans: SHEET(base, key, ['B2:F2'], { cols: 6, rows: 2 }), sol: [
         'В B2: вместо $x$ — адрес B1: ' + tbQ(key.B2) + (F.sq ? ' (квадрат — ' + tbQ('B1^2') + ' или ' + tbQ('B1*B1') + ')' : '') + '.',
-        'Растягиваем вправо («Recopier» → F2): в C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт $x$ над собой. Сверь одно значение с вычислением: $f(' + xs[0] + ')=' + nf(F.f(xs[0])).replace('−', '-') + '$.'] };
+        'Растягиваем вправо: «Recopier →», потом касание F2. В C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт $x$ над собой. Сверь одно значение с вычислением: $f(' + xs[0] + ')=' + nf(F.f(xs[0])).replace('−', '-') + '$.'] };
   } });
 
 /* =====================================================================================================
@@ -924,6 +930,7 @@ function tbPct(r) {
   if (u === 0) {
     p = r.pick([10, 15, 20, 25, 30, 40]); k = 1 - p / 100;
     T = { head: ['Article', 'Prix (€)', 'Prix soldé (€)'], items: r.sh(TB_CLOTH.slice()).slice(0, n), lo: 12, hi: 120,
+      what: ['le prix soldé', 'цену со скидкой'],
       fr: 'Pendant les soldes, un magasin baisse tous ses prix de ' + p + ' %. Il calcule les prix soldés à l\'aide de la feuille de calcul ci-dessous.',
       ru: 'На распродаже магазин снижает все цены на ' + p + ' % и считает новые цены в таблице ниже («Prix soldé» — цена со скидкой).',
       how: 'Уменьшить на ' + p + ' % — значит оставить 100 % − ' + p + ' % = ' + (100 - p) + ' % цены, то есть умножить на ' + nf(k) + '.',
@@ -931,6 +938,7 @@ function tbPct(r) {
   } else if (u === 1) {
     p = r.pick([2, 4, 5, 10, 15]); k = 1 + p / 100;
     T = { head: ['Activité', 'Ancien tarif (€)', 'Nouveau tarif (€)'], items: r.sh(TB_ACTIV.slice()).slice(0, n), lo: 60, hi: 250,
+      what: ['le nouveau tarif', 'новый тариф'],
       fr: 'Le 1er janvier, un club de sport augmente tous ses tarifs annuels de ' + p + ' %. Il calcule les nouveaux tarifs à l\'aide de la feuille de calcul ci-dessous.',
       ru: '1 января спортклуб повышает все годовые тарифы на ' + p + ' % и считает новые тарифы в таблице ниже («Activité» — секция, «Ancien tarif» — старый тариф, «Nouveau tarif» — новый).',
       how: 'Увеличить на ' + p + ' % — значит получить 100 % + ' + p + ' % = ' + (100 + p) + ' % тарифа, то есть умножить на ' + nf(k) + '.',
@@ -938,6 +946,7 @@ function tbPct(r) {
   } else {
     p = 20; k = 1.2;
     T = { head: ['Article', 'Prix HT (€)', 'Prix TTC (€)'], items: r.sh(['Cahier', 'Agenda', 'Classeur', 'Trousse', 'Compas', 'Calculatrice', 'Sac', 'Dictionnaire'].slice()).slice(0, n), lo: 3, hi: 40,
+      what: ['le prix TTC', 'цену с налогом'],
       fr: 'Le prix TTC (toutes taxes comprises) d\'un article s\'obtient en augmentant son prix HT (hors taxes) de 20 %. Une papeterie calcule ses prix TTC à l\'aide de la feuille de calcul ci-dessous.',
       ru: 'Цена с налогом (TTC) получается из цены без налога (HT) увеличением на 20 %. Магазин канцтоваров считает цены с налогом в таблице ниже.',
       how: 'Увеличить на 20 % — значит получить 100 % + 20 % = 120 % цены без налога, то есть умножить на 1,2.',
@@ -988,7 +997,7 @@ topic({ id: 'tb.pourcentages', ch: 'tb', lvl: 2, calc: false, variants: 5, inter
           fr: 'Un magasin accorde une remise différente sur chaque article. ' + (tot ? 'Le prix payé' : 'Le montant de la remise') + ' est calculé à l\'aide de la feuille de calcul ci-dessous.',
           ru: 'Магазин даёт на каждый товар свою скидку («Remise» — скидка). ' + (tot ? 'Цена к оплате («Prix payé»)' : 'Сумма скидки («Montant de la remise»)') + ' считается в таблице ниже.' };
       K.head.forEach((h, j) => { sh[TB_COLN[j] + '1'] = h; });
-      K.items.forEach((t, i) => { const rw = i + 2; sh['A' + rw] = t[0]; tbPut(sh, 'B' + rw, r.ri(vat ? 6 : 12, 120)); sh['C' + rw] = t[1]; sh['D' + rw] = tot ? '=B' + rw + '*(' + (vat ? '1+' : '1-') + 'C' + rw + ')' : '=B' + rw + '*C' + rw; });
+      K.items.forEach((t, i) => { const rw = i + 2; sh['A' + rw] = t[0]; tbPut(sh, 'B' + rw, t[1] === '5,5 %' ? 2 * r.ri(3, 60) : r.ri(vat ? 6 : 12, 120)); sh['C' + rw] = t[1];   /* 5,5 % of an even price: at most 2 decimals */ sh['D' + rw] = tot ? '=B' + rw + '*(' + (vat ? '1+' : '1-') + 'C' + rw + ')' : '=B' + rw + '*C' + rw; });
       const key = sh.D2, p = nf(tbNum(sh, 'C2') * 100), c = nf(tbNum(sh, 'C2')), b2 = nf(tbNum(sh, 'B2')), d2 = nf(tbNum(sh, 'D2'));
       return { q: L(K.fr + ' Quelle formule peut-on saisir dans la cellule D2 avant de la recopier vers le bas jusqu\'à la cellule D' + last + ' ?',
         K.ru + ' Какую формулу можно ввести в ячейку D2, прежде чем скопировать её вниз до ячейки D' + last + '?'),
@@ -1038,11 +1047,11 @@ topic({ id: 'tb.pourcentages', ch: 'tb', lvl: 2, calc: false, variants: 5, inter
     /* vi 4: live sheet — the sale prices, copied down */
     const t = tbPct(r), base = tbWithout(t.sh, ['C2:C' + t.last]), key = {};
     for (let rw = 2; rw <= t.last; rw++) key['C' + rw] = t.sh['C' + rw];
-    return { q: L(t.T.fr + ' Saisir dans la cellule C2 une formule qui calcule le nouveau prix, puis la recopier vers le bas jusqu\'à la cellule C' + t.last + '.',
-      t.T.ru + ' Введи в ячейку C2 формулу, которая считает новую цену, и скопируй её вниз до ячейки C' + t.last + '.'),
+    return { q: L(t.T.fr + ' Saisir dans la cellule C2 une formule qui calcule ' + t.T.what[0] + ', puis la recopier vers le bas jusqu\'à la cellule C' + t.last + '.',
+      t.T.ru + ' Введи в ячейку C2 формулу, которая считает ' + t.T.what[1] + ', и скопируй её вниз до ячейки C' + t.last + '.'),
       ans: SHEET(base, key, ['C2:C' + t.last], { cols: 3, rows: t.last }), sol: [
         t.T.how + ' В C2: ' + tbQ(t.key) + ' (или ' + t.T.alt + ').',
-        'Копируем вниз («Recopier» → C' + t.last + '): в C3 будет ' + tbQ(key.C3) + ' — каждая строка берёт свою цену.'] };
+        'Копируем вниз: «Recopier ↓», потом касание C' + t.last + '. В C3 будет ' + tbQ(key.C3) + ' — каждая строка берёт свою цену.'] };
   } });
 
 /* =====================================================================================================
@@ -1133,11 +1142,11 @@ topic({ id: 'tb.stats', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
           const wrong = alt !== Math.round(pc) && Math.abs(n / colTot * 100 - alt) < 1e-9 ? alt : Math.round(pc) + r.pick([-10, -5, 5, 10]);
           const shown = truth ? Math.round(pc) : wrong;
           if (shown <= 0 || shown >= 100) continue;
-          const kind = [['en or', 'золотые'], ['en argent', 'серебряные'], ['en bronze', 'бронзовые']][j];
-          return { q: L('La feuille de calcul ci-dessous donne le nombre de médailles obtenues par quelques pays lors d\'une compétition sportive. L\'affirmation suivante est-elle vraie ou fausse ? « ' + shown + ' % des médailles obtenues par ' + (ps[i] === 'France' ? 'la ' : '') + ps[i] + ' sont ' + kind[0] + '. »',
-            'В таблице — сколько медалей получили несколько стран на соревнованиях. Верно ли утверждение: «' + shown + ' % медалей, полученных ' + ps[i] + ', — ' + kind[1] + '»?'),
+          const kind = [['en or', 'золотые', 'Золотых'], ['en argent', 'серебряные', 'Серебряных'], ['en bronze', 'бронзовые', 'Бронзовых']][j];
+          return { q: L('La feuille de calcul ci-dessous donne le nombre de médailles obtenues par quelques pays lors d\'une compétition sportive. L\'affirmation suivante est-elle vraie ou fausse ? « ' + shown + ' % des médailles obtenues par ' + TB_PAYS_ART[ps[i]] + ' sont ' + kind[0] + '. »',
+            'В таблице — сколько медалей получили несколько стран на соревнованиях. Верно ли утверждение: «' + shown + ' % медалей ' + TB_PAYS_RU[ps[i]] + ' — ' + kind[1] + '»?'),
             fig: tabFig(sh), ans: TF(truth), live: sh, sol: [
-              ps[i] + ': ' + nf(n) + ' медалей ' + kind[0] + ' из ' + nf(tot) + ' (E' + rw + '). Доля: ' + nf(n) + ' ÷ ' + nf(tot) + ' × 100 = ' + nf(pc) + ' %.',
+              kind[2] + ' медалей у ' + TB_PAYS_RU[ps[i]] + ' (строка ' + rw + ', «' + ps[i] + '») — ' + nf(n) + ' из ' + nf(tot) + ' (' + c + rw + ' и E' + rw + '). Доля: ' + nf(n) + ' ÷ ' + nf(tot) + ' × 100 = ' + nf(pc) + ' %.',
               truth ? 'Это ' + shown + ' % — утверждение верно.' : nf(pc) + ' % ≠ ' + shown + ' % — утверждение неверно.',
               'Делим на все медали этой страны (столбец Total), а не на все медали этого цвета у всех стран.'] };
         }
@@ -1174,7 +1183,7 @@ topic({ id: 'tb.stats', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
     return { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. Saisir dans la cellule C2 une formule qui calcule le produit de la valeur par son effectif, puis la recopier vers le bas jusqu\'à la cellule C6. Observer ensuite la cellule C7.',
       'В таблице — ' + E.ru + ' («Effectif» — количество). Введи в ячейку C2 формулу, которая умножает значение на его количество, и скопируй её вниз до ячейки C6. Потом посмотри на ячейку C7.'),
       ans: SHEET(base, key, ['C2:C6'], { cols: 3, rows: 7 }), sol: [
-        'В C2: ' + tbQ('=A2*B2') + '; копируем вниз («Recopier» → C6) — в C3 будет ' + tbQ('=A3*B3') + ' и т. д.',
+        'В C2: ' + tbQ('=A2*B2') + '; копируем вниз («Recopier ↓», потом касание C6) — в C3 будет ' + tbQ('=A3*B3') + ' и т. д.',
         'В C7 стоит ' + tbQ('=SOMME(C2:C6)') + ' — сумма произведений. Разделив её на общее количество из B7, получим среднее: ' + tbQ('=C7/B7') + '.'] };
   } });
 
@@ -1242,14 +1251,15 @@ lecon({ id: 'lc.tb.formules', ch: 'tb', ru: 'Формулы', fr: 'Les formules'
 lecon({ id: 'lc.tb.recopier', ch: 'tb', ru: 'Растянуть формулу', fr: 'Recopier une formule', steps: [
   { t: 'Одну формулу часто нужно посчитать для целого столбца или строки. Её пишут один раз, в первой ячейке, и **растягивают** («étirer», «recopier») вниз («vers le bas») или вправо («vers la droite»). Адреса при этом сдвигаются: вниз растут номера строк, и `=B2*C2` из D2 в D3 становится `=B3*C3`, в D4 — `=B4*C4`. На рисунке видны формулы, а не результаты.',
     fig: tabFig(tabFill({ A1: 'Article', B1: 'Prix (€)', C1: 'Quantité', D1: 'Total (€)', A2: 'Cahier', B2: '2,5', C2: '4', A3: 'Stylo', B3: '1,2', C3: '10', A4: 'Règle', B4: '3', C4: '2', D2: '=B2*C2' }, 'D2', 'D4'), { f: true }) },
-  { t: 'Вправо сдвигаются буквы: `=3*B1+5` из B2 в C2 становится `=3*C1+5`, в D2 — `=3*D1+5`, и каждая ячейка берёт число над собой. Поэтому на экзамене спрашивают формулу **первой** ячейки: «Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite ?» В ответе — адрес её столбца, `=3*B1+5`, а не число и не буква x.',
+  { t: 'Вправо сдвигаются буквы: `=3*B1+5` из B2 в C2 становится `=3*C1+5`, в D2 — `=3*D1+5`, и каждая ячейка берёт число над собой. Поэтому на экзамене спрашивают формулу **первой** ячейки: «Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite ?» В ответе — адрес её столбца, `=3*B1+5`, а не число и не буква x.',
     fig: tabFig(tabFill({ A1: 'x', B1: '1', C1: '2', D1: '3', A2: 'Résultat', B2: '=3*B1+5' }, 'B2', 'D2'), { f: true }) },
-  { t: 'Попробуй: введи в B2 формулу `=2*B1+1`, потом нажми «Recopier» и коснись F2. Посмотри, что стало в C2, D2… — кнопка «Формулы» показывает формулы прямо в ячейках.',
+  { t: 'Попробуй: введи в B2 формулу `=2*B1+1`, потом нажми «Recopier →» и коснись F2. Посмотри, что стало в C2, D2… — кнопка «Формулы» показывает формулы прямо в ячейках.',
     sheet: { sh: { A1: 'x', B1: '1', C1: '2', D1: '3', E1: '4', F1: '5', A2: 'Résultat' }, tg: ['B2:F2'], cols: 6, rows: 2 } },
   { task: r => {
     const a = r.ri(2, 9), b = r.ri(1, 9), f = '=' + a + '*B1+' + b, c = r.pick(['C', 'D', 'E']), right = '=' + a + '*' + c + '1+' + b;
-    const ws = [{ f: f, why: 'адрес не остался прежним: при растягивании вправо буква сдвигается' }, { f: '=' + a + '*' + c + '2+' + b, why: 'вправо меняется буква, а номер строки остаётся 1' },
-      { f: '=' + a + '*' + c + '1+' + c, why: 'числа ' + a + ' и ' + b + ' не меняются — сдвигаются только адреса' }];
+    const alt = c === 'C' ? 'D' : String.fromCharCode(c.charCodeAt(0) - 1);
+    const ws = [{ f: f, why: 'адрес не остаётся прежним: при растягивании вправо буква сдвигается' }, { f: '=' + a + '*' + c + '2+' + b, why: 'вправо меняется буква, а номер строки остаётся 1' },
+      { f: '=' + a + '*' + alt + '1+' + b, why: 'такая формула окажется в ' + alt + '2, а не в ' + c + '2: буква в адресе сдвигается на столько же столбцов, на сколько сама ячейка' }];
     return { q: L('Dans la cellule B2, on a saisi la formule ' + tbQ(f) + ', puis on l\'a étirée vers la droite. Quelle formule contient la cellule ' + c + '2 ?',
       'В ячейку B2 ввели формулу ' + tbQ(f) + ' и растянули её вправо. Какая формула окажется в ячейке ' + c + '2?'),
       ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), sol: [
@@ -1291,7 +1301,7 @@ lecon({ id: 'lc.tb.fonctions', ch: 'tb', ru: 'SOMME и MOYENNE', fr: 'SOMME et M
   } },
   { task: r => {
     const { p, sh } = tbMarks(r); sh.A7 = 'Moyenne'; sh.B7 = '=MOYENNE(B2:B6)';
-    return { q: L('La feuille de calcul ci-dessous donne les notes de ' + p.n + '. Quelle formule peut-on saisir dans la cellule B7 pour calculer la moyenne de ces notes ?',
+    return { q: L('La feuille de calcul ci-dessous donne les notes ' + tbDe(p.n) + '. Quelle formule peut-on saisir dans la cellule B7 pour calculer la moyenne de ces notes ?',
       'В таблице — оценки ' + p.n + '. Какую формулу можно ввести в ячейку B7, чтобы вычислить среднее этих оценок?'),
       fig: tabFig(sh, { q: { B7: '?' } }), ans: FX(sh, 'B7', '=MOYENNE(B2:B6)'), live: sh, sol: [
         'Оценки — от B2 до B6. Среднее: `=MOYENNE(B2:B6)`; так же верно `=SOMME(B2:B6)/5`.', 'Таблица покажет ' + nf(tbNum(sh, 'B7')) + '.'] };
@@ -1306,11 +1316,11 @@ lecon({ id: 'lc.tb.fonctions', ch: 'tb', ru: 'SOMME и MOYENNE', fr: 'SOMME et M
   } }] });
 
 lecon({ id: 'lc.tb.fonction', ch: 'tb', ru: 'Функция в таблице', fr: 'Une fonction dans le tableur', steps: [
-  { t: 'На бревете таблица чаще всего — значения функции или программы вычислений: в строке 1 числа $x$, в строке 2 их образы $f(x)$. Формулу вводят в B2 и растягивают вправо, а вместо $x$ пишут адрес ячейки с $x$: для $f(x)=3x+5$ в B2 — `=3*B1+5`. Букву x таблица не знает, а с числом вместо B1 после растягивания во всех ячейках будет одно и то же.',
+  { t: 'На бревете таблица часто — значения функции или программы вычислений: в строке 1 числа $x$, в строке 2 их образы $f(x)$. Формулу вводят в B2 и растягивают вправо, а вместо $x$ пишут адрес ячейки с $x$: для $f(x)=3x+5$ в B2 — `=3*B1+5`. Букву x таблица не знает, а с числом вместо B1 после растягивания во всех ячейках будет одно и то же.',
     fig: tabFig(tabFill({ A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)', B2: '=3*B1+5' }, 'B2', 'F2'), { sel: 'B2' }) },
   { t: '**Образ** числа — под ним, в строке $f(x)$. **Антецедент** — наоборот: находим значение в строке $f(x)$ и смотрим на $x$ над ним. Если функций две — $f$ в строке 2 и $g$ в строке 3, — решение уравнения $f(x)=g(x)$ ищут в столбце, где в строках 2 и 3 одинаковые числа. Здесь это столбец E: $f(1)=g(1)=8$, значит, $x=1$ — решение.',
     fig: tabFig(tabFill(tabFill({ A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)', B2: '=3*B1+5', A3: 'g(x)', B3: '=B1+7' }, 'B2', 'F2'), 'B3', 'F3'), { hl: ['E1:E3'] }) },
-  { t: 'Попробуй: функция $f(x)=x^2-4$. Введи в B2 формулу `=B1^2-4` и растяни её вправо до F2 («Recopier»). Потом найди по таблице антецеденты числа 0 — их два.',
+  { t: 'Попробуй: функция $f(x)=x^2-4$. Введи в B2 формулу `=B1^2-4` и растяни её вправо до F2: «Recopier →», потом касание F2. Потом найди по таблице антецеденты числа 0 — их два.',
     sheet: { sh: { A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)' }, tg: ['B2:F2'], cols: 6, rows: 2 } },
   { task: r => {
     const a = r.sgn() * r.ri(2, 6), b = r.sgn() * r.ri(1, 9), xs = tbXs(r), F = { tex: lin(a, b), F: c => tbPolyF([b, a], c) }, sh = tbFunSheet([F], xs);
@@ -1340,16 +1350,18 @@ fiche({ ch: 'tb', id: 'tb.tableur', ru: 'Электронная таблица',
   'Ячейка («une cellule») — пересечение столбца («une colonne», буква) и строки («une ligne», число). Адрес: сначала буква, потом число. B3 — столбец B, строка 3. Строка 1 с заголовками тоже считается.',
   'Диапазон («une plage de cellules»): `B2:B7` — от B2 до B7, все 6 ячеек. Точка с запятой — «и»: `B2;B7` — только две ячейки.',
   'Формула начинается со знака «=». Знаки: `+`, `-`, `*` (умножить), `/` (разделить), `^` (степень); порядок действий и скобки — как в математике. Вместо чисел пишут адреса: `=B2*C2` — тогда при новых данных результат пересчитается сам.',
-  'Функции — с французскими названиями: `=SOMME(B2:B7)` — сумма, `=MOYENNE(B2:B7)` — среднее; реже `MAX` и `MIN` — наибольшее и наименьшее. Не SUM и не AVERAGE. Ячейку с самой формулой в диапазон не включают.',
+  'Функции — с французскими названиями: `=SOMME(B2:B7)` — сумма, `=MOYENNE(B2:B7)` — среднее (в вариантах бревета встречались только они); есть ещё `MAX` и `MIN` — наибольшее и наименьшее. Не SUM и не AVERAGE. Ячейку с самой формулой в диапазон не включают.',
   'Растянуть формулу («étirer», «recopier vers le bas / vers la droite»): вниз растут номера строк (`=B2*C2` → `=B3*C3`), вправо сдвигаются буквы (`=3*B1+5` → `=3*C1+5`). Поэтому пишут формулу первой ячейки — с адресом её строки или её столбца.',
   'Функция или программа вычислений: $x$ в строке 1, результат в строке 2. Для $f(x)=3x^2-5$ в B2 пишут `=3*B1^2-5` (или `=3*B1*B1-5`). Образ — под числом, антецедент — над значением; решение $f(x)=g(x)$ — столбец, где значения $f$ и $g$ совпадают.',
   'Проценты: +20 % — `*1,2`, −15 % — `*0,85`. Ставка в ячейке (20 %) — это число 0,2: сумма скидки `=B2*C2`, цена с налогом `=B2*(1+C2)`. Частота: `=B3/B6`, где B6 — общий итог.',
   'Типичные ошибки: нет «=»; знак × или ÷ вместо `*` и `/`; буква x вместо адреса; число вместо адреса (после растягивания везде одно и то же); `B1*2` вместо квадрата `B1^2`; не та строка или столбец (заголовок, A1, строка $f$ вместо строки $x$); диапазон без функции `=(B2:B7)`; без скобок `=B1+4*2` вместо `=(B1+4)*2`.',
-  'Десятичная запятая: в ячейках французской таблицы — запятая (7,5). В формулах вариантов бревета встречается и запятая (`3,5`), и точка (`203.2`) — так и так засчитывают. В приложении пиши запятую, как во французской таблице.',
-  'Знак доллара перед буквой или числом адреса закрепляет адрес при копировании. В таблицах он встречается, но на бревете с 2017 года его не было ни разу.'],
+  'Десятичный знак — запятая, и в ячейках (7,5), и в формулах (`=3,5*B1`): так пишет французская таблица и так проверяет приложение. Изредка в вариантах бревета формулу печатают с точкой (`203.2`) — это то же число.',
+  'Знак доллара перед буквой или числом адреса закрепляет адрес при копировании. В таблицах он встречается, но в 54 разобранных вариантах бревета 2017–2026 его не было ни разу.'],
   ex: [['`=3*A2+5`, в A2 число 4', '3*4+5=17'], ['`=MOYENNE(B2:B5)` для 10, 12, 15 и 11', '(10+12+15+11)/4=12'], ['`=SOMME(B2;B5)`: B2 = 7, B5 = 3', '7+3=10'], ['`=B2*0,85` для B2 = 40 (−15 %)', '40*0.85=34']],
   frs: [
+    'Une formule commence par le signe « = ». La cellule B3 est à l\'intersection de la colonne B et de la ligne 3.',
     'Dans la cellule B2, on a saisi la formule `=3*B1+5`, puis on l\'a étirée vers la droite jusqu\'à la cellule F2.',
+    'Dans la cellule B2, on a saisi la formule `=3*A2+5`, puis on l\'a étirée vers le bas : la cellule B3 contient alors `=3*A3+5`.',
     'On peut saisir dans la cellule B2 la formule `=B1*B1+10*B1+16`, puis l\'étirer vers la droite.',
     'Quand on étire une formule vers le bas, le numéro de ligne des cellules utilisées augmente ; quand on l\'étire vers la droite, c\'est la lettre de la colonne qui change.',
     'La formule `=SOMME(B2:F2)` calcule la somme des nombres des cellules B2 à F2 ; la formule `=MOYENNE(B2:F2)` calcule leur moyenne.',
