@@ -69,6 +69,11 @@ const sm = { k: 'formula', key: '=SOMME(B2:B6)', at: 'B7', sh: { B1: 'n', B2: '3
 ok(g(sm, '=B2+B3+B4+B5+B6').ok && g(sm, '=SOMME(B2;B3;B4;B5;B6)').ok && g(sm, '=MOYENNE(B2:B6)*5').ok, 'SOMME: сумма по ячейкам тоже верна');
 ok(!g(sm, '=SUM(B2:B6)').ok && /SOMME, а не SUM/.test(g(sm, '=SUM(B2:B6)').msg.ru), '=SUM(...) не засчитано: «во французской таблице — SOMME»');
 ok(!g(sm, '=SOMME(B2:B5)').ok && /даёт 18/.test(g(sm, '=SOMME(B2:B5)').msg.ru), 'не тот диапазон — «твоя формула даёт 18, а должно 25»');
+/* MIN/MAX: a range one cell short gives the same number unless the missing cell is the smallest (largest) — every cell is tried */
+const mn = { k: 'formula', key: '=MIN(B2:B6)', at: 'B7', sh: { A1: 'Élève', B1: 'Note', B2: '12', B3: '15', B4: '9', B5: '17', B6: '11' } };
+ok(['=MIN(B2:B5)', '=MIN(B3:B6)', '=MIN(B2:B4)'].every((f) => !g(mn, f).ok) && g(mn, '=MIN(B6;B2:B5)').ok && g(mn, '=MIN(B2:B6)').ok, 'MIN: диапазон без одной ячейки не засчитан, даже если с этими числами минимум тот же; =MIN(B6;B2:B5) верно');
+const mx = { k: 'formula', key: '=MAX(B2:B6)-MIN(B2:B6)', at: 'B8', sh: { B1: 'Note', B2: '12', B3: '15', B4: '9', B5: '17', B6: '11' } };
+ok(!g(mx, '=MAX(B2:B5)-MIN(B2:B5)').ok && !g(mx, '=MAX(B3:B6)-MIN(B2:B6)').ok && g(mx, '=MAX(B2:B6)-MIN(B2:B6)').ok, 'размах MAX − MIN: диапазон без одной ячейки не засчитан');
 const fl = { k: 'formula', key: '=2*B1^2-3', at: 'B2', fill: 'H2', sh: { A1: 'x', B1: '-3', C1: '-2', D1: '-1', E1: '0', F1: '1', G1: '2', H1: '3', A2: 'f(x)' } };
 ok(g(fl, '=2*B1^2-3').ok && g(fl, '=2*B$1^2-3').ok && !g(fl, '=2*$B1^2-3').ok, 'формула для растягивания вправо: =2*B$1^2-3 тоже верна, =2*$B1^2-3 — нет');
 ok(/в H2 она превратится в «=2\*\$B1\^2-3».*Знак \$/.test(g(fl, '=2*$B1^2-3').msg.ru), '…и объяснение: в первой ячейке верно, а в H2 формула превратится в «=2*$B1^2-3»; знак $ мешает');

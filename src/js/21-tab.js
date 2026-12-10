@@ -298,6 +298,22 @@ function tabSame(base, mine, ref, targets, o) {
     if (!res.ok && k > 0) break;
     k++;
   }
+  /* then each data cell in turn much bigger and much smaller, the others as on the sheet: a range one cell short
+     (=MIN(B2:B5) for =MIN(B2:B6)) is caught even when the random numbers never made that cell the smallest */
+  if (res.ok) {
+    for (const a of data) {
+      for (const d of [1000, -1000]) {
+        const b = Object.assign({}, base); b[a] = String(tabNum(base[a]) + d).replace('.', ',');
+        const A = tabCalc(Object.assign({}, b, mine), () => 0.5), B = tabCalc(Object.assign({}, b, ref), () => 0.5);
+        if (targets.some(t => tabIsErr(B.v(t)))) continue;
+        for (const t of targets) {
+          const x = A.v(t), y = B.v(t);
+          if (!tabClose(x, y)) { res.ok = false; if (!res.first) res.first = { cell: t, trial: 'cell ' + a, mine: x, ref: y }; }
+        }
+        if (!res.ok) return res;
+      }
+    }
+  }
   return res;
 }
 /* the student's formula → a verdict for 05-grade.js. spec: { k: 'formula', key: '=3*A2+5', at: 'B2', sh: {cells}, fill: 'B9'?, fixed?: [...] } */
