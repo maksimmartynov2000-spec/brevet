@@ -66,7 +66,7 @@ function trimOld() {
    has touched the screen or the keyboard within the last minute: a phone left open on a task does not count. */
 let ACT = 0;
 ['pointerdown', 'keydown', 'input'].forEach(ev => document.addEventListener(ev, () => { ACT = Date.now(); }, true));
-const STUDY = /^#\/(t\/|pb\/|exam\/run|mots\/rev)/;
+const STUDY = /^#\/(t\/|pb\/|exam\/run|mots\/rev|lc\/|lab\/)/;
 setInterval(() => {
   if (!DB || READONLY || document.visibilityState !== 'visible' || Date.now() - ACT > 60000 || !STUDY.test(location.hash)) return;
   const lg = dayLog(); lg.sec = (lg.sec || 0) + 15; saveSoon();
@@ -75,14 +75,16 @@ setInterval(() => {
 /* ---------- a task of a topic that needs no calculator (Partie 1) ---------- */
 const rnd = () => Math.floor(Math.random() * 1e9);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* a type of the topic «as on the exam» (the live sheet and the Scratch editor are for training only) */
+const paperVi = t => { const vs = t.paper && t.paper.length ? t.paper : [0]; return vs[Math.floor(Math.random() * vs.length)]; };
 function noCalcItem(t) {
   for (let k = 0; k < 24; k++) {
-    const vi = Math.floor(Math.random() * t.variants), seed = rnd();
+    const vi = paperVi(t), seed = rnd();
     try { if (!t.gen(mkRng(seed), vi).calc) return { tid: t.id, vi, seed }; } catch (e) { /* try other numbers */ }
   }
   return null;
 }
-const isShort = t => !t.calc && t.ch !== 'lg';              /* can be asked in Partie 1: no calculator, and it is maths, not the language trainer */
+const isShort = t => !t.calc && t.ch !== 'lg' && t.paper.length > 0;              /* can be asked in Partie 1: no calculator, and it is maths, not the language trainer */
 
 /* ---------- readiness for the brevet ---------- */
 function ready() {
@@ -187,6 +189,7 @@ function renderPractice(fresh) {
   h += '<div class="ansbox' + (fs.length > 1 ? ' multi' : '') + '">' + fs.map((f, i) => '<div class="part' + partCls(i) + '">' + fieldHtml(f, 'f' + i, P.vals['f' + i], fieldState(i)) + '</div>').join('') + '</div>';
   h += '<div id="fb">' + fbHtml() + '</div>';
   h += '<div class="row qbtns">' + practiceButtons(t) + '</div>';
+  h += extraHtml(it, P, 'p');
   if (P.hint) h += '<div class="hints">' + t.hints.slice(0, P.hint).map((x, i) => '<div class="hint"><b>Подсказка ' + (i + 1) + '.</b> ' + rt(x) + '</div>').join('') + '</div>';
   if (P.sol) h += '<div class="solbox"><h3>Решение</h3><div class="ansline">Ответ: ' + answerHtml(it.ans) + '</div>' + solHtml(it) + '</div>';
   if (P.done || P.tries) h += '<button type="button" class="linkbtn" id="bReport">Нашёл ошибку в задании? Сообщить</button>';
@@ -205,6 +208,7 @@ function renderPractice(fresh) {
   if (b('bSol')) b('bSol').onclick = showSolution;
   if (b('bNext')) b('bNext').onclick = () => newQuestion();
   if (b('bSame')) b('bSame').onclick = () => newQuestion(true);
+  wireExtra($('#qcard'), it, P, 'p', () => renderPractice());
   if (b('bReport')) b('bReport').onclick = () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k]));
   P.switched = null;
 }
@@ -310,6 +314,7 @@ function renderProblem(fresh) {
     h += '<div class="ansbox' + (fs.length > 1 ? ' multi' : '') + '">' + fs.map((f, i) => '<div class="part' + (S.marks && S.marks[i] ? ' ' + S.marks[i] : '') + '">' + fieldHtml(f, 'q' + qi + 'f' + i, S.vals['q' + qi + 'f' + i], { mark: S.marks && S.marks[i], reveal: S.done && S.ok === false, lock: S.done }) + '</div>').join('') + '</div>';
     if (S.fb) h += '<div class="fb pop ' + S.fb.cls + '"><b class="t">' + S.fb.t + '</b>' + (S.fb.m ? '<span>' + S.fb.m + '</span>' : '') + '</div>';
     h += '<div class="row">' + (S.done ? '' : '<button class="btn primary" data-chk="' + qi + '">' + ico('check') + 'Проверить</button>') + (S.sol ? '' : '<button class="btn ghost" data-sol="' + qi + '">Решение</button>') + '</div>';
+    h += extraHtml(q, S, 'q' + qi);
     if (S.sol) h += '<div class="solbox"><div class="ansline">Ответ: ' + answerHtml(q.ans) + '</div>' + solHtml(q) + '</div>';
     if (S.done || S.tries) h += '<button type="button" class="linkbtn" data-rep="' + qi + '">Нашёл ошибку в задании? Сообщить</button>';
     h += '</section>';
@@ -328,6 +333,7 @@ function renderProblem(fresh) {
   wireFields($('#app'), all, false);
   $$('[data-chk]').forEach(b => b.onclick = () => checkProblemQ(+b.dataset.chk));
   $$('[data-sol]').forEach(b => b.onclick = () => { const S = Q2.st[+b.dataset.sol]; S.sol = true; if (!S.done) { S.done = true; S.ok = false; S.first = false; } finishProblemIfDone(); renderProblem(); });
+  p.qs.forEach((q, qi) => wireExtra($('#pq' + qi), q, Q2.st[qi], 'q' + qi, () => renderProblem()));
   if ($('#bAgain')) $('#bAgain').onclick = () => viewProblem(Q2.id);
   $$('[data-rep]').forEach(b => b.onclick = () => { const qi = +b.dataset.rep, S = Q2.st[qi]; reportIssue('Задача ' + Q2.id + ' («' + pb.ru + '»), номер ' + Q2.seed + ', вопрос ' + (qi + 1), p.qs[qi], Object.keys(S.vals).sort().map(k => S.vals[k])); });
 }

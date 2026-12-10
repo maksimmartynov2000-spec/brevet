@@ -119,6 +119,6 @@ automatisme({ n: 36, sec: OFF_PP, dom: 'fn', topics: ['fn.graphique-contexte', '
   fr: 'Exploiter un graphique représentant la dépendance de deux grandeurs pour lire et interpréter différentes valeurs sur l\'axe des abscisses ou l\'axe des ordonnées.',
   ru: 'По графику зависимости двух величин читать и объяснять значения на оси абсцисс и на оси ординат.' });
 
-automatisme({ n: 37, sec: OFF_AL, dom: 'al', topics: ['al.deplacement', 'al.scratch-lire', 'cl.programme-calcul'],
+automatisme({ n: 37, sec: OFF_AL, dom: 'al', topics: ['al.deplacement', 'al.coordonnees', 'al.stylo', 'al.scratch-lire', 'cl.programme-calcul'],
   fr: 'Interpréter une suite d\'instructions : programme de calcul, déplacement, construction géométrique.',
   ru: 'Понимать последовательность команд: программу вычислений, перемещение, геометрическое построение.' });

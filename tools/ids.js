@@ -9,7 +9,7 @@ const A = require('../tests/load')();
 
 const file = path.resolve(__dirname, '..', 'src', 'content', '00-ids.js');
 const cur = A.IDX.slice();
-const all = A.TOPICS.map((t) => t.id).concat(A.PROBLEMS.map((p) => p.id));
+const all = A.TOPICS.map((t) => t.id).concat(A.PROBLEMS.map((p) => p.id)).concat(A.LECONS.map((l) => l.id));
 const add = all.filter((id) => !cur.includes(id));
 const dup = cur.filter((id, i) => cur.indexOf(id) !== i);
 if (dup.length) { console.log('Повторы в 00-ids.js: ' + dup.join(', ')); process.exit(2); }

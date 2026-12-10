@@ -65,7 +65,7 @@ const lexEntry = idx => (idx >= 0 ? LEXI[idx] : null);
 const lexLemma = e => String(e.f).split('|')[0];
 /* every word of a text that has no entry — for the tests */
 function lexUnknown(text) {
-  const plain = String(text).replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ' ').replace(/<[^>]+>/g, ' ')
+  const plain = String(text).replace(/`[^`\n]*`/g, ' ').replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ' ').replace(/<code[^>]*>.*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&[a-z]+;/g, ' ');
   const toks = lexTokens(plain); const out = [];
   toks.forEach((t, i) => { if (!lexSkip(t.w) && !lexFind(toks, i)) out.push(t.w); });

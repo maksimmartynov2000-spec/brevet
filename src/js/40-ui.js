@@ -50,7 +50,7 @@ const ico = (k, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox=
 /* French typography, so a line never starts with « : » or « € »: no-break spaces before : ; ? ! » and after «,
    and between a number and its unit (formulas in $…$ are left as they are) */
 const FR_UNIT = /(\d) (?=(?:mm|cm|dm|km|m|g|kg|mg|t|L|mL|cL|dL|h|min|s|ms|€|%|°|ha|ans?|jours?|élèves|personnes|euros)(?![\wÀ-ÿ]))/g;
-function frTypo(s) { return String(s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([:;?!»])/g, ' $1').replace(/« /g, '« ').replace(FR_UNIT, '$1 ')).join(''); }
+function frTypo(s) { return String(s).split(/(`[^`\n]*`|\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([:;?!»])/g, ' $1').replace(/« /g, '« ').replace(FR_UNIT, '$1 ')).join(''); }
 function bt(o, cls) {
   if (o == null) return '';
   if (typeof o === 'object' && o.fr !== o.ru) o = { fr: frTypo(o.fr), ru: o.ru };
@@ -154,10 +154,13 @@ function shell(html, cls) {
 /* ---------- router ---------- */
 const ROUTES = [];   /* [regexp, view(match)] — filled by the screens */
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
+/* a link into the app (#/ch/tb from the old «Tableur Brevet», a printed sheet…) opened before signing in: opened after it */
+let LOGIN_NEXT = null;
+const loginNext = () => { const h = LOGIN_NEXT; LOGIN_NEXT = null; return h || '#/'; };
 function route() {
   closeSheet(); stopTimer(); swStop(); closeWord();
   const h = location.hash || '#/';
-  if (!DB && !/^#\/(login|install)/.test(h)) return viewLogin();
+  if (!DB && !/^#\/(login|install)/.test(h)) { if (h !== '#/') LOGIN_NEXT = h; return viewLogin(); }
   for (const [re, fn] of ROUTES) { const m = re.exec(h); if (m) return fn(m); }
   return go('#/');
 }

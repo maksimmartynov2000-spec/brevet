@@ -7,7 +7,8 @@ chapter({ id: 'fn', ru: 'Функции', fr: 'Fonctions' });
 chapter({ id: 'st', ru: 'Статистика и вероятности', fr: 'Statistiques et probabilités' });
 chapter({ id: 'gm', ru: 'Величины и измерения', fr: 'Grandeurs et mesures' });
 chapter({ id: 'ge', ru: 'Геометрия', fr: 'Espace et géométrie' });
-chapter({ id: 'al', ru: 'Алгоритмы и таблицы', fr: 'Algorithmique et tableur' });
+chapter({ id: 'tb', ru: 'Таблицы (tableur)', fr: 'Le tableur' });                 /* v4: the spreadsheet, with a live sheet */
+chapter({ id: 'al', ru: 'Scratch', fr: 'Algorithmique et programmation' });          /* v4: Scratch, with an editor and a stage */
 chapter({ id: 'lg', ru: 'Язык бревета', fr: 'La langue du brevet' });   /* command words, connectors, how to write an answer in French */
 
 /* ===================== MODEL TOPIC (the other content files follow the same style) ===================== */
@@ -92,9 +93,3 @@ fiche({ ch: 'nc', id: 'nc.fractions', ru: 'Дроби', fr: 'Les fractions', bod
     'Pour multiplier deux fractions, on multiplie les numérateurs entre eux et les dénominateurs entre eux.',
     'Diviser par une fraction revient à multiplier par son inverse.',
     'Une fraction est irréductible lorsque son numérateur et son dénominateur n\'ont pas d\'autre diviseur commun que 1.'] });
-gloss('une fraction irréductible', 'несократимая дробь', 'числитель и знаменатель не имеют общих делителей, кроме 1');
-gloss('le numérateur', 'числитель');
-gloss('le dénominateur', 'знаменатель');
-gloss('la moyenne', 'среднее значение', 'сумма значений, делённая на их количество');
-gloss('la médiane', 'медиана', 'значение посередине упорядоченного ряда');
-gloss('l\'étendue', 'размах', 'наибольшее значение минус наименьшее');

@@ -19,7 +19,7 @@ function pickShort(n, plan, filter) {
   const take = chs => { const c = shuffle(pool.filter(t => chs.includes(t.ch) && !used.has(t.id))); return c.find(t => !isM(t.id)) || c[0]; };
   (plan || []).slice(0, n).forEach(slot => { const t = take(slot.split('|')); if (t) { used.add(t.id); out.push(t); } });
   while (out.length < n) { const t = shuffle(pool.filter(x => !used.has(x.id)))[0]; if (!t) break; used.add(t.id); out.push(t); }
-  return out.map(t => noCalcItem(t) || { tid: t.id, vi: 0, seed: rnd() });
+  return out.map(t => noCalcItem(t) || { tid: t.id, vi: paperVi(t), seed: rnd() });
 }
 function pickProblems(n) {
   const byCh = {}; shuffle(PROBLEMS).forEach(p => { (byCh[p.ch] = byCh[p.ch] || []).push(p); });
@@ -33,7 +33,7 @@ function newExam(mode) {
   if (mode === 'p1' || mode === 'blanc') parts.push({ kind: 'short', title: 'Partie 1 — Automatismes', pts: 6, dur: 20 * 60, items: pickShort(9, P1_PLAN, short) });
   if (mode === 'quick') parts.push({ kind: 'short', title: 'Экспресс', pts: 6, dur: 10 * 60, items: pickShort(6, shuffle(P1_PLAN).slice(0, 6), short) });
   if (mode === 'diag') {
-    const items = []; CHAPTERS.filter(c => c.id !== 'lg').forEach(c => { [1, 2].forEach(l => { const ts = shuffle(TOPICS.filter(t => t.ch === c.id && t.lvl === l)); if (ts[0]) items.push({ tid: ts[0].id, vi: Math.floor(Math.random() * ts[0].variants), seed: rnd() }); }); });
+    const items = []; CHAPTERS.filter(c => c.id !== 'lg').forEach(c => { [1, 2].forEach(l => { const ts = shuffle(TOPICS.filter(t => t.ch === c.id && t.lvl === l && t.paper.length)); if (ts[0]) items.push({ tid: ts[0].id, vi: paperVi(ts[0]), seed: rnd() }); }); });
     parts.push({ kind: 'short', title: 'Стартовая проверка', pts: 0, dur: 0, items });
   }
   if (mode === 'p2' || mode === 'blanc') parts.push({ kind: 'prob', title: 'Partie 2 — Raisonnement et résolution de problèmes', pts: 12, dur: 100 * 60, probs: pickProblems(4) });
@@ -111,7 +111,7 @@ function answeredCount() {
   return [a, n];
 }
 const progressText = () => { const [a, n] = answeredCount(); return 'Отвечено ' + a + ' из ' + n; };
-window.appBusy = () => !!(DB && DB.cur && /^#\/exam\/run/.test(location.hash));
+window.appBusy = () => !!(DB && DB.cur && /^#\/exam\/run/.test(location.hash)) || /^#\/(lc|lab)\//.test(location.hash);    /* a mock, a lesson, the sandbox */
 
 /* ---------- hand in a part; after the last part — the result ---------- */
 function handIn(timeUp) {

@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 META = re.compile(r'(<meta name="app-build" content=")([^"]*)(">)')
-LIMIT_KB = 3400  # следим за размером: страница целиком скачивается при первом открытии (по сети идёт сжатой, примерно впятеро меньше)
+LIMIT_KB = 4400  # следим за размером: страница целиком скачивается при первом открытии (по сети идёт сжатой, примерно втрое меньше; с версии 4 — главы «Таблицы» и «Scratch»)
 
 
 def read(p: Path) -> str:

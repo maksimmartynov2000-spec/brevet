@@ -222,6 +222,10 @@ function grade(spec, input) {
   if (spec.k === 'dur') return gradeDur(spec, input);
   if (spec.k === 'ratio') return gradeRatio(spec, input);
   if (spec.k === 'list') return gradeList(spec, input);
+  /* the tableur and Scratch: src/js/21-tab.js, src/js/22-scr.js */
+  if (spec.k === 'formula') return tabGradeFormula(spec, input);
+  if (spec.k === 'sheet') return tabGradeSheet(spec, input);
+  if (spec.k === 'scratch') return scrGrade(spec, input);
   if (!raw) return R_NO(GM('Type your answer.', 'Введи ответ.'), { empty: true });
   try {
     if (spec.k === 'expr') return gradeExpr(spec, raw);
@@ -517,6 +521,8 @@ function keyInput(spec) {
   if (spec.k === 'order') return spec.items.map((_, i) => i).join(',');
   if (spec.k === 'time') return (spec.fmt === '24' ? clock24 : clock12)(+spec.key);
   if (spec.k === 'dur') return durStr(+spec.key, spec.u || 'hm');
+  if (spec.k === 'sheet') return JSON.stringify(spec.key);
+  if (spec.k === 'scratch') return JSON.stringify(spec.mode === 'fill' ? spec.key : spec.ref);
   return String(spec.key);
 }
 

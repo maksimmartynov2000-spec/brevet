@@ -1517,34 +1517,3 @@ fiche({ ch: 'nc', id: 'nc.arithmetique', ru: 'Делители и простые
     'Un nombre entier est divisible par 2 s\'il se termine par 0, 2, 4, 6 ou 8 ; par 5 s\'il se termine par 0 ou 5 ; par 3 (par 9) si la somme de ses chiffres est divisible par 3 (par 9).',
     'Un nombre premier est un nombre entier qui a exactement deux diviseurs : 1 et lui-même.',
     'Tout nombre entier supérieur ou égal à 2 se décompose en un produit de facteurs premiers, et cette décomposition est unique : $360=2^3*3^2*5$.'] });
-
-/* ===================== DICTIONARY ===================== */
-gloss('un nombre relatif', 'относительное число', 'число со знаком «+» или «−»: −4,7 ; 3');
-gloss('l\'opposé', 'противоположное число', 'то же расстояние до нуля, другой знак: −5 и 5, в сумме 0');
-gloss('l\'inverse', 'обратное число', 'произведение с числом равно 1: 2/3 и 3/2');
-gloss('la somme', 'сумма', 'результат сложения');
-gloss('la différence', 'разность', 'результат вычитания');
-gloss('le produit', 'произведение', 'результат умножения');
-gloss('le quotient', 'частное', 'результат деления');
-gloss('les priorités opératoires', 'порядок действий', 'скобки, потом × и ÷, потом + и −');
-gloss('la moitié, le tiers, le quart', 'половина, треть, четверть');
-gloss('le dixième, le centième, le millième', 'десятая, сотая, тысячная', 'доли единицы и разряды после запятой');
-gloss('l\'abscisse', 'абсцисса', 'число, которым отмечена точка на числовой прямой');
-gloss('une droite graduée', 'числовая прямая с делениями', 'цена деления — разность двух подписанных чисел, делённая на число промежутков между ними');
-gloss('l\'écriture décimale', 'десятичная запись', 'запись числа с запятой: 3/4 = 0,75');
-gloss('le carré d\'un nombre', 'квадрат числа', '7² = 7 × 7 = 49 (не удвоение: 7 × 2 = 14)');
-gloss('le double, le triple', 'удвоенное и утроенное число', 'n × 2 и n × 3');
-gloss('l\'ordre croissant', 'порядок возрастания', 'от меньшего к большему; décroissant — от большего к меньшему');
-gloss('une puissance', 'степень', '2⁵ — пятая степень числа 2');
-gloss('l\'exposant', 'показатель степени', 'в 2⁵ это 5');
-gloss('la notation scientifique', 'научная запись (стандартный вид числа)', 'a × 10ⁿ, где 1 ≤ a < 10');
-gloss('la racine carrée', 'квадратный корень', '√49 = 7, потому что 7² = 49');
-gloss('un carré parfait', 'полный квадрат', 'квадрат целого числа: 1, 4, 9, 16…');
-gloss('un diviseur', 'делитель', '3 — делитель 12');
-gloss('un multiple', 'кратное', '12 — кратное 3');
-gloss('un nombre premier', 'простое число', 'ровно два делителя: 1 и само число');
-gloss('la décomposition en produit de facteurs premiers', 'разложение на простые множители', '60 = 2² × 3 × 5');
-gloss('la division euclidienne', 'деление с остатком', '145 = 12 × 12 + 1: частное 12, остаток 1');
-gloss('le reste', 'остаток', 'при делении с остатком он меньше делителя');
-gloss('l\'arrondi', 'округлённое значение', 'ближайшее число с нужной точностью');
-gloss('la troncature', 'усечение', 'отбросить цифры после нужного разряда, не округляя');

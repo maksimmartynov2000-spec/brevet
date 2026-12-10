@@ -32,16 +32,16 @@ function wireNewProfile() {
     if (pin.value && pin.value.length !== 4) { pin.focus(); return toast('PIN — ровно 4 цифры (или оставь пустым)'); }
     if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
     await createProfile(nm, pin.value || null);
-    document.documentElement.classList.remove('nologin'); go('#/');
+    document.documentElement.classList.remove('nologin'); go(loginNext());
   };
   if ($('#npMove')) $('#npMove').onclick = moveInSheet;
 }
 function enterProfile(id) {
   const p = profOf(id); if (!p) return;
-  if (!p.pin) { openProfile(id); document.documentElement.classList.remove('nologin'); return go('#/'); }
+  if (!p.pin) { openProfile(id); document.documentElement.classList.remove('nologin'); return go(loginNext()); }
   pinSheet(p.name, async pin => {
     if (Date.now() < PINTRY.until) { toast('Подожди немного и попробуй снова'); return false; }
-    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); openProfile(id); document.documentElement.classList.remove('nologin'); go('#/'); return true; }
+    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); openProfile(id); document.documentElement.classList.remove('nologin'); go(loginNext()); return true; }
     PINTRY.n++; if (PINTRY.n >= 5) { PINTRY.until = Date.now() + 30000; PINTRY.n = 0; toast('5 неверных попыток — подожди 30 секунд'); }
     return false;
   }, () => forgotPin(p));
@@ -185,8 +185,6 @@ function viewProg() {
     return '<a class="card chcard" href="#/ch/' + c.id + '"><span class="chtop"><span class="chnum">Глава ' + (i + 1) + '</span><span class="chtitle">' + esc(c.ru) + '</span><span class="chru" lang="fr">' + esc(c.fr) + '</span></span><span class="bar"><i style="width:' + pct(m, n) + '%"></i></span><span class="meta">тем освоено ' + m + ' из ' + n + (np ? ' · задач: ' + np : '') + (due ? ' · <b class="duec">повторить: ' + due + '</b>' : '') + '</span></a>';
   }).join('') + '</div>';
   if (AUTOS.length) { const a = autosDone(); h += '<a class="card rcard" href="#/officiel"><span class="lic">' + ico('list') + '</span><span class="lt"><b>Автоматизмы: список министерства</b><span class="muted">' + AUTOS.length + ' умений для Partie 1 — освоено ' + a + '</span></span></a>'; }
-  h += '<a class="card rcard" href="#/dico"><span class="lic">' + ico('dico') + '</span><span class="lt"><b>Словарик FR → RU</b><span class="muted">' + GLOSS.length + ' ' + plural(GLOSS.length, 'термин', 'термина', 'терминов') + ' из заданий бревета</span></span></a>';
-  h += '<a class="card rcard" href="' + APP.tableur + '" target="_blank" rel="noopener"><span class="lic">' + ico('grid') + '</span><span class="lt"><b>Tableur Brevet</b><span class="muted">Отдельный тренажёр по таблицам (tableur): формулы, растягивание, функции</span></span>' + ico('link') + '</a>';
   shell(h);
   const all = TOPICS.map(t => ({ k: plainKey(t.ru + ' ' + t.fr + ' ' + CH(t.ch).ru), html: topicRow(t) })).concat(PROBLEMS.map(p => ({ k: plainKey(p.ru + ' ' + p.fr + ' ' + p.src + ' задача'), html: probRow(p) })));
   $('#pq').addEventListener('input', e => {
@@ -204,7 +202,9 @@ function viewChapter(id) {
   chrome({ title: c.ru, back: '#/prog', tab: 1 });
   const [m, n] = chProgress(id);
   let h = '<section class="card hero"><div class="htx"><span class="chnum">Глава ' + chNum(id) + '</span><b class="h2">' + esc(c.ru) + '</b><span class="frn" lang="fr">' + esc(c.fr) + '</span></div><div class="bar"><i style="width:' + pct(m, n) + '%"></i></div>' +
-    '<div class="row"><a class="btn primary" href="#/t/mix:' + id + '">' + ico('play') + 'Вперемешку</a>' + (FICHES.some(f => f.ch === id) ? '<a class="btn" href="#/fiche/' + id + '">' + ico('book') + 'Шпаргалка</a>' : '') + '</div></section>';
+    '<div class="row"><a class="btn primary" href="#/t/mix:' + id + '">' + ico('play') + 'Вперемешку</a>' + (FICHES.some(f => f.ch === id) ? '<a class="btn" href="#/fiche/' + id + '">' + ico('book') + 'Шпаргалка</a>' : '') +
+    (LAB[id] ? '<a class="btn" href="#/lab/' + id + '">' + ico(LAB[id].ic) + 'Песочница</a>' : '') + '</div></section>';
+  h += lessonsHtml(id);
   [[1, 'База', 'то, на чём держится всё остальное'], [2, 'Уровень бревета', 'как на экзамене']].forEach(([l, nm, sub]) => {
     const ts = TOPICS.filter(t => t.ch === id && t.lvl === l); if (!ts.length) return;
     h += '<div class="sechead">' + nm + '<span class="secsub">' + sub + '</span></div><div class="skills">' + ts.map(topicRow).join('') + '</div>';
@@ -335,15 +335,6 @@ function viewFiche(ch) {
     (f.frs && f.frs.length ? '<div class="redac"><div class="chl">По-французски — как писать на экзамене</div><div class="redtx frtx" lang="fr">' + f.frs.map(t => '<p>' + rt(frTypo(t)) + '</p>').join('') + '</div></div>' : '') +
     '</details>').join('') + '</section>');
 }
-const glossKey = s => s.toLowerCase().replace(/^(le |la |les |l'|l’|un |une |des )/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-function viewDico() {
-  chrome({ title: 'Словарик', back: '#/prog', tab: 1 });
-  const list = GLOSS.slice().sort((a, b) => glossKey(a.fr).localeCompare(glossKey(b.fr)));
-  shell('<section class="card"><input class="inp plain" id="dq" type="search" placeholder="Поиск: médiane, медиана…" autocomplete="off" inputmode="search"></section><div class="card dico" id="dl"></div>');
-  const draw = q => { q = (q || '').trim().toLowerCase(); const k = glossKey(q); const xs = list.filter(g => !q || glossKey(g.fr).includes(k) || g.ru.toLowerCase().includes(q)); $('#dl').innerHTML = xs.length ? xs.map(g => '<div class="dw"><b lang="fr">' + esc(g.fr) + '</b><span>' + esc(g.ru) + '</span>' + (g.note ? '<small class="muted">' + rt(g.note) + '</small>' : '') + '</div>').join('') : '<p class="muted">Ничего не нашлось</p>'; };
-  draw(''); $('#dq').addEventListener('input', e => draw(e.target.value));
-}
-
 /* ---------- how to add the app to the home screen ---------- */
 function viewInstall(first) {
   chrome({ title: 'Установка', back: first ? null : '#/me', tab: -1 });
@@ -371,7 +362,6 @@ ROUTES.push(
   [/^#\/me$/, () => viewMe()],
   [/^#\/settings$/, () => viewSettings()],
   [/^#\/data$/, () => viewData()],
-  [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])],
-  [/^#\/dico$/, () => viewDico()]
+  [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])]
 );
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1F3558"/><text x="32" y="45" text-anchor="middle" font-family="Lora B, Georgia, serif" font-weight="600" font-size="38" fill="#FBFAF7">B</text><circle cx="49" cy="46" r="4.5" fill="#E3A94B"/></svg>';

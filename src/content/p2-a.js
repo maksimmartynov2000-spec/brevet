@@ -1010,7 +1010,7 @@ paProb({ id: 'p2.photos', ch: 'al', lvl: 2, pts: 5,
   } });
 
 /* ---------- p2.tableur-prog : programme à deux branches, formule de tableur, forme factorisée, équation produit ---------- */
-paProb({ id: 'p2.tableur-prog', ch: 'al', lvl: 2, pts: 4,
+paProb({ id: 'p2.tableur-prog', ch: 'tb', lvl: 2, pts: 4,
   ru: 'Программа и электронная таблица', fr: 'Un programme et un tableur',
   src: 'Asie 2026 · exercice 3',
   gen(r) {
@@ -1071,13 +1071,3 @@ paProb({ id: 'p2.tableur-prog', ch: 'al', lvl: 2, pts: 4,
           '$x=' + root + '$ ou $x=' + (-s) + '$',
           'Les solutions sont $' + root + '$ et $' + (-s) + '$ : ce sont les nombres pour lesquels les programmes A et B donnent 0.'] }] };
   } });
-
-/* ===================== DICTIONARY ===================== */
-gloss('le débit', 'расход (производительность насоса)', 'объём, проходящий за единицу времени, например м³ в час');
-gloss('un forfait', 'фиксированная плата', 'одна сумма за всё, независимо от количества');
-gloss('un abonnement', 'абонемент, подписка');
-gloss('une remise', 'скидка');
-gloss('le dénivelé', 'перепад высот');
-gloss('la pente', 'уклон', 'перепад высот ÷ горизонтальная длина, часто в %');
-gloss('un aller-retour', 'поездка туда и обратно');
-gloss('étirer une formule', 'протянуть формулу (в таблице)', 'скопировать формулу в соседние ячейки; ссылки вроде A2 сдвигаются на A3, A4…');

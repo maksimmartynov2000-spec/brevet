@@ -134,8 +134,8 @@ const layoutCheck = (page, key) => page.evaluate((k) => {
   const browser = await chromium.launch({ env: Object.assign({}, process.env, { LANG: process.env.LANG || 'C.UTF-8' }) });
   const IPHONE = { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce', acceptDownloads: true };
   const topic = 'f:' + [0, 1, 2, 0, 1, 2, 0, 1].map((v, i) => 'nc.frac-addsub,' + v + ',' + (i + 1).toString(36)).join(';');
-  /* a mixed sheet with what is hard to draw: roots, powers, scientific notation, figures, graphs, tables */
-  const mixed = 'f:' + ['nc.racines,0', 'nc.racines,1', 'nc.puissances,0', 'nc.sci,1', 'cl.identites,0', 'ge.pythagore-calc,0', 'ge.thales,0', 'ge.trigo-calcul,1', 'fn.lecture-graphe,0', 'pp.tableau,0', 'st.mediane-tableau,0', 'st.diagrammes,0']
+  /* a mixed sheet with what is hard to draw: roots, powers, scientific notation, figures, graphs, tables, spreadsheets, Scratch scripts */
+  const mixed = 'f:' + ['nc.racines,0', 'nc.racines,1', 'nc.puissances,0', 'nc.sci,1', 'cl.identites,0', 'ge.pythagore-calc,0', 'ge.thales,0', 'ge.trigo-calcul,1', 'fn.lecture-graphe,0', 'pp.tableau,0', 'st.mediane-tableau,0', 'st.diagrammes,0', 'tb.ecrire,0', 'tb.etirer,1', 'al.polygones,0', 'al.variables,1']
     .map((x, i) => x + ',' + (101 + i * 7).toString(36)).join(';');
   const pics = {};
 
@@ -218,6 +218,15 @@ const layoutCheck = (page, key) => page.evaluate((k) => {
       await page.click('#pdfK'); await page.waitForFunction(() => window.__shared, null, { timeout: 120000 });
       checkPdf('light-mixed-key-sol-ru', Buffer.from((await sharedFile(page)).b64, 'base64'), { min: 2, max: 12 });
       await page.click('[data-o="ru"]'); await page.waitForTimeout(200);
+      /* Partie 2 problems with a spreadsheet and with Scratch scripts and scenes: the sheet of tasks */
+      for (const pid of ['p2.reseaux-sociaux', 'p2.motifs-losanges', 'p2.frises']) {
+        await page.evaluate((s) => go('#/pr/' + s), 'p:' + pid + ',2s'); await page.waitForTimeout(500);
+        await fakeShare(page, true);
+        await page.click('#pdfT'); await page.waitForFunction(() => window.__shared, null, { timeout: 120000 });
+        checkPdf('light-' + pid.slice(3), Buffer.from((await sharedFile(page)).b64, 'base64'), { min: 1, max: 5 });
+        const lp = await layoutCheck(page, false);
+        ok(!lp.over && !lp.empty && lp.items === lp.want, pid + ': вёрстка задачи — ' + lp.n + ' стр., все ' + lp.want + ' вопросов на месте, ни одна страница не переполнена');
+      }
     }
 
     /* light paper also in the dark theme: every page of the topic sheet and the first and last of the Brevet blanc */

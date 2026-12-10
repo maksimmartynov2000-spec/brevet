@@ -26,6 +26,16 @@ function keyTex(spec, it) {
 }
 const unitTex = u => u ? '\\;\\text{' + String(u).replace(/%/g, '\\%').replace(/€/g, '€').replace(/²/g, '}^2\\text{').replace(/³/g, '}^3\\text{') + '}' : '';
 function answerHtml(spec) {
+  if (spec.k === 'formula') return '<code class="xcode">' + esc(tabNorm(spec.key)) + '</code>' + (spec.fill ? ' <span class="muted">в ' + spec.at + ', затем копия до ' + spec.fill + '</span>' : '');
+  if (spec.k === 'sheet') {
+    /* one formula copied over a range: the first cell and «копия до …»; otherwise every cell */
+    const tg = [].concat(...spec.tg.map(tabCells)), f = tg[0], one = c => esc(tabNorm(spec.key[c] == null ? '' : spec.key[c]));
+    const fill = tg.length > 1 && spec.tg.length === 1 && String(spec.key[f] || '').trim()[0] === '=' && tg.every(a => tabNorm(tabFill({ [f]: spec.key[f] }, f, tg[tg.length - 1])[a] || '') === tabNorm(spec.key[a] || ''));
+    if (fill || tg.length === 1) return f + ': <code class="xcode">' + one(f) + '</code>' + (fill ? ' <span class="muted">и копия до ' + tg[tg.length - 1] + '</span>' : '');
+    return tg.map(a => a + ': <code class="xcode">' + one(a) + '</code>').join(' · ');
+  }
+  if (spec.k === 'scratch') return spec.mode === 'fill' ? (() => { const lab = scrBlankLab(spec.prog); return scrBlanks(spec.prog).map(b => lab(b) + ' ' + (b.t === 'b' ? '<span class="muted">блок</span> «' + esc(scrBlockText(b.opts[+spec.key[b.q]])) + '»' : '<b>' + esc(scrNumS(spec.key[b.q])) + '</b>')).join(' · '); })()
+    : '<div class="figw">' + scrFig(spec.ref) + '</div>';
   if (spec.k === 'multi') return spec.parts.map(p => (p.lab ? bt(p.lab) + ' ' : '') + answerHtml(p.spec)).join('<br>');
   if (spec.k === 'mcq') return '<b>' + 'ABCDEFGH'[spec.c] + '.</b> ' + bt(spec.opts[spec.c]);
   if (spec.k === 'order') return '<ol class="ordok">' + spec.items.map(s => '<li>' + bt(s) + '</li>').join('') + '</ol>';
@@ -94,7 +104,12 @@ function fieldHtml(f, id, val, st) {
     if (pool.length) h += '<div class="ordpool">' + pool.map(k => '<button type="button" class="ordit" data-ordadd="' + k + '" data-for="' + id + '"' + (lock ? ' disabled' : '') + '>' + bt(sp.items[k]) + '</button>').join('') + '</div>';
     return h + '</div>';
   }
+  if (sp.k === 'sheet') return h + '<div class="xlive" data-xs="' + id + '"></div>';
+  if (sp.k === 'scratch' && sp.mode !== 'fill') return h + '<div class="sxed" data-sxe="' + id + '"></div>';
+  if (sp.k === 'scratch') return h + scrFillHtml(sp, id, val, st);
   const cls = st && st.mark ? (st.mark === 'ok' ? ' ok' : ' bad') : '';
+  if (sp.k === 'formula') return h + '<div class="unitrow fxrow"><span class="xnm">' + esc(sp.at) + '</span><span class="xfx">fx</span>' +
+    '<input class="inp fx' + cls + '" id="' + id + '" data-field="' + id + '" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="' + (ownKb() ? 'none' : 'text') + '" value="' + esc(val || '') + '"' + (st && st.lock ? ' readonly' : '') + ' aria-label="формула для ячейки ' + esc(sp.at) + '"></div>';
   h += '<div class="unitrow">' + (sp.pre ? '<span class="unit pre">' + esc(sp.pre) + '</span>' : '') +
     '<input class="inp' + cls + '" id="' + id + '" data-field="' + id + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="' + (ownKb() ? 'none' : 'text') + '" value="' + esc(val || '') + '"' + (st && st.lock ? ' readonly' : '') + ' aria-label="ответ">' +
     (sp.unit ? '<span class="unit">' + esc(sp.unit) + '</span>' : '') + '</div>';
@@ -104,7 +119,7 @@ function fieldHtml(f, id, val, st) {
 }
 function updatePreview(inp) {
   const id = inp.dataset.field, spec = FIELD_SPEC[id]; const pv = document.getElementById('pv-' + id); if (!pv || !spec) return;
-  const v = inp.value.trim(); if (!v || inp.readOnly || /^-?\d+([.,]\d+)?$/.test(v)) { pv.innerHTML = ''; return; }
+  const v = inp.value.trim(); if (!v || inp.readOnly || /^-?\d+([.,]\d+)?$/.test(v) || spec.k === 'formula' || spec.k === 'scratch') { pv.innerHTML = ''; return; }
   try { pv.innerHTML = K(previewTex(spec, v.replace(/(\d),(\d)/g, '$1.$2'))); }
   catch (e) { pv.innerHTML = e && e.merr ? '<span class="err">' + esc(e.ru) + '</span>' : ''; }
 }
@@ -115,9 +130,28 @@ function wireFields(root, vals, lockAll) {
   if (VIEW.words) wrapWords(root);
   $$('input.inp', root).filter(once).forEach(inp => {
     updatePreview(inp);
-    inp.addEventListener('input', () => { vals[inp.dataset.field] = inp.value; updatePreview(inp); if (ON_INPUT) ON_INPUT(inp.dataset.field); });
+    inp.addEventListener('input', () => {
+      const id = inp.dataset.field;
+      if (inp.dataset.sub) { const o = jsonOr(vals[id], {}); o[inp.dataset.sub] = inp.value; vals[id] = JSON.stringify(o); } else vals[id] = inp.value;
+      updatePreview(inp); if (ON_INPUT) ON_INPUT(id);
+    });
     inp.addEventListener('focus', () => { if (inp.readOnly) return; ACTIVE = inp; showKb(FIELD_VARS[inp.dataset.field] || [], FIELD_SPEC[inp.dataset.field]); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enterKey(); } });
+  });
+  $$('[data-sopt]', root).filter(once).forEach(b => b.addEventListener('click', () => {
+    if (lockAll || b.disabled) return; const id = b.dataset.for, o = jsonOr(vals[id], {}); o[b.dataset.sub] = b.dataset.sopt; vals[id] = JSON.stringify(o);
+    $$('[data-for="' + id + '"][data-sub="' + b.dataset.sub + '"]', root).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+    vib(8); if (ON_INPUT) ON_INPUT(id);
+  }));
+  $$('[data-xs]', root).filter(once).forEach(el => {
+    const id = el.dataset.xs, sp = FIELD_SPEC[id];
+    xsMount(el, id, { sh: sp.sh, typed: jsonOr(vals[id], {}), tg: sp.tg, edit: sp.edit, cols: sp.cols, rows: sp.rows, lock: !!lockAll, sig: sp,
+      onChange: t => { vals[id] = JSON.stringify(t); if (ON_INPUT) ON_INPUT(id); } });
+  });
+  $$('[data-sxe]', root).filter(once).forEach(el => {
+    const id = el.dataset.sxe, sp = FIELD_SPEC[id];
+    sxMount(el, id, { spec: sp, prog: jsonOr(vals[id], null) || scrCopy(sp.prog || SB.prog([SB.flag()])), lock: !!lockAll, sig: sp,
+      onChange: pr => { vals[id] = JSON.stringify(pr); if (ON_INPUT) ON_INPUT(id); } });
   });
   $$('[data-opt]', root).filter(once).forEach(b => b.addEventListener('click', () => {
     if (lockAll || b.disabled) return; const id = b.dataset.for; vals[id] = b.dataset.opt;
@@ -147,6 +181,13 @@ const KEYS = [
 function showKb(vars, spec) {
   const kb = $('#kb');
   if (!ownKb()) { kb.hidden = true; document.documentElement.style.setProperty('--kb-h', '0px'); if (ACTIVE && ACTIVE.inputMode === 'none') ACTIVE.inputMode = 'text'; return; }
+  if (isTabSpec(spec)) {
+    kb.innerHTML = kbTabHtml(spec); kb.hidden = false; document.documentElement.classList.add('kbon');
+    document.documentElement.style.setProperty('--kb-h', kb.offsetHeight + 'px');
+    $$('.k', kb).forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => keyPress(b.dataset.k)); });
+    if (ACTIVE) { const r = ACTIVE.getBoundingClientRect(); const lim = window.innerHeight - kb.offsetHeight - 80; if (r.bottom > lim) window.scrollBy({ top: r.bottom - lim, behavior: 'smooth' }); }
+    return;
+  }
   const vs = (vars || []).slice(0, 4);
   let h = '<div class="in">' + KEYS.map(([l, c, v]) => '<button type="button" class="k ' + (c || '') + '" data-k="' + esc(v || l) + '" aria-label="' + esc(l) + '">' + l + '</button>').join('');
   vs.forEach(v => h += '<button type="button" class="k v" data-k="' + v + '">' + v + '</button>');
@@ -158,15 +199,16 @@ function showKb(vars, spec) {
   if (ACTIVE) { const r = ACTIVE.getBoundingClientRect(); const lim = window.innerHeight - kb.offsetHeight - 80; if (r.bottom > lim) window.scrollBy({ top: r.bottom - lim, behavior: 'smooth' }); }
 }
 function hideKb() { const kb = $('#kb'); if (kb) kb.hidden = true; document.documentElement.classList.remove('kbon'); document.documentElement.style.setProperty('--kb-h', '0px'); if (ACTIVE) ACTIVE.blur(); ACTIVE = null; }
-document.addEventListener('pointerdown', e => { if (!ACTIVE) return; if (e.target.closest('#kb') || e.target.closest('input.inp') || e.target.closest('button')) return; hideKb(); });
+document.addEventListener('pointerdown', e => { if (!ACTIVE) return; if (e.target.closest('#kb') || e.target.closest('input.inp, input.xin, .xlive') || e.target.closest('button')) return; hideKb(); });
 function keyPress(k) {
   const el = ACTIVE; if (!el) return;
-  if (k === 'ENTER') return enterKey();
+  if (k === 'ENTER') return el.dataset.xin ? xsEnter(el.dataset.xin) : enterKey();
   if (k === 'HIDE') return hideKb();
   const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
   if (k === 'BK') { if (s === e && s > 0) el.setRangeText('', s - 1, s, 'end'); else el.setRangeText('', s, e, 'end'); }
   else if (k === 'L') { const p = Math.max(0, s - 1); el.setSelectionRange(p, p); }
   else if (k === 'R') { const p = Math.min(el.value.length, e + 1); el.setSelectionRange(p, p); }
+  else if (/^[A-Z.]{3,}\($/.test(k)) { el.setRangeText(k, s, e, 'end'); const p = el.selectionStart; el.setRangeText(')', p, p, 'start'); }   /* SOMME() — the cursor inside */
   else { el.setRangeText(k === '√' ? '√(' : k, s, e, 'end'); if (k === '√') { const p = el.selectionStart; el.setRangeText(')', p, p, 'start'); } }
   el.focus({ preventScroll: true });
   el.dispatchEvent(new Event('input'));
@@ -193,3 +235,4 @@ function tidyIn(spec, v) {
   return s;
 }
 const gradeField = (spec, v) => grade(spec, tidyIn(spec, v));
+const jsonOr = (s, d) => { if (s == null || s === '') return d; if (typeof s === 'object') return s; try { return JSON.parse(s); } catch (e) { return d; } };

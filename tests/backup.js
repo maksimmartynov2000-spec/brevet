@@ -29,6 +29,8 @@ const ymd = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + Str
 /* (a topic that has no permanent number yet is reported at the end, by name) */
 const KNOWN = new Set(S.IDX);
 const TOPIC_IDS = A.TOPICS.map((t) => t.id).filter((id) => KNOWN.has(id)), PROB_IDS = A.PROBLEMS.map((p) => p.id).filter((id) => KNOWN.has(id));
+/* lessons «с нуля» done (v4): the real ones, or — while there are none yet — numbers of the registry, to test the record itself */
+const LESSON_IDS = (A.LECONS.length ? A.LECONS.map((l) => l.id).filter((id) => KNOWN.has(id)) : S.IDX.slice(0, 15)).slice(0, 20);
 while (TOPIC_IDS.length < 120) { const id = 'zz.reserve-topic-' + TOPIC_IDS.length; TOPIC_IDS.push(id); S.IDX.push(id); }
 while (PROB_IDS.length < 55) { const id = 'p2.reserve-probleme-' + PROB_IDS.length; PROB_IDS.push(id); S.IDX.push(id); }
 const LEMMAS = A.LEXI.filter((e) => e.k === 0).map((e) => S.lexLemma(e));
@@ -58,6 +60,7 @@ function yearDb() {
   d.hw = { id: hwId, due: ymd(hwId + 5 * DAY), doneAt: 0, items: TOPIC_IDS.slice(0, 16).map((id) => ({ k: 't', id, n: 5, done: 3, ok: 2 })).concat(PROB_IDS.slice(0, 3).map((id) => ({ k: 'p', id, n: 1, done: 1, ok: 1 })), [{ k: 'x', id: 'blanc', n: 1, done: 0, ok: 0 }]) };
   d.hwh = [1, 2, 3].map((i) => ({ id: hwId - i * 7 * DAY, due: ymd(hwId - i * 7 * DAY + 5 * DAY), n: 40, done: 38, ok: 30, doneAt: hwId - i * 7 * DAY + 3 * DAY }));
   d.goal = 15; d.bs = 41; d.bk = { at: day0 + 190 * DAY, n: 5000 };
+  LESSON_IDS.forEach((id, i) => { d.ls[id] = S.plusDays(day0, 20 + i); });
   return d;
 }
 
@@ -86,6 +89,7 @@ function yearDb() {
   ok(JSON.stringify(back.hw) === JSON.stringify(db.hw) && JSON.stringify(back.hwh) === JSON.stringify(db.hwh), 'домашнее задание и три прошлых на месте');
   const rk = Object.keys(db.rd).sort(), rl = rk[rk.length - 1];
   ok(Object.keys(back.rd).length === 3 && back.rd[rl] === db.rd[rl], 'готовность: сейчас, неделю и месяц назад');
+  ok(LESSON_IDS.length > 0 && LESSON_IDS.every((id) => back.ls[id] && ymd(back.ls[id]) === ymd(db.ls[id])), 'пройденные уроки «с нуля» на месте (' + LESSON_IDS.length + ', с днём прохождения)');
 
   /* the same code again from the copy that came out of a code: nothing drifts */
   const again = await S.readCode(S.progressCode(Object.assign(JSON.parse(JSON.stringify(back)), { id: back.src })));
@@ -128,11 +132,28 @@ function yearDb() {
     const d = JSON.parse(JSON.stringify(db)); const ids = TOPIC_IDS.slice(0, 2);
     d.sk[ids[0]] = Object.assign({}, d.sk[ids[0]], { m: 1, r: '00111', s: 3, md: day0, due: S.plusDays(day0, 3) });
     d.sk[ids[1]] = Object.assign({}, d.sk[ids[1]], { m: 1, r: '01111111', s: 7, md: day0, due: S.plusDays(day0, 3) });
-    const u8 = S.packV3(d), oldU8 = Uint8Array.from([...u8.slice(0, u8.length - 2)]);     /* without the mark of the rule and the check byte */
+    d.ls = {};
+    const u8 = S.packV3(d), oldU8 = Uint8Array.from([...u8.slice(0, u8.length - 3)]);     /* without the mark of the rule, the lessons (none: one byte) and the check byte */
     let sum = 0; for (const b of oldU8) sum = (sum + b) % 251;
     const fromOld = S.unpackV3(Uint8Array.from([...oldU8, sum])), fromNew = S.unpackV3(u8);
     ok(fromOld.sk[ids[0]].m === 0 && fromOld.sk[ids[0]].s === 3 && fromOld.sk[ids[1]].m === 1 && fromNew.sk[ids[0]].m === 1,
       'код прежней версии: освоение по трём подряд снимается (серия сохраняется), семь подряд — остаётся; новый код освоение не трогает');
+    /* a code of v3 (with the mark of the rule, before the lessons): read, no lessons, mastery kept */
+    const v3U8 = Uint8Array.from([...u8.slice(0, u8.length - 2)]); let s3 = 0; for (const b of v3U8) s3 = (s3 + b) % 251;
+    const fromV3 = S.unpackV3(Uint8Array.from([...v3U8, s3]));
+    ok(fromV3.sk[ids[0]].m === 1 && Object.keys(fromV3.ls).length === 0 && S.sanitizeDb(fromV3).ls && !Object.keys(S.sanitizeDb(fromV3).ls).length, 'код версии без уроков читается: уроков нет, освоение на месте');
+    /* the lessons are the last part of the code: what a version before them reads stays the same */
+    const withLs = S.packV3(Object.assign(JSON.parse(JSON.stringify(d)), { ls: db.ls })), r1 = S.unpackV3(withLs);
+    ok(withLs.length > u8.length && JSON.stringify(r1.sk) === JSON.stringify(fromNew.sk) && withLs.slice(0, u8.length - 2).every((b, i) => b === u8[i]), 'уроки дописаны в самый конец кода: всё, что было до них, байт в байт как раньше');
+  }
+  /* lessons through a merge: done on either device stays done, with the earlier day */
+  {
+    const a1 = S.newDb('А'), b1 = S.newDb('А'); const [x, y, z] = LESSON_IDS;
+    a1.ls[x] = day0; a1.ls[y] = day0 + 5 * DAY; b1.ls[y] = day0 + 2 * DAY; b1.ls[z] = day0 + 9 * DAY;
+    const m = S.mergeDb(a1, b1);
+    ok(m.ls[x] === day0 && m.ls[y] === day0 + 2 * DAY && m.ls[z] === day0 + 9 * DAY, 'объединение копий: уроки из обеих, у общего — более ранний день');
+    const bad = S.sanitizeDb({ name: 'А', ls: { [x]: day0, '<b>': 5, [y]: 'x' } });
+    ok(bad.ls[x] === day0 && !('<b>' in bad.ls) && bad.ls[y] === 1, 'чужие данные об уроках проверяются (неверный id отброшен)');
   }
 
   /* the codes of the first version (BRV2: JSON, deflated) are still read */
