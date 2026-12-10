@@ -1167,7 +1167,7 @@ topic({ id: 'al.hasard', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [4],
           w.n + ' собирается запустить скрипт ниже ' + NN + ' раз. ' + (w.f ? 'Она' : 'Он') + ' утверждает, что спрайт скажет «Gagné !» ровно ' + M + ' раз. Прав' + (w.f ? 'а' : '') + ' ли ' + (w.f ? 'она' : 'он') + '?'),
           fig: scrFig(g.prog), ans: MQ(r, opts.map(o => scL(o[0], o[1])), 0), run: g.prog, sol: [
             ['Вероятность «Gagné !»: ' + cnd + ', поэтому p = ' + pT + '. В среднем «Gagné !» выпадает', NN + '*' + Fr.str(W.p) + '=' + M, 'раз'],
-            'Но каждый запуск случаен: в одной серии выйдет, например, ' + (M + 3) + ' раз, в другой — ' + (M - 4) + '. Частота колеблется около вероятности. Поэтому верно «примерно ' + M + '», а не «ровно ' + M + '».',
+            'Но каждый запуск случаен: в одной серии выйдет, например, ' + scNum(M + 3, 'раз', 'раза', 'раз') + ', в другой — ' + (M - 4) + '. Частота колеблется около вероятности. Поэтому верно «примерно ' + M + '», а не «ровно ' + M + '».',
             'Последний вариант тоже неверен: результат можно предсказать приблизительно — числа, далёкие от ' + M + ', выпадают очень редко.'] };
       }
       const dl = Math.max(2, Math.round(NN / 50)), G = M + r.nz(-dl, dl), fr = nf(G / NN);
@@ -1175,7 +1175,7 @@ topic({ id: 'al.hasard', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [4],
         ['La probabilité que le lutin dise « Gagné ! » est égale à ' + fr + '.', 'Вероятность, что спрайт скажет «Gagné !», равна ' + fr + '.'],
         ['Le script est faux, car $' + NN + '*' + Fr.str(W.p) + '=' + M + '$ et non ' + G + '.', 'Скрипт неправильный, потому что $' + NN + '*' + Fr.str(W.p) + '=' + M + '$, а не ' + G + '.'],
         ['La fréquence de « Gagné ! » est égale à ' + G + '.', 'Частота «Gagné !» равна ' + G + '.']];
-      return { q: scL(w.n + ' a exécuté ' + NN + ' fois le script ci-dessous : le lutin a dit « Gagné ! » ' + G + ' fois. Quelle affirmation est vraie ?', w.n + ' запустил' + (w.f ? 'а' : '') + ' скрипт ниже ' + NN + ' раз: спрайт сказал «Gagné !» ' + G + ' раз. Какое утверждение верно?'),
+      return { q: scL(w.n + ' a exécuté ' + NN + ' fois le script ci-dessous : le lutin a dit « Gagné ! » ' + G + ' fois. Quelle affirmation est vraie ?', w.n + ' запустил' + (w.f ? 'а' : '') + ' скрипт ниже ' + NN + ' раз: спрайт сказал «Gagné !» ' + scNum(G, 'раз', 'раза', 'раз') + '. Какое утверждение верно?'),
         fig: scrFig(g.prog), ans: MQ(r, opts.map(o => scL(o[0], o[1])), 0), run: g.prog, sol: [
           ['Частота — доля запусков, в которых выпало «Gagné !»:', G + '/' + NN + '=' + fx(G / NN)],
           'Вероятность считается по скрипту: ' + cnd + ', p = ' + pT + ' = ' + nf(W.p.n / W.p.d) + '.',
@@ -1338,3 +1338,273 @@ topic({ id: 'al.debug', ch: 'al', lvl: 2, calc: false, variants: 5, inter: [3, 4
         'Шаг «' + steps[i].fr + '»: в скрипте стоит «' + scBlk(steps[i].bad[j][0]) + '» — ' + steps[i].bad[j][1] + '. Нужно «' + scBlk(steps[i].b(steps[i].k)) + '».',
         'Исправленный скрипт проверяется с числами 3, −2, 0,5 и 10: он должен говорить то же, что программа вычислений.'] };
   } });
+
+/* =====================================================================================================
+   Уроки «с нуля»: the stage → moving → the pen → loops → variables → conditions and chance → own blocks
+   ===================================================================================================== */
+/* the four directions of «s'orienter à» around the sprite */
+function scCompassFig() {
+  const cx = 170, cy = 112, R = 66;
+  let h = '';
+  [[0, '0'], [90, '90'], [180, '180'], [-90, nf(-90)]].forEach(([d, t]) => {
+    const ux = Math.sin(d * Math.PI / 180), uy = -Math.cos(d * Math.PI / 180), ex = cx + R * ux, ey = cy + R * uy;
+    h += scLn(cx + 24 * ux, cy + 24 * uy, ex, ey, 'fl');
+    h += '<polygon points="' + [[ex + 9 * ux, ey + 9 * uy], [ex - 5 * uy, ey + 5 * ux], [ex + 5 * uy, ey - 5 * ux]].map(p => fx(p[0], 1) + ',' + fx(p[1], 1)).join(' ') + '" class="fpt"/>';
+    h += scTx(cx + (R + 30) * ux, cy + (R + 24) * uy + 5, t, 'ftx', 'middle');
+  });
+  return svgFig(340, 224, h + scSpr(cx, cy, 90), 'directions');
+}
+/* an equilateral triangle: the angle of the figure (60°) and the turn of the sprite (120°) at the same vertex */
+function scTurnFig() {
+  const A = [50, 172], B = [210, 172], C = [130, 172 - 80 * Math.sqrt(3)], E = [300, 172];
+  const P = (c, r, a) => [c[0] + r * Math.cos(a * Math.PI / 180), c[1] - r * Math.sin(a * Math.PI / 180)];
+  const arc = (c, r, a1, a2, cls) => { const p = P(c, r, a1), q = P(c, r, a2); return '<path d="M' + fx(p[0], 1) + ',' + fx(p[1], 1) + 'A' + r + ',' + r + ' 0 0 0 ' + fx(q[0], 1) + ',' + fx(q[1], 1) + '" class="' + cls + '"/>'; };
+  const arrow = (p, q) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    return '<polygon points="' + [[m[0] + 7 * ux, m[1] + 7 * uy], [m[0] - 5 * ux - 5 * uy, m[1] - 5 * uy + 5 * ux], [m[0] - 5 * ux + 5 * uy, m[1] - 5 * uy - 5 * ux]].map(z => fx(z[0], 1) + ',' + fx(z[1], 1)).join(' ') + '" class="fpt"/>'; };
+  let h = scLn(A[0], A[1], B[0], B[1]) + scLn(B[0], B[1], C[0], C[1]) + scLn(C[0], C[1], A[0], A[1]) + scLn(B[0], B[1], E[0], E[1], 'fdash');
+  h += arrow(A, B) + arrow(B, C) + arrow(C, A) + arc(B, 18, 120, 180, 'fang') + arc(B, 34, 0, 120, 'fang');
+  const l1 = P(B, 34, 152), l2 = P(B, 52, 58);
+  h += scTx(l1[0], l1[1] + 5, '60°', 'ftm', 'middle') + scTx(l2[0], l2[1] + 5, '120°', 'ftx', 'middle') + scDot(A[0], A[1], 4.5) + scTx(A[0] - 4, A[1] + 22, 'Départ', 'ftm', 'start');
+  return svgFig(340, 200, h, 'triangle');
+}
+const SC_D4 = { 0: ['Vers le haut', 'Вверх'], 90: ['Vers la droite', 'Вправо'], 180: ['Vers le bas', 'Вниз'], 270: ['Vers la gauche', 'Влево'] };
+const scD360 = d => ((Math.round(d) % 360) + 360) % 360;
+const scCap = s => s[0].toUpperCase() + s.slice(1);
+const scPar = x => (x < 0 ? '(' + fx(x) + ')' : fx(x));                     /* a number in a formula: (−30) */
+/* Russian genitive names of the regular polygons */
+const SC_POLY_G = { 3: 'равностороннего треугольника', 4: 'квадрата', 5: 'правильного пятиугольника', 6: 'правильного шестиугольника', 8: 'правильного восьмиугольника', 10: 'правильного десятиугольника' };
+
+lecon({ id: 'lc.al.scene', ch: 'al', ru: 'Сцена и координаты', fr: 'La scène et les coordonnées', steps: [
+  { t: ['**Scratch** — язык программирования из цветных **блоков**. Блоки складывают друг под друга в **скрипт** («un script»), и компьютер выполняет их по очереди, сверху вниз. Команды выполняет персонаж — **спрайт**, по-французски «le lutin». У нас это птичка.',
+    'Скрипт начинается с блока «quand drapeau est cliqué» — «когда нажат зелёный флажок»: нажали флажок — блоки под ним выполняются. Подписи блоков в заданиях бревета — по-французски, как в Scratch с французским языком.'] },
+  { t: 'Спрайт двигается по **сцене** («la scène») — прямоугольнику 480 × 360 шагов с осями координат. Положение спрайта — две координаты: **абсцисса x** («l\'abscisse») — по горизонтали, от −240 у левого края до 240 у правого; **ордината y** («l\'ordonnée») — по вертикали, от −180 внизу до 180 вверху. Центр сцены — точка (0 ; 0). На рисунке точки A (−160 ; 100) и B (120 ; −60): сначала x, потом y, как в тетради.',
+    fig: scPlane({ x0: -240, x1: 240, y0: -180, y1: 180, g: 40, lab: 80, pts: [[-160, 100, 'A'], [120, -60, 'B']] }) },
+  { t: 'Блок «aller à x: … y: …» сразу ставит спрайт в точку с этими координатами. Нажимай «Шаг» и следи за строкой под сценой: там x и y спрайта.',
+    scr: SB.prog([SB.flag(), SB.goto(-160, 100), SB.goto(120, 100), SB.goto(120, -60), SB.goto(0, 0)]) },
+  { t: 'Сдвинуть спрайт можно и не называя точку. «ajouter 50 à x» — x увеличивается на 50: спрайт сдвигается на 50 шагов вправо; «ajouter -50 à x» — на 50 влево. «ajouter 30 à y» — вверх, «ajouter -30 à y» — вниз. «mettre x à 100» — x становится равным 100, а y не меняется.',
+    scr: SB.prog([SB.flag(), SB.goto(0, 0), SB.chx(50), SB.chy(30), SB.chx(-120), SB.setx(100)]) },
+  { task: r => {
+    let x0, y0, c, x, y;
+    do { x0 = 10 * r.nz(-18, 18); y0 = 10 * r.nz(-14, 14); c = 10 * r.nz(-15, 15); x = x0 + c; y = y0; } while (Math.abs(x) < 30 || Math.abs(y) < 30 || Math.abs(x) > 220);
+    const prog = SB.prog([SB.flag(), SB.goto(x0, y0), SB.chx(c)]), S = scRun(prog); x = scrSnap(S.x); y = scrSnap(S.y);
+    const opts = [['En haut à droite', 'Вверху справа'], ['En haut à gauche', 'Вверху слева'], ['En bas à droite', 'Внизу справа'], ['En bas à gauche', 'Внизу слева']], k = (y > 0 ? 0 : 2) + (x > 0 ? 0 : 1);
+    return { q: scL('Le lutin exécute le script ci-dessous. À la fin, dans quelle partie de la scène se trouve-t-il ?', 'Спрайт выполняет скрипт ниже. В какой части сцены он окажется в конце?'),
+      fig: scrFig(prog), ans: MQF(opts.map(o => scL(o[0], o[1])), k), run: prog, sol: [
+        '«aller à x: ' + x0 + ' y: ' + y0 + '» ставит спрайт в точку ' + scP(x0, y0) + '. «ajouter ' + c + ' à x» меняет только x: ' + nf(x0) + ' + ' + (c < 0 ? '(' + nf(c) + ')' : c) + ' = ' + nf(x) + '.',
+        'x = ' + nf(x) + (x > 0 ? ' > 0 — правее центра' : ' < 0 — левее центра') + ', y = ' + nf(y) + (y > 0 ? ' > 0 — выше центра' : ' < 0 — ниже центра') + ': спрайт ' + opts[k][1].toLowerCase() + '.'] };
+  } },
+  { task: r => {
+    let x0, y0, a, b, S, prog;
+    do { x0 = 10 * r.ri(-15, 15); y0 = 10 * r.ri(-12, 12); a = 10 * r.nz(-8, 8); b = 10 * r.nz(-8, 8); prog = SB.prog([SB.flag(), SB.goto(x0, y0), SB.chx(a), SB.chy(b)]); S = scRun(prog); } while (!scOnStage(prog) || Math.abs(S.x) > 200 || Math.abs(S.y) > 150);
+    return { q: scL('Quelles sont les coordonnées du lutin à la fin du script ci-dessous ?', 'Какие координаты будут у спрайта в конце скрипта ниже?'),
+      fig: scrFig(prog), ans: multi([scL('abscisse x :', 'абсцисса x:'), N(scrSnap(S.x))], [scL('ordonnée y :', 'ордината y:'), N(scrSnap(S.y))]), run: prog, sol: scWalkRu(prog).concat(['Координаты в конце: ' + scP(scrSnap(S.x), scrSnap(S.y)) + '.']) };
+  } },
+  { task: r => {
+    let x0, y0, x1; do { x0 = 10 * r.ri(-15, 15); y0 = 10 * r.ri(-10, 10); x1 = 10 * r.ri(-15, 15); } while (Math.abs(x1 - x0) < 30);
+    const prog = SB.prog([SB.flag(), SB.goto(x0, y0), SB.chx(SB.q('a'))]), key = { a: x1 - x0 };
+    return { q: scL('Le lutin doit arriver au point ' + scP(x1, y0) + '. Par quel nombre faut-il remplacer ① ?', 'Спрайт должен прийти в точку ' + scP(x1, y0) + '. Каким числом нужно заменить ①?'),
+      ans: SCRF(prog, key, { what: ['pos'] }), run: scrFill(prog, key), sol: [
+        'После «aller à» спрайт в точке ' + scP(x0, y0) + '. Ордината уже нужная, меняется только абсцисса: от ' + nf(x0) + ' до ' + nf(x1) + '.',
+        ['На сколько сдвинуться:', fx(x1) + '-' + scPar(x0) + '=' + fx(x1 - x0)],
+        x1 - x0 < 0 ? 'Число отрицательное: спрайт сдвигается влево.' : 'Число положительное: спрайт сдвигается вправо.'] };
+  } }] });
+
+lecon({ id: 'lc.al.mouvement', ch: 'al', ru: 'Движение и повороты', fr: 'Avancer et tourner', steps: [
+  { t: 'Спрайт всегда смотрит в какую-то сторону — это его **направление** («la direction»), в градусах: 90 — вправо, −90 — влево, 0 — вверх, 180 — вниз (углы отсчитывают от направления «вверх» по часовой стрелке, как на компасе). Блок «s\'orienter à 90» поворачивает спрайт вправо, куда бы он ни смотрел до этого.',
+    fig: scCompassFig() },
+  { t: ['«avancer de 50 pas» — спрайт проходит 50 шагов туда, куда смотрит. Шаг — это единица координат: смотрит вправо — x растёт на 50, смотрит вниз — y уменьшается на 50.',
+    '«tourner ↻ de 90 degrés» — поворот по часовой стрелке (направо), «tourner ↺ de 90 degrés» — против часовой (налево). Поворот отсчитывается от того, куда спрайт смотрит сейчас. Нажимай «Шаг» и следи под сценой за x, y и direction.'],
+    scr: SB.prog([SB.flag(), SB.goto(-100, -60), SB.point(90), SB.move(150), SB.turnL(90), SB.move(100), SB.turnL(90), SB.move(80), SB.turnR(90), SB.move(40)]) },
+  { t: 'Повороты складываются: два раза «tourner ↻ de 90 degrés» — то же, что «tourner ↻ de 180 degrés», спрайт развернулся назад. Четыре поворота по 90° в одну сторону — полный оборот, 360°: спрайт снова смотрит туда же, куда в начале. Это пригодится для многоугольников.' },
+  { task: r => {
+    const n = r.ri(2, 3), turns = [];
+    for (let i = 0; i < n; i++) turns.push(SB[r.pick(['turnR', 'turnL'])](r.pick([90, 90, 180])));
+    const prog = SB.prog([SB.flag(), SB.point(90)].concat(turns)), dd = scD360(scRun(prog).d), keys = [0, 90, 180, 270];
+    return { q: scL('Le lutin exécute le script ci-dessous. Vers où est-il orienté à la fin ?', 'Спрайт выполняет скрипт ниже. Куда он смотрит в конце?'),
+      fig: scrFig(prog), ans: MQF(keys.map(k => scL(SC_D4[k][0], SC_D4[k][1])), keys.indexOf(dd)), run: prog, sol: scWalkRu(prog).concat([
+        '↻ — поворот по часовой стрелке, ↺ — против. В конце спрайт смотрит ' + SC_D4[dd][1].toLowerCase() + '.']) };
+  } },
+  { task: r => {
+    let prog;
+    do { const d0 = r.pick([0, 90, 180, -90]), a = 10 * r.ri(3, 10), t = r.pick(['turnR', 'turnL']), b = 10 * r.ri(2, 8); prog = SB.prog([SB.flag(), SB.goto(0, 0), SB.point(d0), SB.move(a), SB[t](90), SB.move(b)]); } while (!scOnStage(prog));
+    const S = scRun(prog);
+    return { q: scL('Quelles sont les coordonnées du lutin à la fin du script ci-dessous ?', 'Какие координаты будут у спрайта в конце скрипта ниже?'),
+      fig: scrFig(prog), ans: multi([scL('abscisse x :', 'абсцисса x:'), N(scrSnap(S.x))], [scL('ordonnée y :', 'ордината y:'), N(scrSnap(S.y))]), run: prog, sol: scWalkRu(prog) };
+  } },
+  { task: r => {
+    const d = r.pick([0, 90, 180, -90]), L = 10 * r.ri(4, 9), x1 = Math.round(L * Math.sin(d * Math.PI / 180)), y1 = Math.round(L * Math.cos(d * Math.PI / 180));
+    const prog = SB.prog([SB.flag(), SB.goto(0, 0), SB.point(SB.q('a')), SB.move(L)]), key = { a: d };
+    return { q: scL('Le lutin part du point (0 ; 0). Il doit arriver au point ' + scP(x1, y1) + '. Par quel nombre faut-il remplacer ① ?', 'Спрайт начинает в точке (0 ; 0). Он должен прийти в точку ' + scP(x1, y1) + '. Каким числом нужно заменить ①?'),
+      ans: SCRF(prog, key, { what: ['pos'] }), run: scrFill(prog, key), sol: [
+        'Точка ' + scP(x1, y1) + ' — на ' + L + ' шагов ' + scDir(d) + ' от (0 ; 0): ' + (x1 ? 'меняется x, y остаётся 0.' : 'меняется y, x остаётся 0.'),
+        'Значит, перед «avancer de ' + L + ' pas» спрайт должен смотреть ' + scDir(d) + ': «s\'orienter à ' + d + '».'] };
+  } }] });
+
+lecon({ id: 'lc.al.stylo', ch: 'al', ru: 'Перо: спрайт рисует', fr: 'Le stylo', steps: [
+  { t: ['Чтобы спрайт рисовал, у него есть **перо** («le stylo», категория «Stylo»). «stylo en position d\'écriture» — перо опущено: двигаясь, спрайт оставляет след. «relever le stylo» — перо поднято: спрайт перемещается без следа. Повороты ничего не рисуют.',
+    '«effacer tout» стирает всё, что нарисовано на сцене; спрайт и перо при этом остаются, как были.'] },
+  { t: 'Обычное начало рисующего скрипта: стереть всё, поднять перо, перейти в начальную точку, задать направление — и только потом опустить перо. Если перо опущено во время «aller à», спрайт нарисует лишний отрезок до начальной точки. Запусти скрипт по шагам: он рисует прямоугольник 120 × 60.',
+    scr: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-60, -30), SB.point(90), SB.pd(), SB.move(120), SB.turnL(90), SB.move(60), SB.turnL(90), SB.move(120), SB.turnL(90), SB.move(60), SB.pu()]) },
+  { t: 'Перо можно поднимать и опускать по дороге: так получается пунктир. Здесь спрайт рисует штрих 60 шагов, поднимает перо, проходит 30 шагов без следа, опускает перо — и так три раза.',
+    scr: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-120, 0), SB.point(90), SB.pd(), SB.move(60), SB.pu(), SB.move(30), SB.pd(), SB.move(60), SB.pu(), SB.move(30), SB.pd(), SB.move(60), SB.pu()]) },
+  { task: r => {
+    const a = 10 * r.ri(3, 8), b = 10 * r.ri(1, 4), c = 10 * r.ri(2, 6), t = r.pick(['turnL', 'turnR']);
+    const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-100, 0), SB.point(90), SB.pd(), SB.move(a), SB.pu(), SB.move(b), SB.pd(), SB[t](90), SB.move(c), SB.pu()]), len = Math.round(scLen(scRun(prog)));
+    return { q: scL('Quelle est la longueur totale du trait tracé par le lutin ?', 'Какова общая длина линии, которую нарисует спрайт?'), fig: scrFig(prog), ans: N(len, { unit: 'pas' }), run: prog, sol: [
+      'Перо опущено: «avancer de ' + a + ' pas» рисует отрезок длиной ' + a + '.', 'Перо поднято: ' + b + ' шагов без следа — они не считаются.',
+      'Перо снова опущено: поворот ничего не рисует, «avancer de ' + c + ' pas» — отрезок длиной ' + c + '.', ['Всего:', a + '+' + c + '=' + len, 'шагов']] };
+  } },
+  { task: r => {
+    const a = 10 * r.ri(4, 7), b = 10 * r.ri(2, 4), mk = body => SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-30, -40), SB.point(90)].concat(body, [SB.pu()]));
+    const good = mk([SB.pd(), SB.move(a), SB.turnL(90), SB.pu(), SB.move(b), SB.pd(), SB.move(b)]);
+    const bad = [{ p: mk([SB.pd(), SB.move(a), SB.turnL(90), SB.move(b), SB.move(b)]), why: 'перо ни разу не поднимали — вертикальная линия сплошная' },
+      { p: mk([SB.pd(), SB.move(a), SB.turnR(90), SB.pu(), SB.move(b), SB.pd(), SB.move(b)]), why: 'спрайт повернул по часовой стрелке (↻) — вниз, а не вверх' },
+      { p: mk([SB.move(a), SB.turnL(90), SB.pu(), SB.move(b), SB.pd(), SB.move(b)]), why: 'нет горизонтального отрезка — так было бы, если бы перо опустили только в конце' }];
+    const k = r.ri(0, 3), list = r.sh(bad); list.splice(k, 0, { p: good }); const Ss = list.map(x => scRun(x.p)), Lt = 'ABCD';
+    return { q: scL('Quel dessin obtient-on avec le script ci-dessous ? Le point indique le départ du lutin.', 'Какой рисунок получится по скрипту ниже? Точка — место старта спрайта.'),
+      fig: scrFig(good) + scrDrawings(Ss, { start: [-30, -40], ch: 120 }), ans: MQF(['A', 'B', 'C', 'D'].map(x => scL(x, x)), k), run: good, sol: [
+        'Перо опущено: отрезок ' + a + ' шагов вправо. Поворот ↺ на 90° — спрайт смотрит вверх.',
+        'Перо поднято: ' + b + ' шагов вверх без следа. Перо опущено: ещё ' + b + ' шагов вверх — вертикальный отрезок с промежутком. Это рисунок ' + Lt[k] + '.',
+        'Остальные: ' + list.map((x, i) => (x.why ? Lt[i] + ' — ' + x.why : '')).filter(Boolean).join('; ') + '.'] };
+  } },
+  { task: r => {
+    const a = 10 * r.ri(3, 6), b = 10 * r.ri(2, 4), opts = r.sh([SB.pu(), SB.pd(), SB.clear()]), key = { a: opts.findIndex(o => o.o === 'pu') };
+    const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-100, 0), SB.point(90), SB.pd(), SB.move(a), { q: 'a', t: 'b', opts }, SB.move(b), SB.pd(), SB.move(a), SB.pu()]), ref = scrFill(prog, key);
+    return { q: scL('Quelle instruction faut-il placer en ① pour que le lutin trace la figure ci-dessous ? Le point indique le départ du lutin ; un carreau représente 10 pas.', 'Какой блок нужно поставить в ①, чтобы спрайт нарисовал фигуру ниже? Точка — место старта; одна клетка — 10 шагов.'),
+      fig: scrDrawing(scRun(ref), { grid: 10, start: [-100, 0], h: 70 }), ans: SCRF(prog, key, { what: ['draw'] }), run: ref, sol: [
+        'На рисунке два отрезка по ' + a + ' шагов и между ними промежуток ' + b + ' шагов: эти ' + b + ' шагов спрайт идёт без следа.',
+        'Значит, перед «avancer de ' + b + ' pas» перо нужно поднять: в ① — «relever le stylo». С «stylo en position d\'écriture» линия была бы сплошной, а «effacer tout» стёр бы первый отрезок.'] };
+  } }] });
+
+lecon({ id: 'lc.al.boucles', ch: 'al', ru: 'Циклы и многоугольники', fr: 'Répéter : les boucles', steps: [
+  { t: 'Чтобы не писать одни и те же блоки много раз, есть **цикл** «répéter 4 fois» (категория «Contrôle»): блоки внутри него выполняются 4 раза подряд, потом скрипт идёт дальше. Квадрат — это 4 раза «avancer de 80 pas» и «tourner ↺ de 90 degrés».',
+    scr: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-40, -40), SB.point(90), SB.pd(), SB.repeat(4, [SB.move(80), SB.turnL(90)]), SB.pu()]) },
+  { t: ['В каждой вершине спрайт поворачивает не на угол фигуры, а на угол, на который меняется направление движения. Обойдя фигуру, он снова смотрит в начальную сторону — значит, все повороты вместе дают **360°**. У правильного многоугольника с $n$ сторонами каждый поворот равен $360 ÷ n$.',
+    'Треугольник: 3 поворота по 360° ÷ 3 = 120°. Не 60°: 60° — угол самого треугольника (маленькая дуга), а спрайт поворачивает на 180° − 60° = 120° (большая дуга, пунктир — куда он шёл бы без поворота).'],
+    fig: scTurnFig() },
+  { t: 'Попробуй сам: добавь цикл «répéter» с блоками «avancer» и «tourner ↺», чтобы спрайт нарисовал правильный шестиугольник со стороной 60 шагов. Сколько нужно повторов и на какой угол поворачивать? Запусти и проверь.',
+    ed: { prog: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-30, -100), SB.point(90), SB.pd()]), pal: ['move', 'turnL', 'turnR', 'repeat', 'pd', 'pu'] } },
+  { task: r => {
+    const n = r.pick([3, 5, 6, 8, 10]), L = r.pick([40, 50, 60]), t = 360 / n;
+    return { q: scL('Le lutin doit tracer ' + SC_POLY[n][0] + ' : il répète ' + n + ' fois « avancer de ' + L + ' pas » puis « tourner ↺ de … degrés ». De combien de degrés doit-il tourner à chaque fois ?',
+      'Спрайт должен нарисовать ' + SC_POLY[n][1] + ': он ' + scNum(n, 'раз', 'раза', 'раз') + ' повторяет «avancer de ' + L + ' pas» и «tourner ↺ de … degrés». На сколько градусов он должен поворачивать каждый раз?'),
+      ans: N(t, { unit: '°' }), sol: ['За ' + scNum(n, 'поворот', 'поворота', 'поворотов') + ' спрайт делает полный оборот — 360°: в конце он снова смотрит в начальную сторону.', ['Каждый поворот:', '360÷' + n + '=' + t, '°'],
+        'Это не угол фигуры: у ' + SC_POLY_G[n] + ' угол ' + (180 - t) + '°, а поворот — 180° − ' + (180 - t) + '° = ' + t + '°.'] };
+  } },
+  { task: r => {
+    const n = r.pick([3, 4, 5, 6, 8]), L = n >= 6 ? 40 : 60, base = scPolyProg(0, 0, n, L, 360 / n), [x0, y0] = scCentre(base), prog = scPolyProg(x0, y0, n, L, 360 / n);
+    const others = r.sh([3, 4, 5, 6, 8].filter(m => m !== n)).slice(0, 3);
+    return { q: scL('Quelle figure le lutin trace-t-il avec le script ci-dessous ?', 'Какую фигуру нарисует спрайт по скрипту ниже?'), fig: scrFig(prog),
+      ans: MQ(r, [n].concat(others).map(m => scL(scCap(SC_POLY[m][0]), scCap(SC_POLY[m][1]))), 0), run: prog, sol: [
+        'Цикл повторяется ' + scNum(n, 'раз', 'раза', 'раз') + ': ' + scNum(n, 'сторона', 'стороны', 'сторон') + ' по ' + L + ' шагов, и каждый раз поворот на ' + 360 / n + '°.',
+        n + ' × ' + 360 / n + '° = 360°: спрайт возвращается в начало, фигура замкнута. Все стороны равны и все повороты одинаковые — это ' + SC_POLY[n][1] + '.'] };
+  } },
+  { task: r => {
+    const n = r.pick([3, 5, 6, 8]), L = n >= 6 ? 40 : 60, [x0, y0] = scCentre(scPolyProg(0, 0, n, L, 360 / n));
+    const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(x0, y0), SB.point(90), SB.pd(), SB.repeat(SB.q('a'), [SB.move(L), SB.turnL(SB.q('b'))]), SB.pu()]), key = { a: n, b: 360 / n }, ref = scrFill(prog, key);
+    return { q: scL('Le lutin doit tracer ' + SC_POLY[n][0] + ' de côté ' + L + ' pas, comme sur la figure ci-dessous (le point indique le départ du lutin, orienté vers la droite). Par quels nombres faut-il remplacer ① et ② ?',
+      'Спрайт должен нарисовать ' + SC_POLY[n][1] + ' со стороной ' + L + ' шагов, как на рисунке ниже (точка — место старта, спрайт смотрит вправо). Какими числами нужно заменить ① и ②?'),
+      fig: scPolyFig(scRun(ref), { segs: [[0, L + ' pas']], start: true, noNames: true, h: 170 }), ans: SCRF(prog, key, { what: ['draw'] }), run: ref, sol: [
+        'У фигуры ' + scNum(n, 'сторона', 'стороны', 'сторон') + ', за один повтор спрайт рисует одну сторону: ① = ' + n + '.', ['Поворот:', '360÷' + n + '=' + 360 / n, '°'], '② = ' + 360 / n + '.'] };
+  } }] });
+
+lecon({ id: 'lc.al.variables', ch: 'al', ru: 'Переменные', fr: 'Les variables', steps: [
+  { t: ['**Переменная** («une variable», категория «Variables») — ячейка памяти с именем, в ней хранится число. «mettre côté à 50» — записать в côté число 50; то, что там было, стирается. «ajouter 10 à côté» — увеличить côté на 10: было 50, стало 60.',
+    'Имя переменной можно вставить в поле другого блока: «avancer de côté pas» — пройти столько шагов, сколько сейчас записано в côté. Значения переменных видны в углу сцены.'] },
+  { t: 'Спираль: после каждого отрезка côté увеличивается на 15, поэтому каждый следующий отрезок длиннее предыдущего. Запусти по шагам и следи за côté в углу сцены.',
+    scr: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.set('côté', 20), SB.repeat(8, [SB.move(SB.v('côté')), SB.turnL(90), SB.change('côté', 15)]), SB.pu()]) },
+  { t: ['«demander … et attendre» (категория «Capteurs») — спрайт задаёт вопрос и ждёт, пока введут ответ; ответ попадает в блок «réponse». Так устроены программы вычислений: «mettre résultat à réponse» запоминает введённое число.',
+    '«mettre résultat à résultat * 3» — взять то, что сейчас в résultat, умножить на 3 и записать обратно. Запусти и введи, например, 4: спрайт скажет (4 × 3) + 5 = 17.'],
+    scr: SB.prog([SB.flag(), SB.ask('Choisis un nombre'), SB.set('résultat', SB.ans()), SB.set('résultat', SB.mul(SB.v('résultat'), 3)), SB.change('résultat', 5), SB.say(SB.v('résultat'))]) },
+  { task: r => {
+    const p = r.ri(2, 9), q = r.ri(2, 9), k = r.ri(2, 4), prog = SB.prog([SB.flag(), SB.set('a', p), SB.change('a', q), SB.set('a', SB.mul(SB.v('a'), k)), SB.say(SB.v('a'))]);
+    return { q: scL('Quel nombre le lutin dit-il à la fin du script ci-dessous ?', 'Какое число скажет спрайт в конце скрипта ниже?'), fig: scrFig(prog), ans: N(scSaid(scRun(prog))), run: prog, sol: scCalcRu(prog) };
+  } },
+  { task: r => {
+    const X = r.ri(2, 9), m = r.ri(2, 5), c = r.ri(1, 9), prog = SB.prog([SB.flag(), SB.ask('Choisis un nombre'), SB.set('résultat', SB.ans()), SB.change('résultat', c), SB.set('résultat', SB.mul(SB.v('résultat'), m)), SB.say(SB.v('résultat'))]);
+    return { q: scL('On exécute le script ci-dessous et on saisit le nombre ' + X + '. Quel nombre le lutin dit-il ?', 'Запускают скрипт ниже и вводят число ' + X + '. Какое число скажет спрайт?'),
+      fig: scrFig(prog), ans: N(scSaid(scRun(prog, { inputs: [X] }))), run: prog, sol: scCalcRu(prog, { inputs: [X] }) };
+  } },
+  { task: r => {
+    const k = r.ri(2, 9), mk = b => '« ' + scBlk(b) + ' »';
+    const opts = [[SB.change('résultat', k), 'прибавляет ' + k + ' к тому, что записано в résultat'], [SB.set('résultat', k), 'записывает в résultat число ' + k + ' — старое значение пропадает'],
+      [SB.set('résultat', SB.mul(SB.v('résultat'), k)), 'умножает на ' + k], [SB.set('résultat', SB.add(SB.ans(), k)), 'прибавляет ' + k + ' к введённому числу («réponse»), а не к тому, что сейчас в résultat']];
+    return { q: scL('La variable « résultat » contient un nombre. Quelle instruction permet d\'ajouter ' + k + ' à ce nombre ?', 'В переменной «résultat» записано число. Какой блок прибавляет к этому числу ' + k + '?'),
+      ans: MQ(r, opts.map(o => scL(mk(o[0]), mk(o[0]))), 0), sol: ['Прибавить к переменной — «ajouter ' + k + ' à résultat»: он ' + opts[0][1] + '.', 'Остальные: ' + opts.slice(1).map(o => mk(o[0]) + ' ' + o[1]).join('; ') + '.'] };
+  } }] });
+
+lecon({ id: 'lc.al.conditions', ch: 'al', ru: 'Условия и случайные числа', fr: 'Conditions et hasard', steps: [
+  { t: ['**Условие**: блок «si … alors … sinon» (категория «Contrôle»). Если условие верно, выполняются блоки из первой части, иначе — из части «sinon». У блока «si … alors» без «sinon» при неверном условии просто ничего не происходит.',
+    'Условия — зелёные блоки с острыми краями: «… > …», «… < …», «… = …». Их соединяют: «… et …» — верны оба, «… ou …» — верно хотя бы одно, «non …» — наоборот. Знаки строгие: при réponse = 10 условие «réponse > 10» неверно.'] },
+  { t: 'Запусти скрипт несколько раз и введи разные оценки, например 9, 10 и 15.',
+    scr: SB.prog([SB.flag(), SB.ask('Quelle est ta note ?'), SB.ifelse(SB.gt(SB.ans(), 9), [SB.say('Bravo !')], [SB.say('Courage !')])]) },
+  { t: ['**Случай**: «nombre aléatoire entre 1 et 6» (категория «Opérateurs») выдаёт случайное целое число от 1 до 6, все шесть равновозможны — как бросок кубика. При каждом запуске число новое. Вероятность события — число благоприятных исходов, делённое на число всех исходов.',
+    '«dé modulo 2» — остаток от деления dé на 2: 0 у чётных чисел и 1 у нечётных. Запусти скрипт несколько раз.'],
+    scr: SB.prog([SB.flag(), SB.set('dé', SB.rand(1, 6)), SB.ifelse(SB.eq(SB.mod(SB.v('dé'), 2), 0), [SB.say(SB.join('Pair : ', SB.v('dé')))], [SB.say(SB.join('Impair : ', SB.v('dé')))])]) },
+  { task: r => {
+    const s = r.ri(5, 15), X = r.pick([s - r.ri(1, 4), s, s + r.ri(1, 4)]), m = r.ri(2, 4), c = r.ri(2, 9);
+    const prog = SB.prog([SB.flag(), SB.ask('Choisis un nombre'), SB.ifelse(SB.gt(SB.ans(), s), [SB.say(SB.mul(SB.ans(), m))], [SB.say(SB.add(SB.ans(), c))])]), v = scSaid(scRun(prog, { inputs: [X] }));
+    return { q: scL('On exécute le script ci-dessous et on saisit le nombre ' + X + '. Quel nombre le lutin dit-il ?', 'Запускают скрипт ниже и вводят число ' + X + '. Какое число скажет спрайт?'),
+      fig: scrFig(prog), ans: N(v), run: prog, sol: [
+        'Условие «réponse > ' + s + '» при réponse = ' + X + ': ' + (X > s ? X + ' > ' + s + ' — верно, выполняется первая часть.' : X === s ? s + ' > ' + s + ' — неверно (знак строгий), выполняется часть «sinon».' : X + ' > ' + s + ' — неверно, выполняется часть «sinon».'),
+        X > s ? ['Спрайт говорит', X + '*' + m + '=' + v] : ['Спрайт говорит', X + '+' + c + '=' + v]] };
+  } },
+  { task: r => {
+    const k = r.ri(1, 4), prog = SB.prog([SB.flag(), SB.set('dé', SB.rand(1, 6)), SB.ifelse(SB.gt(SB.v('dé'), k), [SB.say('Gagné !')], [SB.say('Perdu !')])]), W = scWins(prog);
+    return { q: scL(SC_RAND(6) + ' Quelle est la probabilité que le lutin dise « Gagné ! » ? Donner le résultat sous forme de fraction irréductible.', SC_RANDR(6) + ' Какова вероятность, что спрайт скажет «Gagné !»? Запиши ответ несократимой дробью.'),
+      fig: scrFig(prog), ans: FRA(W.p), run: prog, sol: [
+        'Всего 6 равновозможных исходов: 1, 2, 3, 4, 5, 6. «Gagné !» — когда dé > ' + k + ': ' + W.win.map(x => x.vals[0]).join(', ') + ' — ' + scNum(W.w, 'исход', 'исхода', 'исходов') + '.',
+        ['Вероятность:', W.w + '/6' + (W.p.d !== 6 ? '=' + Fr.str(W.p) : '')]] };
+  } },
+  { task: r => {
+    const n = SB.v('n'), opts = [[SB.eq(SB.mod(n, 2), 0), 'остаток от деления на 2 равен 0 ровно у чётных чисел'], [SB.eq(SB.mod(n, 2), 1), 'верно для нечётных чисел'],
+      [SB.eq(n, 2), 'верно только для числа 2'], [SB.eq(SB.mod(n, 2), 2), 'никогда не верно: остаток от деления на 2 — это 0 или 1']];
+    return { q: scL('Quelle condition permet de tester si le nombre n est pair ?', 'Какое условие проверяет, что число n чётное?'),
+      ans: MQ(r, opts.map(o => scL('« ' + scRep(o[0]) + ' »', '«' + scRep(o[0]) + '»')), 0), sol: ['Чётное число делится на 2 без остатка: «' + scRep(opts[0][0]) + '».', 'Остальные: ' + opts.slice(1).map(o => '«' + scRep(o[0]) + '» — ' + o[1]).join('; ') + '.'] };
+  } }] });
+
+lecon({ id: 'lc.al.blocs', ch: 'al', ru: 'Свои блоки', fr: 'Créer un bloc', steps: [
+  { t: ['В категории «Mes blocs» можно **создать свой блок**: придумать ему имя и под шапкой «définir …» собрать, что он делает. После этого блок можно ставить в скрипт, как обычный, сколько угодно раз. Скрипт становится короче и понятнее.',
+    'Когда скрипт доходит до блока «carré», выполняются блоки из «définir carré», а потом скрипт продолжается со следующего блока. В заданиях бревета «définir …» печатают рядом с главным скриптом. Запусти по шагам.'],
+    scr: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-150, -20), SB.point(90), SB.repeat(3, [SB.pd(), SB.call('carré'), SB.pu(), SB.move(80)])], [SB.def('carré', [], [SB.repeat(4, [SB.move(50), SB.turnL(90)])])]) },
+  { t: 'У блока может быть **параметр** — число, которое указывают при каждом вызове. «définir carré (côté)»: внутри вместо числа стоит côté. Вызов «carré (30)» рисует квадрат со стороной 30, «carré (60)» — со стороной 60. Один блок — квадраты разных размеров.',
+    scr: SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-170, -40), SB.point(90), SB.pd(), SB.call('carré', 30), SB.pu(), SB.move(50), SB.pd(), SB.call('carré', 60), SB.pu(), SB.move(80), SB.pd(), SB.call('carré', 90), SB.pu()],
+      [SB.def('carré %1', ['côté'], [SB.repeat(4, [SB.move(SB.p('côté')), SB.turnL(90)])])]) },
+  { task: r => {
+    const a = 10 * r.ri(2, 5), b = a + 10 * r.ri(1, 4);
+    const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-120, -40), SB.point(90), SB.pd(), SB.call('carré', a), SB.pu(), SB.move(a + 20), SB.pd(), SB.call('carré', b), SB.pu()],
+      [SB.def('carré %1', ['côté'], [SB.repeat(4, [SB.move(SB.p('côté')), SB.turnL(90)])])]), len = Math.round(scLen(scRun(prog)));
+    return { q: scL('Quelle est la longueur totale du trait tracé par le lutin ?', 'Какова общая длина линии, которую нарисует спрайт?'), fig: scrFig(prog), ans: N(len, { unit: 'pas' }), run: prog, sol: [
+      '«carré (' + a + ')» рисует квадрат со стороной ' + a + ': 4 × ' + a + ' = ' + 4 * a + ' шагов. «carré (' + b + ')» — 4 × ' + b + ' = ' + 4 * b + ' шагов.',
+      'Между квадратами перо поднято — эти ' + (a + 20) + ' шагов не считаются.', ['Всего:', 4 * a + '+' + 4 * b + '=' + len, 'шагов']] };
+  } },
+  { task: r => {
+    const n = r.pick([3, 5, 6]), name = SC_NG[n], L = n === 6 ? 40 : 60, [x0, y0] = scCentre(scPolyProg(0, 0, n, L, 360 / n));
+    const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(x0, y0), SB.point(90), SB.pd(), SB.call(name), SB.pu()], [SB.def(name, [], [SB.repeat(n, [SB.move(L), SB.turnL(SB.q('a'))])])]), key = { a: 360 / n };
+    return { q: scL('Le bloc « ' + name + ' » doit tracer ' + SC_POLY[n][0] + ' de côté ' + L + ' pas. Par quel nombre faut-il remplacer ① ?', 'Блок «' + name + '» должен рисовать ' + SC_POLY[n][1] + ' со стороной ' + L + ' шагов. Каким числом нужно заменить ①?'),
+      ans: SCRF(prog, key, { what: ['draw'] }), run: scrFill(prog, key), sol: ['В блоке ' + scNum(n, 'повтор', 'повтора', 'повторов') + ' — ' + scNum(n, 'сторона', 'стороны', 'сторон') + '; все повороты вместе дают 360°.', ['Поворот:', '360÷' + n + '=' + 360 / n, '°'], 'Не ' + (180 - 360 / n) + '°: это угол самой фигуры.'] };
+  } },
+  { task: r => {
+    const p = r.ri(2, 5), def = SB.def('carré', [], [SB.repeat(4, [SB.move(20), SB.turnL(90)])]);
+    const prog = SB.prog([SB.flag(), SB.clear(), SB.pu(), SB.goto(-150, 0), SB.point(90), SB.repeat(p, [SB.pd(), SB.call('carré'), SB.pu(), SB.move(40)]), SB.pd(), SB.call('carré'), SB.pu()], [def]);
+    const cnt = scrCopy(prog); cnt.d[0].b.push(SB.change('§n', 1)); const k = scRun(cnt).vars['§n'];
+    return { q: scL('Combien de fois le bloc « carré » est-il exécuté quand on lance le script ci-dessous ?', 'Сколько раз выполнится блок «carré», если запустить скрипт ниже?'), fig: scrFig(prog), ans: N(k), run: prog, sol: [
+      'В цикле «répéter ' + p + ' fois» блок «carré» стоит один раз — значит, выполняется ' + scNum(p, 'раз', 'раза', 'раз') + '.', 'После цикла — ещё один вызов «carré».', ['Всего:', p + '+1=' + k]] };
+  } }] });
+
+/* ---------- dictionary of the chapter: the new words («un lutin», «une boucle», «une variable», «une instruction conditionnelle», «l'abscisse» are in other files) ---------- */
+gloss('un script', 'скрипт', 'блоки, сцепленные друг с другом; выполняется сверху вниз, по одному блоку');
+gloss('un bloc', 'блок', 'одна команда Scratch; цвет блока — его группа: движение, перо, переменные…');
+gloss('la scène', 'сцена', 'поле, по которому ходит спрайт: 480 × 360 шагов, центр — точка (0 ; 0)');
+gloss('les coordonnées', 'координаты', '(abscisse ; ordonnée) = (x ; y): сначала положение по горизонтали, потом по вертикали');
+gloss('l\'ordonnée', 'ордината', 'вторая координата точки, y: положение по вертикали');
+gloss('un pas', 'шаг', 'единица длины в Scratch: «avancer de 50 pas»');
+gloss('s\'orienter à', 'повернуться в направлении', '90 — вправо, −90 — влево, 0 — вверх, 180 — вниз');
+gloss('le stylo', 'перо', '«stylo en position d\'écriture» — спрайт оставляет след; «relever le stylo» — перестаёт');
+gloss('un polygone régulier', 'правильный многоугольник', 'все стороны равны и все углы равны');
+gloss('un motif', 'узор', 'рисунок, который повторяется');
+gloss('une frise', 'бордюр', 'полоса из одинаковых узоров, сдвинутых друг относительно друга');
+gloss('un nombre aléatoire', 'случайное число', '«nombre aléatoire entre 1 et 6» — целое число от 1 до 6, все равновозможны');
+gloss('modulo', 'остаток от деления', '«17 modulo 5» = 2, потому что 17 = 3 × 5 + 2');
+gloss('demander … et attendre', 'спросить и ждать ответа', 'введённое значение хранится в «réponse»');
+gloss('définir un bloc', 'создать свой блок', 'блок «définir …» описывает, что делает новый блок; потом его можно использовать сколько угодно раз');
