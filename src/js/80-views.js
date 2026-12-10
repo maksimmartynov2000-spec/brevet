@@ -32,16 +32,16 @@ function wireNewProfile() {
     if (pin.value && pin.value.length !== 4) { pin.focus(); return toast('PIN — ровно 4 цифры (или оставь пустым)'); }
     if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
     await createProfile(nm, pin.value || null);
-    document.documentElement.classList.remove('nologin'); go('#/');
+    document.documentElement.classList.remove('nologin'); go(loginNext());
   };
   if ($('#npMove')) $('#npMove').onclick = moveInSheet;
 }
 function enterProfile(id) {
   const p = profOf(id); if (!p) return;
-  if (!p.pin) { openProfile(id); document.documentElement.classList.remove('nologin'); return go('#/'); }
+  if (!p.pin) { openProfile(id); document.documentElement.classList.remove('nologin'); return go(loginNext()); }
   pinSheet(p.name, async pin => {
     if (Date.now() < PINTRY.until) { toast('Подожди немного и попробуй снова'); return false; }
-    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); openProfile(id); document.documentElement.classList.remove('nologin'); go('#/'); return true; }
+    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); openProfile(id); document.documentElement.classList.remove('nologin'); go(loginNext()); return true; }
     PINTRY.n++; if (PINTRY.n >= 5) { PINTRY.until = Date.now() + 30000; PINTRY.n = 0; toast('5 неверных попыток — подожди 30 секунд'); }
     return false;
   }, () => forgotPin(p));

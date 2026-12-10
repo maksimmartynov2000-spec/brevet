@@ -154,10 +154,13 @@ function shell(html, cls) {
 /* ---------- router ---------- */
 const ROUTES = [];   /* [regexp, view(match)] — filled by the screens */
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
+/* a link into the app (#/ch/tb from the old «Tableur Brevet», a printed sheet…) opened before signing in: opened after it */
+let LOGIN_NEXT = null;
+const loginNext = () => { const h = LOGIN_NEXT; LOGIN_NEXT = null; return h || '#/'; };
 function route() {
   closeSheet(); stopTimer(); swStop(); closeWord();
   const h = location.hash || '#/';
-  if (!DB && !/^#\/(login|install)/.test(h)) return viewLogin();
+  if (!DB && !/^#\/(login|install)/.test(h)) { if (h !== '#/') LOGIN_NEXT = h; return viewLogin(); }
   for (const [re, fn] of ROUTES) { const m = re.exec(h); if (m) return fn(m); }
   return go('#/');
 }

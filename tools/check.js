@@ -199,7 +199,7 @@ const textSizes = (page) => page.evaluate(() => {
     for (const d of '1111') await page.click('[data-pk="' + d + '"]');
     await page.waitForTimeout(300); ok(await page.isVisible('#sheet'), 'неверный PIN — не пускает');
     for (const d of '2468') await page.click('[data-pk="' + d + '"]');
-    await page.waitForTimeout(300); ok(await page.isVisible('.hello'), 'верный PIN — вход');
+    await page.waitForTimeout(300); ok(await page.evaluate((t) => !!DB && location.hash === '#/t/' + t && !!$('#app .q'), firstT), 'верный PIN — вход, открывается то, что было открыто');
     await page.evaluate(() => window.__brevet.quiet());
     /* «Перевод» lives for one task */
     await nav(page, '#/t/' + firstT); await page.click('#tTr'); await page.waitForTimeout(80);
@@ -411,7 +411,16 @@ const textSizes = (page) => page.evaluate(() => {
     }
 
     /* the live sheet in a topic on a touch screen: the formula keypad, the address by a tap, «Recopier», «Проверить» */
-    const kbSeq = (f) => { const out = []; let s = String(f).replace(/\s+/g, ''); while (s) { const m = /^(SOMME\(|MOYENNE\(|MAX\(|MIN\(|[=A-G0-9+\-*/^():;$,%])/.exec(s); if (!m) return null; out.push(m[1]); s = s.slice(m[1].length); } return out; };
+    /* the keys for a formula: «SOMME(» puts «SOMME()» with the cursor inside, so its «)» is a step to the right (→) */
+    const kbSeq = (f) => {
+      const out = [], open = []; let s = String(f).replace(/\s+/g, '');
+      while (s) {
+        const m = /^(SOMME\(|MOYENNE\(|MAX\(|MIN\(|[=A-G0-9+\-*/^():;$,%])/.exec(s); if (!m) return null;
+        const k = m[1]; s = s.slice(k.length);
+        if (k.endsWith('(')) open.push(k.length > 1); if (k === ')') out.push(open.pop() ? 'R' : ')'); else out.push(k);
+      }
+      return out;
+    };
     const sq = await page.evaluate(() => {
       for (const t of TOPICS) for (const vi of t.inter) for (let s = 1; s < 30; s++) {
         let it; try { it = t.gen(mkRng(s), vi); } catch (e) { continue; }
@@ -466,8 +475,10 @@ const textSizes = (page) => page.evaluate(() => {
     if (info.scrQ) {
       await showQ(page, info.scrQ);
       const n0 = await page.evaluate(() => { const v = P.vals.f0; return v ? JSON.stringify(JSON.parse(v)).split('"o":').length : 0; });
-      if (await page.$('#app [data-cat]')) { await page.click('#app [data-cat]'); await page.waitForTimeout(80); }
-      if (await page.$('#app [data-pal]')) { await page.click('#app [data-pal]'); await page.waitForTimeout(120); }
+      /* a block that is not a hat (the script already starts with the flag) */
+      let pal = await page.$('#app [data-pal]:not([data-pal="flag"])');
+      if (!pal) { const cats = await page.$$('#app [data-cat]:not([data-cat="events"])'); if (cats[0]) { await cats[0].click(); await page.waitForTimeout(80); } pal = await page.$('#app [data-pal]:not([data-pal="flag"])'); }
+      if (pal) { await pal.click(); await page.waitForTimeout(120); }
       const n1 = await page.evaluate(() => { const v = P.vals.f0; return v ? JSON.stringify(JSON.parse(v)).split('"o":').length : 0; });
       const r = await answerRight(page);
       ok(n1 > n0 && r.ok, 'скрипт собирается касаниями (блок из палитры встаёт в скрипт), верный скрипт засчитан ' + (r.ok ? '' : r.fb));
@@ -496,6 +507,18 @@ const textSizes = (page) => page.evaluate(() => {
     await page.click('[data-sp="run"]'); await page.waitForTimeout(2500);
     const lines = await page.evaluate(() => document.querySelectorAll('.stpen line').length);
     ok(lines >= 4, 'песочница-Scratch: «Запустить» рисует (квадрат: ' + lines + ' отрезка)');
+    ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+    await ctx.close();
+  }
+  if (want('tb')) {
+    /* the old «Tableur Brevet» sends students to #/ch/tb: after the PIN they land there, not on «Сегодня» */
+    const [ctx, page, errs] = await open(); await signIn(page, 'Ада', '1357');
+    await page.evaluate(() => sessionStorage.clear()); await page.goto(url + '#/ch/tb'); await page.reload(); await page.waitForTimeout(350);
+    const atLogin = await page.isVisible('[data-prof]');
+    await page.click('[data-prof]'); await page.waitForTimeout(150);
+    for (const d of '1357') await page.click('[data-pk="' + d + '"]');
+    await page.waitForTimeout(350);
+    ok(atLogin && await page.evaluate(() => location.hash === '#/ch/tb' && !!DB && document.querySelector('#app').textContent.length > 0), 'ссылка из «Tableur Brevet» (#/ch/tb): после PIN открывается глава «Таблицы», а не «Сегодня»');
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
     await ctx.close();
   }

@@ -38,7 +38,7 @@ function xsRender(id) {
   const sel = tabRef(st.sel) || { c: 0, r: 1 }, raw = cells[st.sel];
   const own = ownKb();
   let h = '<div class="xbar"><span class="xnm">' + st.sel + '</span><span class="xfx">fx</span>' +
-    '<input class="xin" data-xin="' + id + '" value="' + esc(raw == null ? '' : raw) + '" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="' + (own ? 'none' : 'text') + '"' +
+    '<input class="xin" data-xin="' + id + '" data-for="' + st.sel + '" value="' + esc(raw == null ? '' : raw) + '" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" inputmode="' + (own ? 'none' : 'text') + '"' +
     (xsEditable(st, st.sel) ? '' : ' readonly') + ' aria-label="содержимое ячейки ' + st.sel + '"></div>';
   h += '<div class="xmsg" role="status">' + (st.msg || '') + '</div>';
   h += '<div class="xsc"><table class="xgrid live"><tr><th class="xc"></th>';
@@ -92,7 +92,9 @@ function xsWire(id) {
     else if (e.key === 'Escape') { e.preventDefault(); const raw = xsCells(st)[st.sel]; inp.value = raw == null ? '' : raw; inp.blur(); hideKb(); }
   });
   /* leaving the bar (a tap elsewhere, «Проверить»): what was typed goes into the cell */
-  inp.addEventListener('blur', () => { if (XS[id] === st && st.el.isConnected) xsCommit(id); });
+  inp.addEventListener('blur', () => { if (XS[id] === st && st.el.isConnected && inp.isConnected && inp.dataset.for === st.sel) xsCommit(id); });
+  /* (a re-render removes this bar while it still has the focus: the browser sends «blur», but the selection has already moved
+     to another cell — what was typed here is committed already and must not go into that cell) */
 }
 /* what is said about a cell when it is selected */
 function xsInfo(st, a) {
