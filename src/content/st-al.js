@@ -130,36 +130,8 @@ function staShape(pts, bx, by, bw, bh) {
   return '<polygon points="' + q.map(p => fx(p[0], 1) + ',' + fx(p[1], 1)).join(' ') + '" class="fl"/><circle cx="' + fx(q[0][0], 1) + '" cy="' + fx(q[0][1], 1) + '" r="4" class="fpt"/>';
 }
 
-/* ---------- Scratch 3 scripts ---------- */
-const STA_SC = { motion: ['#4C97FF', '#3373CC'], looks: ['#9966FF', '#774DCB'], events: ['#FFBF00', '#CC9900'], control: ['#FFAB19', '#CF8B17'],
-  sensing: ['#5CB1D6', '#2E8EB8'], operators: ['#59C059', '#389438'], variables: ['#FF8C1A', '#DB6E00'], pen: ['#0FBD8C', '#0B8E69'] };
-const STA_FONT = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px";
-const STA_CW = {};
-[[' iljI.,:;\'!|’', 250], ['ftr()[]-', 330], ['cksvxyz?', 500], ['îïíì', 280], ['mw', 800], ['MW', 900], ['+=<>−×', 584], ['*', 389], ['/', 280], ['↻↺…', 1000], ['▾', 600], ['%', 889], ['°', 400]]
-  .forEach(([cs, w]) => { for (const c of cs) STA_CW[c] = w; });
-/* width of a label at 14 px: Helvetica metrics + 8 % (Inter, Roboto and SF are a little wider) */
-function staTW(s) { let w = 0; for (const c of String(s)) w += STA_CW[c] || (/[A-ZÀ-Ý]/.test(c) ? 680 : 570); return w * 14 * 1.08 / 1000; }
-const staEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-/* inline style: the theme's rule «.fig text» must not repaint the labels of the blocks */
-const staST = (x, y, s, fill, anc) => '<text x="' + fx(x, 1) + '" y="' + fx(y, 1) + '"' + (anc ? ' text-anchor="' + anc + '"' : '') + ' style="fill:' + fill + ';' + STA_FONT + '">' + staEsc(s) + '</text>';
-const staSR2 = (x, y, w, h, rx, fill, stroke) => '<rect x="' + fx(x, 1) + '" y="' + fx(y, 1) + '" width="' + fx(w, 1) + '" height="' + fx(h, 1) + '" rx="' + fx(rx, 1) + '" style="fill:' + fill + ';stroke:' + stroke + '"/>';
-/* tokens of a block line: label strings and inputs */
-const staIn = v => ({ k: 'in', t: String(v) });                       /* white input: number or text */
-const staTk = x => (x && typeof x === 'object' ? x : staIn(x));
-const staVr = n => ({ k: 'rep', c: 'variables', t: n });              /* variable reporter */
-const STA_REP = { k: 'rep', c: 'sensing', t: 'réponse' };
-const staOp = (a, o, b) => ({ k: 'op', ch: [staTk(a), o, staTk(b)] });   /* (a o b) */
-const staCmp = (a, o, b) => ({ k: 'bool', ch: [staTk(a), o, staTk(b)] }); /* <a o b> */
-const staDd = n => ({ k: 'dd', t: n });                                /* variable menu in «mettre» / «ajouter» */
-function staSz(tk) {
-  if (typeof tk === 'string') return { w: staTW(tk), h: 16 };
-  if (tk.k === 'flag') return { w: 24, h: 22 };
-  if (tk.k === 'in') return { w: Math.max(staTW(tk.t) + 18, 30), h: 24 };
-  if (tk.k === 'dd') return { w: staTW(tk.t) + 30, h: 24 };
-  if (tk.k === 'rep') return { w: Math.max(staTW(tk.t) + 22, 32), h: 26 };
-  const cs = tk.ch.map(staSz), h = Math.max(28, Math.max(...cs.map(c => c.h)) + 6), pad = tk.k === 'bool' ? h / 2 + 2 : 8;
-  return { w: 2 * pad + staSum(cs.map(c => c.w)) + 5 * (cs.length - 1), h, pad };
-}
+/* ---------- Scratch 3 scripts: drawn by src/js/22-scr.js (the same pictures as in the Scratch chapter) ---------- */
+const staIn = scrIn, staTk = scrTk, staVr = scrVr, STA_REP = SCR_REP, staOp = scrOp, staCmp = scrCmpT, staDd = scrDd;
 /* blocks (French Scratch 3) */
 const STA_B = {
   flag: () => ({ c: 'events', hat: true, t: ['quand', { k: 'flag' }, 'est cliqué'] }),
@@ -181,69 +153,7 @@ const STA_B = {
   rep: (n, body) => ({ c: 'control', t: ['répéter', staTk(n), 'fois'], body }),
   si: (cond, body, els) => ({ c: 'control', t: ['si', cond, 'alors'], body, els })
 };
-function staFlag(x, y) {
-  return '<path d="M' + fx(x + 1, 1) + ',' + fx(y + 1, 1) + 'v19" style="fill:none;stroke:#45993D;stroke-width:2.4;stroke-linecap:round"/>' +
-    '<path d="M' + fx(x + 2, 1) + ',' + fx(y + 1.5, 1) + 'c4.5,-2.5 9,2.5 14,0v10c-5,2.5 -9.5,-2.5 -14,0z" style="fill:#4CBF56;stroke:#45993D;stroke-width:1.2;stroke-linejoin:round"/>';
-}
-function staTkSvg(tk, x, cy, dark) {
-  if (typeof tk === 'string') return staST(x, cy + 5, tk, '#FFFFFF');
-  const z = staSz(tk), y = cy - z.h / 2;
-  if (tk.k === 'flag') return staFlag(x + 3, cy - 11);
-  if (tk.k === 'in') return staSR2(x, y, z.w, z.h, z.h / 2, '#FFFFFF', dark) + staST(x + z.w / 2, cy + 5, tk.t, '#575E75', 'middle');
-  if (tk.k === 'dd') return staSR2(x, y, z.w, z.h, 6, dark, dark) + staST(x + 9, cy + 5, tk.t, '#FFFFFF') + staST(x + z.w - 8, cy + 5, '▾', '#FFFFFF', 'end');
-  if (tk.k === 'rep') { const c = STA_SC[tk.c]; return staSR2(x, y, z.w, z.h, z.h / 2, c[0], c[1]) + staST(x + z.w / 2, cy + 5, tk.t, '#FFFFFF', 'middle'); }
-  const c = STA_SC.operators;
-  let s = tk.k === 'op' ? staSR2(x, y, z.w, z.h, z.h / 2, c[0], c[1])
-    : '<path d="M' + fx(x, 1) + ',' + fx(cy, 1) + 'l' + fx(z.h / 2, 1) + ',' + fx(-z.h / 2, 1) + 'H' + fx(x + z.w - z.h / 2, 1) + 'l' + fx(z.h / 2, 1) + ',' + fx(z.h / 2, 1) + 'l' + fx(-z.h / 2, 1) + ',' + fx(z.h / 2, 1) + 'H' + fx(x + z.h / 2, 1) + 'Z" style="fill:' + c[0] + ';stroke:' + c[1] + '"/>';
-  let cx = x + z.pad;
-  tk.ch.forEach(ch => { s += staTkSvg(ch, cx, cy, c[1]); cx += staSz(ch).w + 5; });
-  return s;
-}
-/* sizes of blocks */
-const STA_ARM = 16;
-const staLH = b => Math.max(38, Math.max(...b.t.map(t => staSz(t).h)) + 12);
-const staLW = b => 20 + staSum(b.t.map(t => staSz(t).w)) + 6 * (b.t.length - 1);
-const staSH = bs => staSum(bs.map(staBH));
-function staBH(b) { if (!b.body) return staLH(b); return staLH(b) + Math.max(staSH(b.body), 24) + (b.els ? 32 + Math.max(staSH(b.els), 24) : 0) + 24; }
-/* outlines: top edge with the notch, bottom edge with the tab */
-const staTop = (x, y, w) => 'M' + fx(x, 1) + ',' + fx(y + 4, 1) + 'a4,4 0 0 1 4,-4H' + fx(x + 12, 1) + 'l4,4h12l4,-4H' + fx(x + w - 4, 1) + 'a4,4 0 0 1 4,4';
-const staBot = (x, y2, w) => 'V' + fx(y2 - 4, 1) + 'a4,4 0 0 1 -4,4H' + fx(x + 32, 1) + 'l-4,4h-12l-4,-4H' + fx(x + 4, 1) + 'a4,4 0 0 1 -4,-4Z';
-const staArm = (x, y, w, A) => 'a4,4 0 0 1 -4,4H' + fx(x + A + 32, 1) + 'l-4,4h-12l-4,-4H' + fx(x + A + 4, 1) + 'a4,4 0 0 0 -4,4';
-const staArmEnd = (x, yy, w, A) => 'V' + fx(yy - 4, 1) + 'a4,4 0 0 0 4,4H' + fx(x + A + 12, 1) + 'l4,4h12l4,-4H' + fx(x + w - 4, 1) + 'a4,4 0 0 1 4,4';
-function staCPath(x, y, w, h1, i1, hm, i2) {
-  let d = staTop(x, y, w) + 'V' + fx(y + h1 - 4, 1) + staArm(x, y + h1, w, STA_ARM), yy = y + h1 + i1;
-  d += staArmEnd(x, yy, w, STA_ARM);
-  if (hm) { d += 'V' + fx(yy + hm - 4, 1) + staArm(x, yy + hm, w, STA_ARM); yy += hm + i2; d += staArmEnd(x, yy, w, STA_ARM); }
-  return d + staBot(x, yy + 24, w);
-}
-const staPathS = (d, c) => '<path d="' + d + '" style="fill:' + c[0] + ';stroke:' + c[1] + '"/>';
-function staLine(b, x, y, h, c, st) { let cx = x + 10; b.t.forEach(tk => { st.s += staTkSvg(tk, cx, y + h / 2, c[1]); cx += staSz(tk).w + 6; }); }
-function staDraw(bs, x, y, st) {
-  for (const b of bs) {
-    const c = STA_SC[b.c], h = staLH(b), w = Math.max(staLW(b), b.hat ? 104 : b.body ? 96 : 56);
-    if (st.num) { st.n++; st.s += staTx(4, y + h / 2 + 5, st.n, 'ftm', 'start'); }
-    if (b.body) {
-      const i1 = Math.max(staSH(b.body), 24), hm = b.els ? 32 : 0, i2 = b.els ? Math.max(staSH(b.els), 24) : 0;
-      st.s += staPathS(staCPath(x, y, w, h, i1, hm, i2), c);
-      staLine(b, x, y, h, c, st);
-      staDraw(b.body, x + STA_ARM, y + h, st);
-      if (b.els) { st.s += staST(x + 10, y + h + i1 + hm / 2 + 5, 'sinon', '#FFFFFF'); staDraw(b.els, x + STA_ARM, y + h + i1 + hm, st); }
-    } else {
-      st.s += staPathS(b.hat ? 'M' + fx(x, 1) + ',' + fx(y, 1) + 'c22,-18 58,-18 80,0H' + fx(x + w - 4, 1) + 'a4,4 0 0 1 4,4' + staBot(x, y + h, w) : staTop(x, y, w) + staBot(x, y + h, w), c);
-      staLine(b, x, y, h, c, st);
-    }
-    st.maxX = Math.max(st.maxX, x + w);
-    y += staBH(b);
-  }
-  return y;
-}
-/* a script: {s: svg inside, w, h}; o.num — line numbers, o.y — vertical offset */
-function staScr(bs, o) {
-  o = o || {};
-  const st = { s: '', n: 0, num: !!o.num, maxX: 0 }, y = staDraw(bs, o.num ? 26 : 2, (o.y || 0) + (bs[0] && bs[0].hat ? 20 : 2), st);
-  return { s: st.s, w: st.maxX, h: y + 6 };
-}
-function staScratch(bs, o) { const z = staScr(bs, o); return svgFig(Math.max(340, Math.ceil(z.w + 4)), Math.ceil(z.h), z.s, 'script Scratch'); }
+const staScr = scrScrT, staScratch = scrFigT;
 /* a part of a disc, in twelfths, in words */
 const STA_PART = { 2: 'шестая часть круга (60°)', 3: 'четверть круга (прямой угол, 90°)', 4: 'треть круга (120°)', 5: '5/12 круга (150°), чуть меньше половины', 6: 'половина круга (180°)', 7: '7/12 круга (210°), чуть больше половины', 8: 'две трети круга (240°)' };
 const STA_POLY = { 3: ['un triangle équilatéral', 'равносторонний треугольник'], 4: ['un carré', 'квадрат'], 5: ['un pentagone régulier', 'правильный пятиугольник'],
@@ -1603,7 +1513,7 @@ topic({ id: 'al.scratch-conditions', ch: 'al', lvl: 2, calc: false, variants: 4,
    ===================================================================================================== */
 const staF1 = (a, b, cell) => '=' + a + '*' + cell + (b < 0 ? '-' : '+') + Math.abs(b);
 
-topic({ id: 'al.tableur-formule', ch: 'al', lvl: 1, calc: false, variants: 4,
+topic({ id: 'al.tableur-formule', ch: 'tb', lvl: 1, calc: false, variants: 4,
   ru: 'Электронная таблица: формулы', fr: 'Tableur : formules',
   hints: [
     'Формула в ячейке начинается со знака «=». Вместо чисел в ней пишут адреса ячеек: A2 — столбец A, строка 2. Таблица сама подставит число из этой ячейки.',
@@ -1672,7 +1582,7 @@ topic({ id: 'al.tableur-formule', ch: 'al', lvl: 1, calc: false, variants: 4,
         ['«SOMME» — сумма:', vals.join('+') + '=' + S]].concat(tot ? [] : [['«MOYENNE» — среднее: сумма ÷ количество (' + staNum(k, 'число', 'числа', 'чисел') + '):', S + '/' + k + '=' + fx(res)]]) };
   } });
 
-topic({ id: 'al.tableur-recopie', ch: 'al', lvl: 2, calc: false, variants: 4,
+topic({ id: 'al.tableur-recopie', ch: 'tb', lvl: 2, calc: false, variants: 4,
   ru: 'Электронная таблица: копирование формул', fr: 'Tableur : recopier une formule',
   hints: [
     'Когда формулу растягивают вниз («étirer», «recopier vers le bas»), номера строк в адресах увеличиваются на столько же, на сколько сдвинулась ячейка. Буквы столбцов не меняются.',
@@ -1774,7 +1684,7 @@ fiche({ ch: 'al', id: 'al.scratch', ru: 'Scratch', fr: 'Programmer avec Scratch'
     'Le bloc « répéter 4 fois » répète 4 fois les instructions qu\'il contient.',
     'Pour tracer un polygone régulier à $n$ côtés, le lutin tourne $n$ fois du même angle : en tout, il fait un tour, donc chaque angle mesure $360/n$ degrés.',
     'Le bloc « mettre x à 5 » donne la valeur 5 à la variable x ; le bloc « ajouter 2 à x » augmente de 2 la valeur de x.'] });
-fiche({ ch: 'al', id: 'al.tableur', ru: 'Электронная таблица', fr: 'Le tableur', body: [
+fiche({ ch: 'tb', id: 'al.tableur', ru: 'Электронная таблица', fr: 'Le tableur', body: [
   'Ячейка («cellule») называется буквой столбца и номером строки: B3 — столбец B, строка 3.',
   'Формула начинается со знака «=»: «=3*A2+5» берёт число из A2, умножает на 3 и прибавляет 5. Умножение — «*», деление — «/».',
   '«=SOMME(B2:B8)» — сумма ячеек от B2 до B8; «=MOYENNE(B2:B8)» — их среднее.',
