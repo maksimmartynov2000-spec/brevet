@@ -186,7 +186,7 @@ peProb({ id: 'p2.programmes-egaux', ch: 'tb', lvl: 2, pts: 3,
     const fB = (x, end) => peEqs(np(x) + '+' + s + '=' + (x + s) + ';' + np(x + s) + '*' + np(x) + '=' + (x + s) * x + ';' + (x + s) * x + '-' + t + '=' + B(x)) + end;
     const fac = v => (v < 0 ? 'x+' + (-v) : 'x-' + v);
     const eqP = '(' + fac(r1) + ')(' + fac(r2) + ')=0', ex = quad(1, s, -t);
-    const ctx = L(PA.n + ' et ' + PB.n + ' ont chacun inventé un programme de calcul. Les voici ci-dessous.',
+    const ctx = L(PA.n + ' et ' + PB.n + ' ont ' + (PA.f && PB.f ? 'chacune' : 'chacun') + ' inventé un programme de calcul. Les voici ci-dessous.',
       PA.n + ' и ' + PB.n + ' придумали по программе вычислений. Вот они (ниже).');
     return { ctx, fig: progs, qs: [
       { q: L('Quel résultat obtient-on avec chacun des deux programmes si le nombre choisi au départ est ' + x1 + ' ?',
