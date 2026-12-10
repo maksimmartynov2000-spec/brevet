@@ -262,6 +262,8 @@ function scrCanon(lines) {
   });
   return out;
 }
+/* the length of all the pen lines, a line drawn twice counted twice */
+const scrInk = lines => lines.reduce((s, [x1, y1, x2, y2]) => s + Math.hypot(x2 - x1, y2 - y1), 0);
 /* what to compare: 'draw' (the pen), 'say' (what the sprite said), 'pos' (where it ends), 'var:x' (a variable at the end)
    tests: [{ inputs, seed }] — every test is run on both programs */
 function scrSame(mine, ref, o) {
@@ -271,7 +273,11 @@ function scrSame(mine, ref, o) {
     const A = scrRunAll(mine, Object.assign({}, o.start || {}, t)), B = scrRunAll(ref, Object.assign({}, o.start || {}, t));
     if (A.err) return { ok: false, why: A.err, A, B, t };
     for (const w of what) {
-      if (w === 'draw') { const a = scrCanon(A.lines), b = scrCanon(B.lines); if (a.length !== b.length || a.some((x, i) => x !== b[i])) return { ok: false, why: 'draw', A, B, t }; }
+      if (w === 'draw') {
+        const a = scrCanon(A.lines), b = scrCanon(B.lines); if (a.length !== b.length || a.some((x, i) => x !== b[i])) return { ok: false, why: 'draw', A, B, t };
+        /* o.trace (filling in, fixing): the same drawing with its lines drawn once more (a loop repeated 8 times instead of 4) is not the expected script */
+        if (o.trace) { const la = scrInk(A.lines), lb = scrInk(B.lines); if (la > lb + Math.max(0.5, lb / 100)) return { ok: false, why: 'retrace', A, B, t }; }
+      }
       if (w === 'say') { const a = A.out, b = B.out; if (a.length !== b.length || a.some((x, i) => scrCmp(x, b[i]) !== 0)) return { ok: false, why: 'say', A, B, t }; }
       if (w === 'last') { const a = A.out[A.out.length - 1], b = B.out[B.out.length - 1]; if (a == null || scrCmp(a, b) !== 0) return { ok: false, why: 'say', A, B, t }; }
       if (w === 'pos' && (Math.abs(A.x - B.x) > 0.01 || Math.abs(A.y - B.y) > 0.01)) return { ok: false, why: 'pos', A, B, t };
@@ -298,10 +304,11 @@ function scrGrade(spec, input) {
   if (!mine || !Array.isArray(mine.s)) return R_NO(GM('', 'Собери скрипт.'), { empty: true });
   if (!mine.s.length || (mine.s[0].o === 'flag' && mine.s.length === 1)) return R_NO(GM('', 'Скрипт пустой: добавь блоки.'), { empty: true });
   if (spec.mode !== 'fill' && spec.flag !== false && (mine.s[0] || {}).o !== 'flag') return R_NO(GM('', 'Скрипт должен начинаться с блока «quand … est cliqué», иначе он не запустится.'));
-  const res = scrSame(mine, spec.ref, { what: spec.what, tests: spec.tests, start: spec.start });
+  const res = scrSame(mine, spec.ref, { what: spec.what, tests: spec.tests, start: spec.start, trace: spec.mode === 'fill' || spec.mode === 'fix' });
   if (res.ok) return R_OK();
   if (res.why === 'limit') return R_NO(GM('', 'Скрипт не заканчивается: цикл повторяется бесконечно. Проверь условие или число повторений.'));
   if (res.why === 'blank') return R_NO(GM('', 'В скрипте остался незаполненный пропуск.'));
+  if (res.why === 'retrace') return R_NO(GM('', 'Рисунок получается тот же, но спрайт обводит его линии ещё раз. Проверь число повторений: фигура должна рисоваться один раз.'));
   if (res.why === 'draw') {
     const a = res.A.lines.length, b = res.B.lines.length;
     return R_NO(GM('', !a ? 'Спрайт ничего не рисует: не забыт ли «stylo en position d\'écriture»?' : 'Спрайт рисует другую фигуру. Запусти скрипт и сравни рисунок с тем, что нужно.' + (Math.abs(a - b) > 0 && b > 0 && a !== b ? '' : '')));

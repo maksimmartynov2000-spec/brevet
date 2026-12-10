@@ -102,11 +102,14 @@ ok(rolls.every((x) => /^[1-6]$/.test(x)) && rolls.join() === [1, 2, 3, 4, 5, 6, 
 console.log('Scratch: проверка ответа:');
 const fs1 = { k: 'scratch', mode: 'fill', prog: SB.prog([SB.flag(), SB.pd(), SB.repeat(6, [SB.move(50), SB.turnR(SB.q('a'))])]), ref: SB.prog([SB.flag(), SB.pd(), SB.repeat(6, [SB.move(50), SB.turnR(60)])]), what: ['draw'] };
 ok(g(fs1, '{"a":"60"}').ok && !g(fs1, '{"a":"120"}').ok && g(fs1, '{"a":"abc"}').syntax && g(fs1, '{}').empty, 'пропуск в скрипте: 60 — верно, 120 — другой рисунок, текст — «должно стоять число», пусто — «заполни»');
+const fs2 = { k: 'scratch', mode: 'fill', prog: SB.prog([SB.flag(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.repeat(SB.q('n'), [SB.move(100), SB.turnR(90)])]), ref: SB.prog([SB.flag(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.repeat(4, [SB.move(100), SB.turnR(90)])]), what: ['draw'] };
+ok(g(fs2, '{"n":"4"}').ok && !g(fs2, '{"n":"8"}').ok && /ещё раз/.test(g(fs2, '{"n":"8"}').msg.ru) && !g(fs2, '{"n":"12"}').ok && !g(fs2, '{"n":"5"}').ok, 'пропуск «répéter … fois» для квадрата: 4 — верно; 8 и 12 (квадрат обводится ещё раз) и 5 — неверно');
 const ref = SB.prog([SB.flag(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.repeat(4, [SB.move(100), SB.turnR(90)])]);
 const bs = { k: 'scratch', mode: 'build', prog: SB.prog([SB.flag()]), ref, what: ['draw'] };
 const B = (p) => g(bs, JSON.stringify(p));
 ok(B(SB.prog([SB.flag(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.repeat(4, [SB.move(50), SB.move(50), SB.turnR(90)])])).ok, 'собрать скрипт: тот же рисунок другим путём (сторона в два шага) — верно');
 ok(!B(SB.prog([SB.flag(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.repeat(4, [SB.move(100), SB.turnL(90)])])).ok, 'квадрат в другую сторону — другой рисунок');
+ok(B(SB.prog([SB.flag(), SB.goto(0, 0), SB.point(90), SB.pd(), SB.repeat(4, [SB.move(100), SB.turnR(90)]), SB.move(50)])).ok, 'собрать скрипт: тот же рисунок, одна линия пройдена ещё раз — верно (строго только в пропусках и исправлениях)');
 ok(/quand/.test(B(SB.prog([SB.goto(0, 0), SB.pd(), SB.move(100)])).msg.ru) && /stylo en position/.test(B(SB.prog([SB.flag(), SB.repeat(4, [SB.move(100), SB.turnR(90)])])).msg.ru), 'без флажка и без «stylo en position d\'écriture» — объяснение');
 ok(/бесконечно/.test(B(SB.prog([SB.flag(), SB.forever([SB.move(1)])])).msg.ru), 'бесконечный цикл — объяснение');
 const say = { k: 'scratch', mode: 'build', prog: SB.prog([SB.flag()]), ref: pc, what: ['say'], tests: [{ inputs: [5] }, { inputs: [-1] }] };
