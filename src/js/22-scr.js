@@ -1,7 +1,7 @@
 /* ===================== SCRATCH: blocks, interpreter, pictures (no DOM, runs in the tests too) =====================
    The blocks are those of Scratch 3 in French, with the labels of the official translation (scratch-l10n, editor/blocks/fr.json
    and editor/extensions/fr.json): «avancer de 10 pas», «tourner ↻ de 15 degrés», «stylo en position d'écriture»…
-   A program: { s: [blocks of the main script], d: [{ n: 'carré', l: 'carré %1', p: ['côté'], b: [blocks] }] — «Mes blocs» }
+   A program: { s: [blocks of the main script], d: [{ n: 'carré', l: 'carré %1', p: ['côté'], b: [blocks] }] — «Mes Blocs» }
    A block:   { o: 'move', a: [50] } · { o: 'repeat', a: [4], b: [ … ] } · { o: 'ifelse', a: [cond], b: [ … ], e: [ … ] }
    Inputs:    a number or a text · a reporter { o: 'add', a: [x, y] } · a variable { v: 'x' } · a parameter { p: 'côté' } ·
               a blank to fill { q: 'a' } (exercises «compléter le script»).
@@ -40,7 +40,7 @@ const SCR_OPS = {
   if: { c: 'control', s: 'c', l: 'si %1 alors' },
   ifelse: { c: 'control', s: 'e', l: 'si %1 alors' },
   until: { c: 'control', s: 'c', l: "répéter jusqu'à ce que %1" },
-  stop: { c: 'control', s: 'end', l: 'stop tout' },
+  stop: { c: 'control', s: 'end', l: 'stop %S' },               /* %S — the menu «tout ▾» */
   ask: { c: 'sensing', l: 'demander %1 et attendre' },
   set: { c: 'variables', l: 'mettre %1 à %2' },          /* a: [variable, value] */
   change: { c: 'variables', l: 'ajouter %1 à %2' },      /* a: [value, variable] — «ajouter 1 à compteur» */
@@ -66,7 +66,7 @@ const SCR_OPS = {
   or: { c: 'operators', s: 'bool', l: '%1 ou %2' },
   not: { c: 'operators', s: 'bool', l: 'non %1' }
 };
-const SCR_CAT = { motion: 'Mouvement', looks: 'Apparence', events: 'Événements', control: 'Contrôle', sensing: 'Capteurs', operators: 'Opérateurs', variables: 'Variables', myblocks: 'Mes blocs', pen: 'Stylo' };
+const SCR_CAT = { motion: 'Mouvement', looks: 'Apparence', events: 'Événements', control: 'Contrôle', sensing: 'Capteurs', operators: 'Opérateurs', variables: 'Variables', myblocks: 'Mes Blocs', pen: 'Stylo' };
 const SCR_STACK = o => { const s = (SCR_OPS[o] || {}).s; return !s || s === 'c' || s === 'e' || s === 'cap' || s === 'end'; };
 
 /* ---------- building programs (content files) ---------- */
@@ -445,10 +445,11 @@ function scrArgTk(a, ctx) {
 }
 function scrLabelTk(b, l, ctx) {
   const out = [];
-  String(l).split(/(%\d|%F|%M)/).forEach(p => {
+  String(l).split(/(%\d|%F|%M|%S)/).forEach(p => {
     if (!p) return;
     if (p === '%F') out.push({ k: 'flag' });
     else if (p === '%M') out.push({ k: 'mdd', t: 'racine' });
+    else if (p === '%S') out.push({ k: 'dd', t: 'tout' });
     else if (/^%\d$/.test(p)) {
       const i = +p[1] - 1, a = (b.a || [])[i];
       if ((b.o === 'set' && i === 0) || (b.o === 'change' && i === 1)) out.push(a && a.q != null ? { k: 'blank', t: ctx && ctx.blankLab ? ctx.blankLab(a) : '…' } : scrDd(a));
@@ -472,7 +473,7 @@ function scrDefTok(d, ctx) {
   const proto = { k: 'proto', c: 'myblocks', ch: String(d.l).split(/(%\d)/).filter(Boolean).map(p => (/^%\d$/.test(p) ? { k: 'pr', t: d.p[+p[1] - 1] } : p.trim())).filter(Boolean) };
   return [{ c: 'myblocks', hat: true, def: true, t: ['définir', proto] }].concat(d.b.map(x => scrTokB(x, ctx)));
 }
-/* the picture of a program as in a subject: definitions of «Mes blocs» first, then the main script.
+/* the picture of a program as in a subject: definitions of «Mes Blocs» first, then the main script.
    o: { num: line numbers, blankLab: q → label of a blank, title: false } */
 function scrFig(prog, o) {
   o = o || {};

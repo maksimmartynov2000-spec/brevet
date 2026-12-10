@@ -83,10 +83,11 @@ function sxArgHtml(a, path, owner, k, ctx) {
 }
 const SX_FLAG = '<svg class="sflag" viewBox="0 0 20 22" aria-label="drapeau vert"><path d="M3 2v18" style="fill:none;stroke:#45993D;stroke-width:2.4;stroke-linecap:round"/><path d="M4 2.5c4.5-2.5 9 2.5 14 0v10c-5 2.5-9.5-2.5-14 0z" style="fill:#4CBF56;stroke:#45993D;stroke-width:1.2;stroke-linejoin:round"/></svg>';
 function sxLabelHtml(b, l, path, ctx) {
-  return String(l).split(/(%\d|%F|%M)/).map(p => {
+  return String(l).split(/(%\d|%F|%M|%S)/).map(p => {
     if (!p) return '';
     if (p === '%F') return SX_FLAG;
     if (p === '%M') return '<span class="sdd">racine<i>▾</i></span>';
+    if (p === '%S') return '<span class="sdd">tout<i>▾</i></span>';
     if (/^%\d$/.test(p)) { const k = +p[1] - 1; return sxArgHtml((b.a || [])[k], path + '.a.' + k, b, k, ctx); }
     return p.trim() ? '<span class="sl">' + esc(p.trim()) + '</span>' : '';
   }).join('');
@@ -117,7 +118,7 @@ function sxDefHtml(d, k, ctx) {
   const proto = String(d.l).split(/(%\d)/).map(p => (/^%\d$/.test(p) ? '<span class="sr cat-myblocks">' + esc(d.p[+p[1] - 1]) + '</span>' : p.trim() ? '<span class="sl">' + esc(p.trim()) + '</span>' : '')).join('');
   return '<div class="sstack"><div class="sb cat-myblocks hat def" data-def="' + k + '"><div class="sbh"><span class="sl">définir</span><span class="sproto">' + proto + '</span></div></div>' + sxListHtml(d.b, L, ctx) + '</div>';
 }
-/* the whole program: definitions of «Mes blocs», then the main script */
+/* the whole program: definitions of «Mes Blocs», then the main script */
 function sxProgHtml(prog, ctx) {
   ctx.defs = {}; (prog.d || []).forEach(d => { ctx.defs[d.n] = d; });
   return (prog.d || []).map((d, k) => sxDefHtml(d, k, ctx)).join('') + '<div class="sstack main">' + sxListHtml(prog.s, 's', ctx) + '</div>';
@@ -132,7 +133,7 @@ function scrBlockText(b) {
     if (a.v != null) return '(' + a.v + ')'; if (a.p != null) return '(' + a.p + ')'; if (a.q != null) return '…';
     return '(' + scrBlockText(a) + ')';
   };
-  return String(op.l).split(/(%\d|%F|%M)/).map(p => (p === '%F' ? 'drapeau' : p === '%M' ? 'racine' : /^%\d$/.test(p) ? arg((b.a || [])[+p[1] - 1], +p[1] - 1) : p)).join('').replace(/\s+/g, ' ').trim();
+  return String(op.l).split(/(%\d|%F|%M|%S)/).map(p => (p === '%F' ? 'drapeau' : p === '%M' ? 'racine' : p === '%S' ? 'tout' : /^%\d$/.test(p) ? arg((b.a || [])[+p[1] - 1], +p[1] - 1) : p)).join('').replace(/\s+/g, ' ').trim();
 }
 /* a block or a few, drawn small (options of a «which block?» blank) */
 function scrBlockSvg(bs) { const z = scrScrT(bs.map(b => scrTokB(b, {})), {}); return scrSvgFig(z.w + 4, Math.ceil(z.h), z.s, scrBlockText(bs[0])); }   /* the same size as in the script above */

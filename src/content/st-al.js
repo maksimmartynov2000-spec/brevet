@@ -1138,7 +1138,7 @@ topic({ id: 'al.scratch-lire', ch: 'al', lvl: 1, calc: false, variants: 4,
         prog = SB.prog([SB.flag(), SB.set('x', A), SB.change('x', B), SB.set('x', SB.mul(SB.v('x'), C)), SB.change('x', -D), SB.say(SB.v('x'), 2)]);
         const x = i => staUpTo(prog, i).vars.x;
         st = ['Сначала x = ' + A + '.', ['«ajouter ' + B + ' à x» прибавляет ' + B + ' к текущему значению:', 'x=' + A + '+' + B + '=' + x(2)], ['«mettre x à x * ' + C + '»:', 'x=' + x(2) + '*' + C + '=' + x(3)],
-          ['«ajouter −' + D + ' à x» — прибавить отрицательное число, то есть вычесть ' + D + ':', 'x=' + x(3) + '-' + D + '=' + x(4)], 'Спрайт говорит ' + nf(staSaidN(prog)) + '.'];
+          ['«ajouter -' + D + ' à x» — прибавить отрицательное число, то есть вычесть ' + D + ':', 'x=' + x(3) + '-' + D + '=' + x(4)], 'Спрайт говорит ' + nf(staSaidN(prog)) + '.'];
       } else {
         const b0 = B === A ? B + 1 : B;
         prog = SB.prog([SB.flag(), SB.set('a', A), SB.set('b', b0), SB.set('a', SB.v('b')), SB.set('b', SB.v('a')), SB.say(SB.add(SB.v('a'), SB.v('b')), 2)]);
@@ -1524,7 +1524,7 @@ fiche({ ch: 'al', id: 'al.scratch', ru: 'Scratch', fr: 'Programmer avec Scratch'
   '«demander … et attendre» ждёт, пока пользователь введёт ответ; введённое значение хранится в «réponse». «dire …» — спрайт («lutin») говорит значение.',
   'Условие «si … alors … sinon»: если условие верно — выполняется первая часть, иначе — вторая. Сравнения в Scratch только строгие: для целых чисел «≥ 10» записывают как «> 9». «a modulo b» — остаток от деления a на b: «n modulo 2 = 0» значит, что n чётное.',
   '«nombre aléatoire entre 1 et 6» — целое число от 1 до 6 (оба конца входят), все значения равновозможны, как у честной кости. Вероятность = число подходящих значений ÷ число всех значений. Частота («fréquence») после многих запусков обычно близка к вероятности, но не обязана быть ей равна.',
-  'Свой блок («Mes blocs»): «définir carré» описывает, что делает блок «carré»; каждый раз, когда скрипт доходит до «carré», выполняются эти блоки. У блока может быть параметр: «définir carré (côté)», и тогда «carré (50)» рисует квадрат со стороной 50.',
+  'Свой блок («Mes Blocs»): «définir carré» описывает, что делает блок «carré»; каждый раз, когда скрипт доходит до «carré», выполняются эти блоки. У блока может быть параметр: «définir carré (côté)», и тогда «carré (50)» рисует квадрат со стороной 50.',
   'Частые ошибки: поворот на угол фигуры вместо 180° минус угол; ↻ и ↺ перепутаны; «mettre» вместо «ajouter» и наоборот; «≥ 10» записали как «> 10»; на одно повторение больше или меньше нужного; забыли «relever le stylo» перед переходом — осталась лишняя линия.',
   'Перемещения по клеткам без Scratch: стрелки ↑ ↓ ← → — шаг на клетку в эту сторону листа, куда бы ни смотрел робот; «tourner à droite / à gauche» — поворот на месте, направо или налево от того направления, куда робот смотрит сейчас.'],
   ex: [['Квадрат', '360/4=90'], ['Равносторонний треугольник', '360/3=120'], ['Правильный шестиугольник', '360/6=60'], ['Поворот, если угол фигуры 108°', '180-108=72'], ['Кость: «больше 4» — это 5 или 6', 'P=2/6=1/3']],
@@ -1533,7 +1533,7 @@ fiche({ ch: 'al', id: 'al.scratch', ru: 'Scratch', fr: 'Programmer avec Scratch'
     'Le lutin est au point de coordonnées (−40 ; 30).',
     'Le bloc « répéter 4 fois » répète 4 fois les instructions qu\'il contient.',
     'Le lutin dessine un carré de côté 50 pas.',
-    'Pour tracer un polygone régulier à $n$ côtés, le lutin tourne $n$ fois du même angle : en tout, il fait un tour, donc chaque angle mesure $360/n$ degrés.',
+    'Pour tracer un polygone régulier à $n$ côtés, le lutin tourne $n$ fois du même angle : en tout, il fait un tour, donc il tourne de $360/n$ degrés à chaque sommet.',
     'Pour tracer un triangle équilatéral, le lutin tourne de 120° à chaque sommet, car $360/3=120$.',
     'Il faut remplacer la valeur 60 par 120 à la ligne 5.',
     'Le bloc « mettre x à 5 » donne la valeur 5 à la variable x ; le bloc « ajouter 2 à x » augmente de 2 la valeur de x.',
