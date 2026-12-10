@@ -1609,20 +1609,3 @@ lecon({ id: 'lc.al.blocs', ch: 'al', ru: 'Свои блоки', fr: 'Créer un b
     return { q: scL('Combien de fois le bloc « carré » est-il exécuté quand on lance le script ci-dessous ?', 'Сколько раз выполнится блок «carré», если запустить скрипт ниже?'), fig: scrFig(prog), ans: N(k), run: prog, sol: [
       'В цикле «répéter ' + p + ' fois» блок «carré» стоит один раз — значит, выполняется ' + scNum(p, 'раз', 'раза', 'раз') + '.', 'После цикла — ещё один вызов «carré».', ['Всего:', p + '+1=' + k]] };
   } }] });
-
-/* ---------- dictionary of the chapter: the new words («un lutin», «une boucle», «une variable», «une instruction conditionnelle», «l'abscisse» are in other files) ---------- */
-gloss('un script', 'скрипт', 'блоки, сцепленные друг с другом; выполняется сверху вниз, по одному блоку');
-gloss('un bloc', 'блок', 'одна команда Scratch; цвет блока — его группа: движение, перо, переменные…');
-gloss('la scène', 'сцена', 'поле, по которому ходит спрайт: 480 × 360 шагов, центр — точка (0 ; 0)');
-gloss('les coordonnées', 'координаты', '(abscisse ; ordonnée) = (x ; y): сначала положение по горизонтали, потом по вертикали');
-gloss('l\'ordonnée', 'ордината', 'вторая координата точки, y: положение по вертикали');
-gloss('un pas', 'шаг', 'единица длины в Scratch: «avancer de 50 pas»');
-gloss('s\'orienter à', 'повернуться в направлении', '90 — вправо, −90 — влево, 0 — вверх, 180 — вниз');
-gloss('le stylo', 'перо', '«stylo en position d\'écriture» — спрайт оставляет след; «relever le stylo» — перестаёт');
-gloss('un polygone régulier', 'правильный многоугольник', 'все стороны равны и все углы равны');
-gloss('un motif', 'узор', 'рисунок, который повторяется');
-gloss('une frise', 'бордюр', 'полоса из одинаковых узоров, сдвинутых друг относительно друга');
-gloss('un nombre aléatoire', 'случайное число', '«nombre aléatoire entre 1 et 6» — целое число от 1 до 6, все равновозможны');
-gloss('modulo', 'остаток от деления', '«17 modulo 5» = 2, потому что 17 = 3 × 5 + 2');
-gloss('demander … et attendre', 'спросить и ждать ответа', 'введённое значение хранится в «réponse»');
-gloss('définir un bloc', 'создать свой блок', 'блок «définir …» описывает, что делает новый блок; потом его можно использовать сколько угодно раз');

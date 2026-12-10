@@ -1121,7 +1121,7 @@ const staCalcProg = steps => SB.prog([SB.flag(), SB.ask('Choisis un nombre.'), S
 const staStepRu = ([o, k], v) => (o === '+' ? '«ajouter ' + k + ' à ' + v + '» прибавляет ' + k : o === '-' ? '«mettre ' + v + ' à ' + v + ' - ' + k + '» вычитает ' + k : '«mettre ' + v + ' à ' + v + ' * ' + k + '» умножает на ' + k);
 
 topic({ id: 'al.scratch-lire', ch: 'al', lvl: 1, calc: false, variants: 4,
-  ru: 'Scratch: прочитать скрипт', fr: 'Lire un script Scratch',
+  ru: 'Прочитать скрипт', fr: 'Lire un script Scratch',
   hints: [
     'Скрипт выполняется сверху вниз, по одному блоку. Заведи табличку: в ней храни текущее значение каждой переменной и обновляй его после каждого блока.',
     '«mettre x à …» заменяет значение переменной новым (старое теряется), а «ajouter … à x» прибавляет число к тому, что уже было.',
@@ -1362,7 +1362,7 @@ topic({ id: 'al.deplacement', ch: 'al', lvl: 1, calc: false, variants: 4,
 const staPolyProg = (n, t, L, clear) => SB.prog([SB.flag()].concat(clear ? [SB.clear()] : [], [SB.pd(), SB.repeat(n, [SB.move(L), SB.turnR(t)])]));
 
 topic({ id: 'al.scratch-boucle', ch: 'al', lvl: 1, calc: false, variants: 4,
-  ru: 'Scratch: циклы и фигуры', fr: 'Scratch : boucles et figures',
+  ru: 'Циклы и фигуры', fr: 'Boucles et figures',
   hints: [
     '«répéter n fois» повторяет блоки внутри него n раз подряд. Чтобы нарисовать правильный многоугольник, спрайт n раз проходит сторону и поворачивает.',
     'Обойдя всю фигуру, спрайт снова смотрит в исходном направлении — значит, всего он повернулся на 360°. Поэтому при каждом повороте угол равен $360/n$.',
@@ -1430,7 +1430,7 @@ topic({ id: 'al.scratch-boucle', ch: 'al', lvl: 1, calc: false, variants: 4,
   } });
 
 topic({ id: 'al.scratch-conditions', ch: 'al', lvl: 2, calc: false, variants: 4,
-  ru: 'Scratch: условия «si … alors … sinon»', fr: 'Scratch : instructions conditionnelles',
+  ru: 'Условия «si … alors … sinon»', fr: 'Instructions conditionnelles',
   hints: [
     'Блок «si … alors … sinon» проверяет условие в шестиугольнике. Если условие верно — выполняются блоки после «alors», иначе — блоки после «sinon». Выполняется только одна из двух частей.',
     'Аккуратно со строгими неравенствами: при условии «réponse > 10» число 10 условию не удовлетворяет.',
@@ -1541,29 +1541,3 @@ fiche({ ch: 'al', id: 'al.scratch', ru: 'Scratch', fr: 'Programmer avec Scratch'
     'L\'instruction « nombre aléatoire entre 1 et 6 » donne un nombre entier compris entre 1 et 6 ; ces six nombres ont la même probabilité d\'être choisis.',
     'La probabilité que le lutin dise « Gagné ! » est égale à $1/3$.',
     'Le bloc « définir carré » indique les instructions exécutées chaque fois que le bloc « carré » est utilisé.'] });
-
-gloss('une série statistique', 'статистический ряд', 'список полученных значений');
-gloss('l\'effectif', 'количество (абсолютная частота)', 'сколько раз встречается значение');
-gloss('l\'effectif total', 'общее количество', 'сумма всех количеств — сколько всего данных');
-gloss('la fréquence', 'частота (доля)', 'effectif ÷ effectif total; дробью, десятичной дробью или в %');
-gloss('la moyenne pondérée', 'взвешенное среднее', 'каждое значение умножают на его количество или коэффициент');
-gloss('un diagramme en barres', 'столбчатая диаграмма', 'высота столбика — количество');
-gloss('un diagramme circulaire', 'круговая диаграмма', 'угол сектора пропорционален количеству; весь круг — 360°');
-gloss('un histogramme', 'гистограмма', 'столбики вплотную, каждый — для промежутка значений');
-gloss('une expérience aléatoire', 'случайный опыт', 'результат заранее неизвестен');
-gloss('une issue', 'исход', 'один из возможных результатов опыта');
-gloss('un événement', 'событие', 'набор исходов');
-gloss('l\'événement contraire', 'противоположное событие', 'происходит, когда событие не происходит; P(не A) = 1 − P(A)');
-gloss('équiprobable', 'равновозможный', 'все исходы имеют одинаковую вероятность');
-gloss('la probabilité', 'вероятность', 'число от 0 до 1');
-gloss('au hasard', 'наугад, случайно');
-gloss('avec remise', 'с возвращением', 'вынутый предмет кладут обратно');
-gloss('sans remise', 'без возвращения', 'вынутый предмет обратно не кладут');
-gloss('un arbre de probabilités', 'дерево вероятностей');
-gloss('un dé équilibré', 'честная игральная кость', 'все грани выпадают с одинаковой вероятностью');
-gloss('un lutin', 'спрайт', 'персонаж Scratch, который выполняет скрипт');
-gloss('une boucle', 'цикл', 'повторение блоков, например «répéter 4 fois»');
-gloss('une variable', 'переменная', 'ячейка памяти программы с именем');
-gloss('une instruction conditionnelle', 'условие (ветвление)', '«si … alors … sinon»');
-gloss('une cellule', 'ячейка таблицы', 'B3 — столбец B, строка 3');
-gloss('un tableur', 'электронная таблица', 'например LibreOffice Calc или Excel');
