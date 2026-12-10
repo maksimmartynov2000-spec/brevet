@@ -22,7 +22,7 @@ const peRound = (v, k) => { const p = Math.pow(10, k); return Math.round(v * p +
 const PE_UNITS = 'cm|mm|km|m|min|h|s|%|€|pas|°|élèves|мин|ч|см|шагов|шага|шаг';
 const PE_TYU = new RegExp('(\\d) (?=(?:' + PE_UNITS + ')(?![A-Za-zÀ-ÿА-Яа-яЁё0-9²³/]))', 'g');
 function peTy(s) {
-  return String(s).split(/(`[^`\n]*`|\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([?!:;»])/g, ' $1').replace(/« /g, '« ').replace(PE_TYU, '$1 ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1 ')).join('');
+  return String(s).split(/(`[^`\n]*`|\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([?!:;»])/g, ' $1').replace(/« /g, '« ').replace(PE_TYU, '$1 ').replace(/(\d [hч]) (?=\d)/g, '$1 ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1 ')).join('');
 }
 const peTyT = o => (o && typeof o === 'object' && 'fr' in o ? { fr: peTy(o.fr), ru: peTy(o.ru) } : typeof o === 'string' ? peTy(o) : o);
 function peTyA(a) { if (!a) return a; if (a.k === 'mcq') a.opts = a.opts.map(peTyT); if (a.k === 'order') a.items = a.items.map(peTyT); if (a.k === 'multi') a.parts.forEach(p => { if (p.lab) p.lab = peTyT(p.lab); peTyA(p.spec); }); return a; }
@@ -153,4 +153,182 @@ peProb({ id: 'p2.trois-methodes', ch: 'tb', lvl: 2, pts: 4,
           P3.n + ' решил' + peG(P3, '', 'а') + ' вычислением, которое годится для всех чисел сразу, и ' + peG(P3, 'нашёл', 'нашла') + ' оба решения.'],
         redac: [P1.n + ' et ' + P2.n + ' n\'ont testé que des nombres entiers entre −3 et 3, et entre −5 et 3 : ' + two + ' ont trouvé la solution $0$, mais pas la solution $' + k + '$. ' + (P1.f && P2.f ? 'Elles' : 'Ils') + ' n\'ont donc pas résolu l\'équation.',
           P3.n + ' a trouvé par le calcul toutes les solutions, $0$ et $' + k + '$ : seul' + peG(P3, '', 'e') + ' ' + P3.n + ' a résolu l\'équation $f(x)=g(x)$.'] }] };
+  } });
+
+/* =====================================================================================================
+   p2.programmes-egaux : deux programmes de calcul, formule du tableur, nombre commun, équation produit
+   ===================================================================================================== */
+const PE_FOIS = { 2: ['Prendre le double du résultat', 'удвоить результат', 'удваиваем'], 3: ['Prendre le triple du résultat', 'утроить результат', 'утраиваем'], 4: ['Multiplier le résultat par 4', 'умножить результат на 4', 'умножаем на 4'] };
+peProb({ id: 'p2.programmes-egaux', ch: 'tb', lvl: 2, pts: 3,
+  ru: 'Две программы вычислений и таблица', fr: 'Deux programmes de calcul et un tableur',
+  src: 'Centres étrangers 2023 · exercice 3',
+  gen(r) {
+    /* A: x → (x − p)·m ; B: x → (x + s)·x − t. A = B ⇔ x² + (s − m)x + (mp − t) = 0 ⇔ (x − r1)(x − r2) = 0 with s = m − r1 − r2 and
+       t = mp − r1·r2. The sheet shows x0 … x0 + 6: r1 is there, r2 is not */
+    let m, p, x0, r1, r2, s, t;
+    do {
+      m = r.pick([2, 3, 4]); p = r.ri(1, 7); x0 = r.pick([-3, -2, -1]);
+      r1 = r.ri(x0, x0 + 6); r2 = r() < 0.5 ? x0 - r.ri(1, 4) : x0 + 6 + r.ri(1, 4);
+      s = m - r1 - r2; t = m * p - r1 * r2;
+    } while (s < 1 || s > 9 || t < 2 || t > 40 || r1 === 0 || r2 === 0 || (m === 2 && p === 5 && s === 3 && t === 16));
+    const [PA, PB] = pePeople(r, 2), A = x => (x - p) * m, B = x => (x + s) * x - t;
+    let x1; do x1 = r.ri(5, 10); while ((x1 >= x0 && x1 <= x0 + 6) || x1 === r2);
+    /* the sheet: x in column A (A2…A8), the results of the two programs in columns B and C, the formulas of B2 and C2 stretched down */
+    let sh = { A1: 'x', B1: PA.n, C1: PB.n, B2: '=(A2-' + p + ')*' + m, C2: '=(A2+' + s + ')*A2-' + t };
+    for (let i = 0; i < 7; i++) sh['A' + (i + 2)] = peC(x0 + i);
+    sh = tabFill(tabFill(sh, 'B2', 'B8'), 'C2', 'C8');
+    const key = sh.B2, same = [];
+    for (let i = 0; i < 7; i++) if (peVal(sh, 'B' + (i + 2)) === peVal(sh, 'C' + (i + 2))) same.push(x0 + i);
+    const row = same[0] - x0 + 2, v1 = A(same[0]), two = PA.f && PB.f ? 'elles' : 'ils';
+    const progs = tbl([['Programme ' + peDe(PA), 'Programme ' + peDe(PB)], ['Choisir un nombre', 'Choisir un nombre'], ['Soustraire ' + p, 'Ajouter ' + s],
+      [PE_FOIS[m][0], 'Multiplier le résultat par le nombre choisi'], ['', 'Soustraire ' + t]].map(row => row.map(peTy)));
+    const fA = (x, end) => peEqs(np(x) + '-' + p + '=' + (x - p) + ';' + np(x - p) + '*' + m + '=' + A(x)) + end;
+    const fB = (x, end) => peEqs(np(x) + '+' + s + '=' + (x + s) + ';' + np(x + s) + '*' + np(x) + '=' + (x + s) * x + ';' + (x + s) * x + '-' + t + '=' + B(x)) + end;
+    const fac = v => (v < 0 ? 'x+' + (-v) : 'x-' + v);
+    const eqP = '(' + fac(r1) + ')(' + fac(r2) + ')=0', ex = quad(1, s, -t);
+    const ctx = L(PA.n + ' et ' + PB.n + ' ont chacun inventé un programme de calcul. Les voici ci-dessous.',
+      PA.n + ' и ' + PB.n + ' придумали по программе (ниже). ' + PA.n + ': вычесть ' + p + ', ' + PE_FOIS[m][1] + '. ' + PB.n + ': прибавить ' + s + ', умножить на выбранное число, вычесть ' + t + '.');
+    return { ctx, fig: progs, qs: [
+      { q: L('Quel résultat obtient-on avec chacun des deux programmes si le nombre choisi au départ est ' + x1 + ' ?',
+          'Какой результат дают обе программы, если выбрать число ' + x1 + '?'),
+        ans: multi([PA.n + ' :', N(A(x1))], [PB.n + ' :', N(B(x1))]), sol: [
+          ['Программа ' + PA.n + ': вычитаем ' + p + ', затем ' + PE_FOIS[m][2] + ':', np(x1) + '-' + p + '=' + (x1 - p) + ';' + np(x1 - p) + '*' + m + '=' + A(x1)],
+          ['Программа ' + PB.n + ': прибавляем ' + s + ', умножаем результат на само выбранное число ' + x1 + ' и вычитаем ' + t + ':', x1 + '+' + s + '=' + (x1 + s) + ';' + (x1 + s) + '*' + x1 + '=' + (x1 + s) * x1 + ';' + (x1 + s) * x1 + '-' + t + '=' + B(x1)],
+          'Результаты разные: ' + nf(A(x1)) + ' и ' + nf(B(x1)) + '.'],
+        redac: ['Programme ' + peDe(PA) + ' : ' + fA(x1, '.'), 'Programme ' + peDe(PB) + ' : ' + fB(x1, '.'),
+          'Avec ' + x1 + ', on obtient ' + nf(A(x1)) + ' avec le programme ' + peDe(PA) + ' et ' + nf(B(x1)) + ' avec celui ' + peDe(PB) + '.'] },
+      { q: L(PA.n + ' et ' + PB.n + ' cherchent s\'il existe des nombres pour lesquels les deux programmes donnent le même résultat. Pour cela, ' + two + ' complètent la feuille de calcul ci-dessous. Parmi les trois formules suivantes, laquelle a été saisie dans la cellule B2 avant d\'être étirée vers le bas ?',
+          PA.n + ' и ' + PB.n + ' ищут числа, для которых обе программы дают одинаковый результат. Для этого они заполняют таблицу ниже. Какая из трёх формул была введена в ячейку B2 и затем протянута вниз?'),
+        fig: tabFig(sh, { cols: 3, rows: 8 }), live: sh,
+        ans: MQ(r, [peQ(key), peQ('=(' + x0 + '-' + p + ')*' + m), peQ('=A2-' + p + '*' + m)], 0), sol: [
+          'В столбце B — результаты программы ' + PA.n + ' для чисел столбца A. Ячейка B2 считает для числа из A2: вычесть ' + p + ', потом умножить на ' + m + '.',
+          peQ(key) + ' — верно: скобки заставляют сначала вычесть, а адрес A2 при протягивании вниз меняется на A3, A4, …',
+          peQ('=(' + x0 + '-' + p + ')*' + m) + ' — число ' + nf(x0) + ' вместо адреса: после протягивания во всём столбце стояло бы одно и то же число ' + nf(A(x0)) + '.',
+          peQ('=A2-' + p + '*' + m) + ' — без скобок таблица сначала умножает: получается A2 − ' + (p * m) + ', а не (A2 − ' + p + ') × ' + m + '. Для A2 = ' + nf(x0) + ' это ' + nf(x0 - p * m) + ', а в таблице стоит ' + nf(A(x0)) + '.'],
+        redac: ['La cellule B2 doit calculer le résultat du programme ' + peDe(PA) + ' pour le nombre de la cellule A2 : on soustrait ' + p + ', puis on multiplie par ' + m + ' ; les parenthèses sont nécessaires.',
+          'La formule saisie dans la cellule B2 est ' + peQ(key) + '.'] },
+      { q: L('En s\'aidant de la feuille de calcul, quel nombre doivent-' + two + ' choisir pour obtenir le même résultat avec les deux programmes ?',
+          'Какое число нужно выбрать, чтобы обе программы дали одинаковый результат? Воспользуйся таблицей.'),
+        ans: N(same[0]), live: sh, sol: [
+          'Ищем строку, где в столбце B (программа ' + PA.n + ') и в столбце C (программа ' + PB.n + ') стоят одинаковые числа.',
+          'Это строка ' + row + ': для числа ' + nf(same[0]) + ' обе программы дают ' + nf(v1) + '. В остальных строках числа разные.'],
+        redac: ['Dans la ligne ' + row + ', les deux programmes donnent le même résultat, ' + nf(v1) + ', pour le nombre $' + same[0] + '$.',
+          (two === 'ils' ? 'Ils' : 'Elles') + ' doivent choisir le nombre $' + same[0] + '$.'] },
+      { q: L('On appelle $x$ le nombre choisi au départ. Exprimer en fonction de $x$ le résultat obtenu avec le programme ' + peDe(PB) + '. Donner l\'expression développée et réduite.',
+          'Обозначим выбранное число $x$. Запиши через $x$ результат программы ' + PB.n + '. Раскрой скобки и приведи подобные.'),
+        ans: XP(ex, { forms: ['expanded'] }), sol: [
+          ['Прибавляем ' + s + ', умножаем на выбранное число $x$ и вычитаем ' + t + ':', '(x+' + s + ')*x-' + t],
+          ['Раскрываем скобки: $(x+' + s + ')*x=x^2+' + s + 'x$:', '(x+' + s + ')*x-' + t + '=' + ex]],
+        redac: ['Avec le programme ' + peDe(PB) + ', on obtient $(x+' + s + ')*x-' + t + '$.',
+          '$(x+' + s + ')*x-' + t + '=x*x+' + s + '*x-' + t + '=' + ex + '$.'] },
+      { q: L('On admet que les deux programmes donnent le même résultat lorsque le nombre choisi au départ est une solution de l\'équation $' + eqP + '$. Résoudre cette équation et en déduire les nombres pour lesquels les deux programmes donnent le même résultat.',
+          'Примем без доказательства: программы дают одинаковый результат, когда выбранное число — решение уравнения $' + eqP + '$. Реши это уравнение и найди числа, для которых результаты программ совпадают.'),
+        ans: SOL(r1 + ', ' + r2), sol: [
+          'Произведение равно нулю, когда хотя бы один из множителей равен нулю («équation produit»).',
+          ['Первый множитель:', fac(r1) + '=0;x=' + r1],
+          ['Второй множитель:', fac(r2) + '=0;x=' + r2],
+          'Число ' + nf(r1) + ' мы уже нашли в таблице, а ' + nf(r2) + ' в таблице нет: там только числа от ' + nf(x0) + ' до ' + nf(x0 + 6) + '. Проверка: для ' + nf(r2) + ' обе программы дают ' + nf(A(r2)) + '.'],
+        redac: ['Un produit de facteurs est nul si, et seulement si, l\'un au moins de ses facteurs est nul.',
+          '$' + fac(r1) + '=0$ ou $' + fac(r2) + '=0$, donc $x=' + r1 + '$ ou $x=' + r2 + '$.',
+          'Les deux programmes donnent le même résultat pour les nombres $' + r1 + '$ et $' + r2 + '$.'] }] };
+  } });
+
+/* =====================================================================================================
+   p2.reseaux-sociaux : moyenne, étendue, affirmation ; feuille de calcul : SOMME recopiée, total manquant, pourcentages
+   ===================================================================================================== */
+peProb({ id: 'p2.reseaux-sociaux', ch: 'tb', lvl: 2, pts: 4,
+  ru: 'Время в соцсетях: опрос в коллеже', fr: 'Le temps passé sur les réseaux sociaux',
+  src: 'Amérique du Sud 2025 · exercice 2',
+  gen(r) {
+    /* Partie 1: nine durations in minutes, distinct, an integer mean, none of exactly 90 min (1 h 30 min) */
+    const yes = r() < 0.55;
+    let d, cnt, sum;
+    do {
+      cnt = yes ? r.ri(5, 7) : r.ri(3, 4);
+      d = r.sh(r.distinct(cnt, 91, 235).concat(r.distinct(9 - cnt, 10, 89)));
+      sum = d.reduce((u, v) => u + v, 0);
+    } while (sum % 9 !== 0 || sum / 9 === 90);
+    const M = sum / 9, mx = Math.max(...d), mn = Math.min(...d), E = mx - mn, c130 = d.filter(v => v >= 130).length;
+    const pc = n => Math.round(100 * n / 9), approx = n => '$' + n + '/9≈' + (n / 9).toFixed(2) + '$, soit environ ' + pc(n) + ' %';
+    const approxR = n => '$' + n + '/9≈' + (n / 9).toFixed(2) + '$, то есть примерно ' + pc(n) + ' %';
+    const list = d.join(' ; '), plus = d.join(' + ');
+    /* Partie 2: R answers in a college of T pupils (100·R/T has at most one decimal), the table levels × durations */
+    const R = r.pick([200, 400, 500]), Ts = [];
+    for (let T = R + 60; T <= R * 1.85; T++) { const q = 100 * R / T; if (q > 55 && q < 85 && (1000 * R) % T === 0) Ts.push(T); }
+    const T = r.pick(Ts), pT = 100 * R / T;
+    const hi = Math.round(2 * R / 16) - 2, vals = []; let tot;
+    do { vals.length = 0; for (let i = 0; i < 16; i++) vals.push(r.ri(1, hi)); tot = vals.reduce((u, v) => u + v, 0); } while (Math.abs(tot - R) > 3 * hi);
+    for (let g = 0; tot !== R && g < 5000; g++) { const i = r.ri(0, 15), st = tot < R ? 1 : -1; if (vals[i] + st >= 1 && vals[i] + st <= hi + 4) { vals[i] += st; tot += st; } }
+    const LV = ['6e', '5e', '4e', '3e'];
+    const sh = { B1: peTy('Moins de 1 h'), C1: peTy('De 1 h à 1 h 29'), D1: peTy('De 1 h 30 à 1 h 59'), E1: peTy('2 h ou plus'), F1: 'Total', A6: 'Total' };
+    LV.forEach((lv, i) => { sh['A' + (i + 2)] = 'En ' + lv; for (let j = 0; j < 4; j++) sh[tabA(j + 1, i + 2)] = peC(vals[i * 4 + j]); });
+    const colT = j => vals.filter((_, i) => i % 4 === j).reduce((u, v) => u + v, 0);
+    ['C', 'D', 'E'].forEach((cl, j) => { sh[cl + '6'] = peC(colT(j + 1)); }); sh.F6 = peC(R);
+    const key = '=SOMME(B2:E2)', withF = tabFill(Object.assign({}, sh, { F2: key }), 'F2', 'F5'), full = Object.assign({}, withF, { B6: '=SOMME(B2:B5)' });
+    const b6 = peVal(full, 'B6'), c6 = peVal(full, 'C6'), p15 = 100 * (b6 + c6) / R;
+    const rowB = LV.map((_, i) => vals[i * 4]);
+    /* the claim «plus de 50 % … au moins 1 h 30 min»: the right option and three wrong reasonings */
+    const right = yes ? L('Vrai : 1 h 30 min = 90 min, et ' + cnt + ' élèves sur 9 passent au moins 90 min par jour sur les réseaux sociaux. Or ' + approx(cnt) + ' : c\'est plus de 50 %.',
+      'Верно: 1 ч 30 мин = 90 мин, и ' + cnt + ' учеников из 9 проводят в соцсетях не меньше 90 мин в день. А ' + approxR(cnt) + ': это больше 50 %.')
+      : L('Faux : 1 h 30 min = 90 min, et seulement ' + cnt + ' élèves sur 9 passent au moins 90 min par jour sur les réseaux sociaux. Or ' + approx(cnt) + ' : c\'est moins de 50 %.',
+        'Неверно: 1 ч 30 мин = 90 мин, и только ' + cnt + ' ' + pePl(cnt, 'ученик', 'ученика', 'учеников') + ' из 9 проводят в соцсетях не меньше 90 мин в день. А ' + approxR(cnt) + ': это меньше 50 %.');
+    const wMax = L('Vrai : la durée la plus longue, ' + mx + ' min, dépasse 1 h 30 min.', 'Верно: самая большая длительность, ' + mx + ' мин, больше 1 ч 30 мин.');
+    const wMean = M > 90 ? L('Vrai : la durée moyenne, ' + M + ' min, dépasse 1 h 30 min.', 'Верно: средняя длительность, ' + M + ' мин, больше 1 ч 30 мин.')
+      : L('Faux : la durée moyenne, ' + M + ' min, est inférieure à 1 h 30 min.', 'Неверно: средняя длительность, ' + M + ' мин, меньше 1 ч 30 мин.');
+    const wConv = L((c130 >= 5 ? 'Vrai' : 'Faux') + ' : 1 h 30 min = 130 min, et ' + c130 + ' élève' + (c130 > 1 ? 's' : '') + ' sur 9 passe' + (c130 > 1 ? 'nt' : '') + ' au moins 130 min par jour sur les réseaux sociaux.',
+      (c130 >= 5 ? 'Верно' : 'Неверно') + ': 1 ч 30 мин = 130 мин, и ' + c130 + ' ' + pePl(c130, 'ученик', 'ученика', 'учеников') + ' из 9 проводят в соцсетях не меньше 130 мин в день.');
+    const ctx = L('Des élèves de 3e font une enquête dans leur collège sur le temps passé chaque jour par leurs camarades sur les réseaux sociaux. Dans la partie 1, on étudie les réponses d\'un groupe de 9 élèves ; dans la partie 2, les réponses de tout le collège.',
+      'Ученики 3e проводят в своём коллеже опрос: сколько времени в день их одноклассники проводят в соцсетях. В части 1 — ответы группы из 9 учеников, в части 2 — ответы всего коллежа.');
+    const q1 = 'Partie 1. Voici les durées, en minutes, recueillies auprès d\'un groupe de 9 élèves : ' + list + '.';
+    const q1r = 'Часть 1. Длительности в минутах, которые назвали 9 учеников: ' + list + '.';
+    return { ctx, qs: [
+      { q: L(q1 + ' Calculer la durée moyenne passée sur les réseaux sociaux par les élèves de ce groupe.', q1r + ' Найди среднее время в соцсетях у учеников этой группы.'),
+        ans: N(M, { unit: 'min' }), sol: [
+          'Среднее — сумма всех значений, делённая на их количество.',
+          'Сумма: ' + plus + ' = ' + sum + ' (мин).',
+          ['Делим на 9 учеников:', sum + '/9=' + M]],
+        redac: ['La somme des durées est : ' + plus + ' = ' + sum + ' (min).',
+          '$' + sum + '/9=' + M + '$ : en moyenne, les élèves de ce groupe passent ' + M + ' min par jour sur les réseaux sociaux.'] },
+      { q: L('Calculer l\'étendue de cette série.', 'Найди размах этого ряда.'),
+        ans: N(E, { unit: 'min' }), sol: [
+          'Размах («étendue») — разность между самым большим и самым маленьким значением.',
+          ['Самое большое — ' + mx + ' мин, самое маленькое — ' + mn + ' мин:', mx + '-' + mn + '=' + E]],
+        redac: ['La plus grande durée est ' + mx + ' min et la plus petite est ' + mn + ' min.', '$' + mx + '-' + mn + '=' + E + '$ : l\'étendue de la série est ' + E + ' min.'] },
+      { q: L('L\'affirmation suivante est-elle vraie ? « Plus de 50 % des élèves de ce groupe passent au moins 1 h 30 min par jour sur les réseaux sociaux. » Choisir la réponse correctement justifiée.',
+          'Верно ли утверждение: «Больше 50 % учеников этой группы проводят в соцсетях не меньше 1 ч 30 мин в день»? Выбери ответ с верным обоснованием.'),
+        red: true, ans: MQ(r, [right, wMax, wMean, wConv], 0), sol: [
+          '1 ч 30 мин = 60 + 30 = 90 мин. «Au moins 1 h 30 min» — «не меньше 90 мин», то есть 90 мин и больше.',
+          'Считаем такие значения в ряду: ' + d.filter(v => v >= 90).sort((u, v) => u - v).join(', ') + ' — ' + cnt + ' из 9.',
+          'Больше 50 % от 9 учеников — это больше 4,5, то есть хотя бы 5 учеников. ' + (yes ? cnt + ' ≥ 5, утверждение верно.' : cnt + ' < 5, утверждение неверно.'),
+          'Ни самое большое значение, ни среднее не говорят, сколько учеников проводят в соцсетях не меньше 90 мин: одно очень большое значение поднимает среднее.'] },
+      { q: L('Partie 2. Le collège compte ' + T + ' élèves, et ' + R + ' d\'entre eux ont répondu à l\'enquête. Calculer le pourcentage d\'élèves du collège qui ont répondu à l\'enquête.',
+          'Часть 2. В коллеже ' + T + ' учеников, из них ' + R + ' ответили на вопросы. Какой процент учеников коллежа ответил на опрос?'),
+        ans: N(fx(pT), { unit: '%' }), sol: [
+          ['Доля ответивших — ' + R + ' из ' + T + '. Переводим в проценты:', R + '/' + T + '*100=' + fx(pT)],
+          'Ответили ' + nf(pT) + ' % учеников коллежа — больше половины.'],
+        redac: ['$' + R + '/' + T + '*100=' + fx(pT) + '$', nf(pT) + ' % des élèves du collège ont répondu à l\'enquête.'] },
+      { q: L('Les réponses des ' + R + ' élèves sont rangées par niveau (6e, 5e, 4e et 3e) dans la feuille de calcul ci-dessous. Quelle formule peut-on saisir dans la cellule F2 afin de la recopier vers le bas jusqu\'à la cellule F5 ?',
+          'Ответы ' + R + ' учеников разложены по параллелям (6e, 5e, 4e, 3e) в таблице ниже. Какую формулу можно ввести в ячейку F2, чтобы скопировать её вниз до F5?'),
+        fig: tabFig(sh, { cols: 6, rows: 6 }), live: withF,
+        ans: FX(sh, 'F2', key, { fill: 'F5', fixed: ['C6', 'D6', 'E6', 'F6'] }), sol: [
+          'F2 — общее число ответов учеников 6e: сумма четырёх ячеек строки 2, от B2 до E2.',
+          'Формула: ' + peQ(key) + ' (подходит и ' + peQ('=B2+C2+D2+E2') + '). При копировании вниз номер строки меняется: в F3 будет ' + peQ('=SOMME(B3:E3)') + ', и так до F5.',
+          'Во французской таблице функция суммы называется SOMME, а не SUM.'],
+        redac: ['La cellule F2 doit contenir le nombre total de réponses des élèves de 6e, c\'est-à-dire la somme des cellules B2 à E2.',
+          'On peut saisir dans la cellule F2 la formule ' + peQ(key) + '.'] },
+      { q: L('Combien d\'élèves, parmi ceux qui ont répondu, passent moins de 1 h par jour sur les réseaux sociaux ?',
+          'Сколько из ответивших учеников проводят в соцсетях меньше 1 ч в день?'),
+        ans: N(b6), live: full, sol: [
+          'Нужна сумма столбца B («Moins de 1 h») по всем параллелям — это пустая ячейка B6.',
+          ['Складываем B2, B3, B4, B5:', rowB.join('+') + '=' + b6],
+          ['Или через итоги: из всех ' + R + ' ответов вычитаем три других итога строки 6:', R + '-' + c6 + '-' + peVal(full, 'D6') + '-' + peVal(full, 'E6') + '=' + b6]],
+        redac: ['$' + rowB.join('+') + '=' + b6 + '$', b6 + ' élèves passent moins de 1 h par jour sur les réseaux sociaux.'] },
+      { q: L('Calculer le pourcentage d\'élèves, parmi ceux qui ont répondu, qui passent moins de 1 h 30 min par jour sur les réseaux sociaux.',
+          'Какой процент ответивших учеников проводит в соцсетях меньше 1 ч 30 мин в день?'),
+        ans: N(fx(p15), { unit: '%' }), live: full, sol: [
+          'Меньше 1 ч 30 мин — это две первые колонки: «Moins de 1 h» и «De 1 h à 1 h 29».',
+          ['Их итоги — B6 и C6:', b6 + '+' + c6 + '=' + (b6 + c6)],
+          ['Доля от ' + R + ' ответивших в процентах:', (b6 + c6) + '/' + R + '*100=' + fx(p15)]],
+        redac: ['Les élèves qui passent moins de 1 h 30 min par jour sur les réseaux sociaux sont ceux des colonnes B et C : $' + b6 + '+' + c6 + '=' + (b6 + c6) + '$.',
+          '$' + (b6 + c6) + '/' + R + '*100=' + fx(p15) + '$ : ' + nf(p15) + ' % des élèves qui ont répondu passent moins de 1 h 30 min par jour sur les réseaux sociaux.'] }] };
   } });

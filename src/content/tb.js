@@ -345,14 +345,27 @@ topic({ id: 'tb.ecrire', ch: 'tb', lvl: 1, calc: false, variants: 5, inter: [4],
 /* a series by values: row 1 — the values, row 2 — how many (horizontal, as in the sujets); G — the total */
 const TB_EFF = [
   { fr: 'la répartition par âge des élèves inscrits au club d\'échecs', ru: 'сколько учеников каждого возраста записались в шахматный клуб',
-    tot: ['le nombre total d\'élèves inscrits au club d\'échecs', 'общее число учеников, записавшихся в клуб'], lab: 'Âge (ans)', vals: [11, 12, 13, 14, 15], lo: 1, hi: 9,
-    row1: 'возрасты', many: 'учеников' },
+    tot: ['le nombre total d\'élèves inscrits au club d\'échecs', 'общее число учеников, записавшихся в клуб'], lab: 'Âge (ans)', short: 'Âge', vals: [11, 12, 13, 14, 15], lo: 1, hi: 9,
+    row1: 'возрасты', many: 'учеников', moy: ['l\'âge moyen des élèves inscrits au club d\'échecs', 'средний возраст учеников клуба', 'возраст'],
+    half: v => ['Plus de la moitié des élèves inscrits ont ' + v + ' ans ou plus.', 'Больше половины записавшихся учеников — в возрасте ' + v + ' лет и старше.'] },
   { fr: 'les pointures des élèves d\'une classe de 3e', ru: 'размеры обуви учеников 3e', tot: ['le nombre total d\'élèves de la classe', 'общее число учеников класса'],
-    lab: 'Pointure', vals: [36, 37, 38, 39, 40], lo: 1, hi: 9, row1: 'размеры обуви', many: 'учеников' },
+    lab: 'Pointure', short: 'Pointure', vals: [36, 37, 38, 39, 40], lo: 1, hi: 9, row1: 'размеры обуви', many: 'учеников', moy: ['la pointure moyenne des élèves de la classe', 'средний размер обуви учеников класса', 'размер'],
+    half: v => ['Plus de la moitié des élèves de la classe chaussent du ' + v + ' ou plus.', 'Больше половины учеников класса носят обувь ' + v + '-го размера или больше.'] },
   { fr: 'les notes obtenues par les élèves d\'une classe à un contrôle', ru: 'оценки учеников класса за контрольную', tot: ['le nombre total d\'élèves qui ont passé le contrôle', 'общее число учеников, писавших контрольную'],
-    lab: 'Note', vals: [8, 10, 12, 14, 16], lo: 1, hi: 8, row1: 'оценки', many: 'учеников' },
+    lab: 'Note', short: 'Note', vals: [8, 10, 12, 14, 16], lo: 1, hi: 8, row1: 'оценки', many: 'учеников', moy: ['la note moyenne de la classe', 'среднюю оценку класса', 'оценка'],
+    half: v => ['Plus de la moitié des élèves ont obtenu une note supérieure ou égale à ' + v + '.', 'Больше половины учеников получили ' + v + ' или больше.'] },
   { fr: 'le nombre de buts marqués par une équipe de football à chaque match de la saison', ru: 'сколько голов забивала футбольная команда в матчах сезона',
-    tot: ['le nombre total de matchs joués', 'общее число сыгранных матчей'], lab: 'Buts marqués', vals: [0, 1, 2, 3, 4], lo: 1, hi: 9, row1: 'числа голов', many: 'матчей' }
+    tot: ['le nombre total de matchs joués', 'общее число сыгранных матчей'], lab: 'Buts marqués', short: 'Buts', vals: [0, 1, 2, 3, 4], lo: 1, hi: 9, row1: 'числа голов', many: 'матчей',
+    moy: ['le nombre moyen de buts marqués par match', 'среднее число голов за матч', 'число голов'],
+    half: v => ['Lors de plus de la moitié des matchs, l\'équipe a marqué au moins ' + (v === 1 ? 'un but' : v + ' buts') + '.', 'Больше чем в половине матчей команда забила ' + (v === 1 ? 'хотя бы один гол' : 'не меньше ' + v + ' голов') + '.'] },
+  { fr: 'le nombre de frères et sœurs des élèves d\'une classe', ru: 'сколько братьев и сестёр у учеников класса', tot: ['le nombre total d\'élèves de la classe', 'общее число учеников класса'],
+    lab: 'Frères et sœurs', short: 'Frères et sœurs', vals: [0, 1, 2, 3, 4], lo: 1, hi: 9, row1: 'числа братьев и сестёр', many: 'учеников',
+    moy: ['le nombre moyen de frères et sœurs par élève', 'среднее число братьев и сестёр на ученика', 'число братьев и сестёр'],
+    half: v => ['Plus de la moitié des élèves ont au moins ' + (v === 1 ? 'un frère ou une sœur' : v + ' frères et sœurs') + '.', 'Больше половины учеников имеют ' + (v === 1 ? 'хотя бы одного брата или сестру' : 'не меньше ' + (v === 2 ? 'двух' : 'трёх') + ' братьев и сестёр') + '.'] },
+  { fr: 'le nombre de livres lus pendant les vacances par les élèves d\'une classe', ru: 'сколько книг прочитали ученики класса за каникулы', tot: ['le nombre total d\'élèves de la classe', 'общее число учеников класса'],
+    lab: 'Livres lus', short: 'Livres lus', vals: [0, 1, 2, 3, 4], lo: 1, hi: 9, row1: 'числа книг', many: 'учеников',
+    moy: ['le nombre moyen de livres lus par élève', 'среднее число прочитанных книг на ученика', 'число книг'],
+    half: v => ['Plus de la moitié des élèves ont lu au moins ' + (v === 1 ? 'un livre' : v + ' livres') + '.', 'Больше половины учеников прочитали хотя бы ' + (v === 1 ? 'одну книгу' : v === 2 ? 'две книги' : 'три книги') + '.'] }
 ];
 function tbEff(r) {
   const E = r.pick(TB_EFF), sh = {};
@@ -365,6 +378,7 @@ const TB_FLAV = [['Vanille', 'à la vanille', 'ванильного'], ['Chocola
   ['Pistache', 'à la pistache', 'фисташкового'], ['Café', 'au café', 'кофейного'], ['Framboise', 'à la framboise', 'малинового'], ['Mangue', 'à la mangue', 'мангового']];
 const TB_DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const TB_MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin'];
+const TB_MONTHS_RU = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь'];
 const TB_SER = [
   { fr: 'La feuille de calcul ci-dessous donne le nombre de livres vendus chaque mois par une librairie.', ru: 'В таблице — сколько книг продавал книжный магазин каждый месяц.',
     head: ['Mois', 'Livres vendus'], rows: TB_MONTHS, lo: 120, hi: 480, tot: ['le nombre total de livres vendus de janvier à juin', 'общее число книг, проданных с января по июнь'] },
@@ -724,8 +738,6 @@ topic({ id: 'tb.programme', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [
       ops.forEach((o, i) => { const rw = i + 2; sh['A' + rw] = tbOp(o, i === 0)[0]; sh['B' + rw] = tbStepF(o, 'B' + (rw - 1), i); });
       let full = sh; ops.forEach((o, i) => { full = tabFill(full, 'B' + (i + 2), 'D' + (i + 2)); });
       const k = r.ri(0, ops.length - 1), rw = k + 2, at = 'B' + rw, key = full[at], prev = 'B' + (rw - 1), o = ops[k];
-      const what = { add: 'прибавить к результату предыдущего шага', sub: 'вычесть из результата предыдущего шага', mul: 'умножить результат предыдущего шага', sq: 'возвести в квадрат результат предыдущего шага',
-        addx: 'прибавить к результату', subsq: 'вычесть из результата квадрат исходного числа', mulx: 'умножить результат на исходное число' }[o.t];
       return { q: L('Voici un programme de calcul. Dans la feuille de calcul ci-dessous, chaque ligne correspond à une étape du programme, et chaque colonne à un nombre de départ. Quelle formule a-t-on pu saisir dans la cellule ' + at + ' avant de l\'étirer vers la droite jusqu\'à la cellule D' + rw + ' ?',
         'Вот программа вычислений (' + tbProgRu(ops) + '). В таблице каждая строка — шаг программы, каждый столбец — своё исходное число. Какую формулу могли ввести в ячейку ' + at + ', прежде чем растянуть её вправо до ячейки D' + rw + '?'),
         fig: tabFig(full, { q: { [at]: '?' } }), ans: FX(full, at, key, { fill: 'D' + rw }), live: full, sol: [
@@ -899,3 +911,465 @@ topic({ id: 'tb.fonction', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4
         'В B2: вместо $x$ — адрес B1: ' + tbQ(key.B2) + (F.sq ? ' (квадрат — ' + tbQ('B1^2') + ' или ' + tbQ('B1*B1') + ')' : '') + '.',
         'Растягиваем вправо («Recopier» → F2): в C2 будет ' + tbQ(key.C2) + ' — каждая ячейка берёт $x$ над собой. Сверь одно значение с вычислением: $f(' + xs[0] + ')=' + nf(F.f(xs[0])).replace('−', '-') + '$.'] };
   } });
+
+/* =====================================================================================================
+   tb.pourcentages — a price increased or decreased by p % (a multiplier), a rate in a cell, a frequency
+   ===================================================================================================== */
+const TB_CLOTH = ['Jean', 'Pull', 'Veste', 'T-shirt', 'Robe', 'Baskets', 'Manteau', 'Chemise', 'Short', 'Sac'];
+const TB_ACTIV = ['Natation', 'Tennis', 'Judo', 'Danse', 'Escalade', 'Football', 'Basket', 'Théâtre'];
+/* a column of prices and the new prices (one formula stretched down): soldes −p %, tarifs +p %, TVA 20 % */
+function tbPct(r) {
+  const u = r.ri(0, 2), n = r.ri(4, 5), last = n + 1, sh = {};
+  let p, k, T;
+  if (u === 0) {
+    p = r.pick([10, 15, 20, 25, 30, 40]); k = 1 - p / 100;
+    T = { head: ['Article', 'Prix (€)', 'Prix soldé (€)'], items: r.sh(TB_CLOTH.slice()).slice(0, n), lo: 12, hi: 120,
+      fr: 'Pendant les soldes, un magasin baisse tous ses prix de ' + p + ' %. Il calcule les prix soldés à l\'aide de la feuille de calcul ci-dessous.',
+      ru: 'На распродаже магазин снижает все цены на ' + p + ' % и считает новые цены в таблице ниже («Prix soldé» — цена со скидкой).',
+      how: 'Уменьшить на ' + p + ' % — значит оставить 100 % − ' + p + ' % = ' + (100 - p) + ' % цены, то есть умножить на ' + nf(k) + '.',
+      alt: '`=B2-B2*' + p + '/100` или `=B2*(1-' + p + '%)`', trap: '`=B2*' + tbC(p / 100) + '` — это сама скидка, а не новая цена; `=B2-' + p + '` вычитает ' + p + ' €, а не ' + p + ' %' };
+  } else if (u === 1) {
+    p = r.pick([2, 4, 5, 10, 15]); k = 1 + p / 100;
+    T = { head: ['Activité', 'Ancien tarif (€)', 'Nouveau tarif (€)'], items: r.sh(TB_ACTIV.slice()).slice(0, n), lo: 60, hi: 250,
+      fr: 'Le 1er janvier, un club de sport augmente tous ses tarifs annuels de ' + p + ' %. Il calcule les nouveaux tarifs à l\'aide de la feuille de calcul ci-dessous.',
+      ru: '1 января спортклуб повышает все годовые тарифы на ' + p + ' % и считает новые тарифы в таблице ниже («Activité» — секция, «Ancien tarif» — старый тариф, «Nouveau tarif» — новый).',
+      how: 'Увеличить на ' + p + ' % — значит получить 100 % + ' + p + ' % = ' + (100 + p) + ' % тарифа, то есть умножить на ' + nf(k) + '.',
+      alt: '`=B2+B2*' + p + '/100` или `=B2*(1+' + p + '%)`', trap: '`=B2*' + tbC(p / 100) + '` — это только прибавка, а не новый тариф; `=B2+' + p + '` прибавляет ' + p + ' €, а не ' + p + ' %' };
+  } else {
+    p = 20; k = 1.2;
+    T = { head: ['Article', 'Prix HT (€)', 'Prix TTC (€)'], items: r.sh(['Cahier', 'Agenda', 'Classeur', 'Trousse', 'Compas', 'Calculatrice', 'Sac', 'Dictionnaire'].slice()).slice(0, n), lo: 3, hi: 40,
+      fr: 'Le prix TTC (toutes taxes comprises) d\'un article s\'obtient en augmentant son prix HT (hors taxes) de 20 %. Une papeterie calcule ses prix TTC à l\'aide de la feuille de calcul ci-dessous.',
+      ru: 'Цена с налогом (TTC) получается из цены без налога (HT) увеличением на 20 %. Магазин канцтоваров считает цены с налогом в таблице ниже.',
+      how: 'Увеличить на 20 % — значит получить 100 % + 20 % = 120 % цены без налога, то есть умножить на 1,2.',
+      alt: '`=B2+B2*20/100` или `=B2*(1+20%)`', trap: '`=B2*0,2` — это только налог, а не цена с налогом; `=B2+20` прибавляет 20 €, а не 20 %' };
+  }
+  T.head.forEach((h, j) => { sh[TB_COLN[j] + '1'] = h; });
+  T.items.forEach((t, i) => { const rw = i + 2; sh['A' + rw] = t; tbPut(sh, 'B' + rw, r.ri(T.lo, T.hi)); sh['C' + rw] = '=B' + rw + '*' + tbC(k); });
+  return { sh, p, k, T, last, key: '=B2*' + tbC(k) };
+}
+/* a frequency: counts in B2:B5, the total in B6 (a formula), the frequencies in column C */
+const TB_FREQ = [
+  { fr: 'On a demandé aux élèves d\'un collège comment ils viennent au collège. Les résultats sont donnés dans la feuille de calcul ci-dessous.', ru: 'Ученикам коллежа задали вопрос, как они добираются до коллежа. Ответы — в таблице ниже («Moyen de transport» — способ, «Effectif» — количество, «Fréquence» — частота).',
+    head: 'Moyen de transport', cats: [['Bus', 'en bus', 'на автобусе'], ['Vélo', 'à vélo', 'на велосипеде'], ['À pied', 'à pied', 'пешком'], ['Voiture', 'en voiture', 'на машине']],
+    who: c => ['la fréquence des élèves qui viennent ' + c[1], 'частоту учеников, которые добираются ' + c[2]] },
+  { fr: 'On a demandé aux élèves d\'un collège quel est leur sport préféré. Les résultats sont donnés dans la feuille de calcul ci-dessous.', ru: 'Ученикам коллежа задали вопрос о любимом виде спорта. Ответы — в таблице ниже («Sport préféré» — любимый спорт, «Effectif» — количество, «Fréquence» — частота).',
+    head: 'Sport préféré', cats: [['Football', 'le football', 'футбол'], ['Basket', 'le basket', 'баскетбол'], ['Tennis', 'le tennis', 'теннис'], ['Natation', 'la natation', 'плавание']],
+    who: c => ['la fréquence des élèves qui préfèrent ' + c[1], 'частоту учеников, которые предпочитают ' + c[2]] }
+];
+function tbFreq(r) {
+  const F = r.pick(TB_FREQ), tot = r.pick([20, 25, 40, 50]), sh = { A1: F.head, B1: 'Effectif', C1: 'Fréquence', A6: 'Total', B6: '=SOMME(B2:B5)' };
+  let ns; do { ns = [0, 1, 2].map(() => r.ri(2, Math.floor(tot / 3))); ns.push(tot - ns[0] - ns[1] - ns[2]); } while (ns[3] < 2 || new Set(ns).size < 4);
+  F.cats.forEach((c, i) => { const rw = i + 2; sh['A' + rw] = c[0]; tbPut(sh, 'B' + rw, ns[i]); sh['C' + rw] = '=B' + rw + '/B6'; });
+  return { F, sh, tot };
+}
+
+topic({ id: 'tb.pourcentages', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
+  ru: 'Проценты в таблице', fr: 'Pourcentages et tableur',
+  hints: [
+    'Увеличить на 20 % — умножить на 1,2 (100 % + 20 % = 120 %). Уменьшить на 15 % — умножить на 0,85 (100 % − 15 % = 85 %).',
+    'Во французской таблице десятичная запятая: `=B2*0,85`. Через проценты тоже можно: `=B2*(1-15%)` или `=B2-B2*15/100`.',
+    'Частота (fréquence) — часть, делённая на целое: количество, делённое на общее количество (`=B3/B6`). Умножь на 100 — получишь проценты.'],
+  gen(r, vi) {
+    if (vi === 0) {   /* the new prices, one formula stretched down */
+      const t = tbPct(r);
+      return { q: L(t.T.fr + ' Quelle formule peut-on saisir dans la cellule C2 avant de la recopier vers le bas jusqu\'à la cellule C' + t.last + ' ?',
+        t.T.ru + ' Какую формулу можно ввести в ячейку C2, прежде чем скопировать её вниз до ячейки C' + t.last + '?'),
+        fig: tabFig(t.sh), ans: FX(t.sh, 'C2', t.key, { fill: 'C' + t.last }), live: t.sh, sol: [
+          t.T.how + ' Для строки 2: ' + tbQ(t.key) + '.',
+          'Так же верно ' + t.T.alt + '. Проверка: ' + nf(tbNum(t.sh, 'B2')) + ' × ' + nf(t.k) + ' = ' + nf(tbNum(t.sh, 'C2')) + ' — как в C2.',
+          'Ловушки: ' + t.T.trap + '.'] };
+    }
+    if (vi === 1) {   /* the rate is in a cell: a discount or the VAT of each article */
+      const n = r.ri(4, 5), last = n + 1, sh = {}, vat = r() < 0.5, tot = r() < 0.5;
+      const K = vat ? { head: ['Article', 'Prix HT (€)', 'TVA', tot ? 'Prix TTC (€)' : 'Montant TVA (€)'], items: r.sh([['Livre', '5,5 %'], ['Chocolat', '5,5 %'], ['Jeu vidéo', '20 %'], ['Casque', '20 %'], ['Pain', '5,5 %'], ['Parapluie', '20 %'], ['Montre', '20 %']]).slice(0, n),
+        fr: 'Un supermarché calcule ' + (tot ? 'le prix TTC' : 'le montant de la TVA') + ' de chaque article à l\'aide de la feuille de calcul ci-dessous. ' + (tot ? 'Le prix TTC est égal au prix HT augmenté du montant de la TVA.' : 'Le montant de la TVA est égal au prix HT multiplié par le taux de TVA de l\'article.'),
+        ru: 'Супермаркет считает ' + (tot ? 'цену с налогом (TTC)' : 'сумму налога (TVA)') + ' для каждого товара в таблице ниже (HT — без налога, в столбце C — ставка налога). ' + (tot ? 'Цена с налогом — это цена без налога плюс сумма налога.' : 'Сумма налога — это цена без налога, умноженная на ставку налога товара.') }
+        : { head: ['Article', 'Prix (€)', 'Remise', tot ? 'Prix payé (€)' : 'Montant de la remise (€)'], items: r.sh(TB_CLOTH.slice()).slice(0, n).map(t => [t, r.pick(['10 %', '15 %', '20 %', '25 %', '30 %', '40 %'])]),
+          fr: 'Un magasin accorde une remise différente sur chaque article. ' + (tot ? 'Le prix payé' : 'Le montant de la remise') + ' est calculé à l\'aide de la feuille de calcul ci-dessous.',
+          ru: 'Магазин даёт на каждый товар свою скидку («Remise» — скидка). ' + (tot ? 'Цена к оплате («Prix payé»)' : 'Сумма скидки («Montant de la remise»)') + ' считается в таблице ниже.' };
+      K.head.forEach((h, j) => { sh[TB_COLN[j] + '1'] = h; });
+      K.items.forEach((t, i) => { const rw = i + 2; sh['A' + rw] = t[0]; tbPut(sh, 'B' + rw, r.ri(vat ? 6 : 12, 120)); sh['C' + rw] = t[1]; sh['D' + rw] = tot ? '=B' + rw + '*(' + (vat ? '1+' : '1-') + 'C' + rw + ')' : '=B' + rw + '*C' + rw; });
+      const key = sh.D2, p = nf(tbNum(sh, 'C2') * 100), c = nf(tbNum(sh, 'C2')), b2 = nf(tbNum(sh, 'B2')), d2 = nf(tbNum(sh, 'D2'));
+      return { q: L(K.fr + ' Quelle formule peut-on saisir dans la cellule D2 avant de la recopier vers le bas jusqu\'à la cellule D' + last + ' ?',
+        K.ru + ' Какую формулу можно ввести в ячейку D2, прежде чем скопировать её вниз до ячейки D' + last + '?'),
+        fig: tabFig(sh), ans: FX(sh, 'D2', key, { fill: 'D' + last }), live: sh, sol: [
+          'В C2 стоит ' + p + ' %: таблица хранит это как число ' + c + ' (' + p + ' % = ' + p + '/100). Поэтому умножать можно прямо на C2.',
+          tot ? (vat ? 'Цена с налогом = цена + цена × ставка = цена × (1 + ставка): ' + tbQ(key) + '; так же верно ' + tbQ('=B2+B2*C2') + '. Проверка: ' + b2 + ' × (1 + ' + c + ') = ' + d2 + '.'
+            : 'Цена к оплате = цена − цена × ставка = цена × (1 − ставка): ' + tbQ(key) + '; так же верно ' + tbQ('=B2-B2*C2') + '. Проверка: ' + b2 + ' × (1 − ' + c + ') = ' + d2 + '.')
+            : (vat ? 'Сумма налога' : 'Сумма скидки') + ' = цена × ставка: ' + tbQ(key) + ' (или ' + tbQ('=C2*B2') + '). Проверка: ' + b2 + ' × ' + c + ' = ' + d2 + '.',
+          'Ставку берём адресом C2, а не числом ' + c + ': у каждого товара своя ставка, и после копирования вниз формула каждой строки возьмёт свою.'] };
+    }
+    if (vi === 2) {   /* a frequency (one cell) */
+      const { F, sh, tot } = tbFreq(r), i = r.ri(0, 3), rw = i + 2, at = 'C' + rw, key = '=B' + rw + '/B6', [wf, wr] = F.who(F.cats[i]);
+      return { q: L(F.fr + ' Quelle formule peut-on saisir dans la cellule ' + at + ' pour calculer ' + wf + ' ?', F.ru + ' Какую формулу можно ввести в ячейку ' + at + ', чтобы вычислить ' + wr + '?'),
+        fig: tabFig(sh, { q: { [at]: '?' } }), ans: FX(sh, at, key), live: sh, sol: [
+          'Частота = количество ÷ общее количество. Количество — в B' + rw + ', общее количество — в B6 (там формула ' + tbQ(sh.B6) + ').',
+          'Формула: ' + tbQ(key) + '; так же верно ' + tbQ('=B' + rw + '/SOMME(B2:B5)') + '. Таблица покажет ' + nf(tbNum(sh, at)) + ' (' + nf(tbNum(sh, 'B' + rw)) + ' ÷ ' + tot + '); в процентах — ' + tbQ(key + '*100') + '.',
+          'Ловушка: ' + tbQ('=B' + rw + '/' + tot) + ' — число вместо адреса B6: если данные изменятся, частота не пересчитается.'] };
+    }
+    if (vi === 3) {   /* QCM: a multiplier and its meaning */
+      const down = r() < 0.5, p = down ? r.pick([5, 10, 15, 20, 25, 30, 40]) : r.pick([2, 4, 5, 10, 15, 20, 25]), k = down ? 1 - p / 100 : 1 + p / 100;
+      const sh = { A1: 'Article', B1: 'Prix (€)', C1: 'Nouveau prix (€)' };
+      r.sh(TB_CLOTH.slice()).slice(0, 3).forEach((t, i) => { const rw = i + 2; sh['A' + rw] = t; tbPut(sh, 'B' + rw, r.ri(12, 120)); sh['C' + rw] = '=B' + rw + '*' + tbC(k); });
+      if (r() < 0.5) {   /* the formula → what it computes */
+        const f = '=B2*' + tbC(k), lab = (w, q) => L('le prix après une ' + (w ? 'hausse' : 'baisse') + ' de ' + q + ' %', 'цена после ' + (w ? 'повышения' : 'снижения') + ' на ' + q + ' %');
+        const opts = down ? [lab(false, p), lab(false, 100 - p), lab(true, p), L('le montant de la baisse de ' + p + ' %', 'сумма скидки ' + p + ' %')]
+          : [lab(true, p), lab(true, 100 + p), lab(false, p), L('le montant de la hausse de ' + p + ' %', 'сумма прибавки ' + p + ' %')];
+        return { q: L('Dans la cellule C2 de la feuille de calcul ci-dessous, on a saisi la formule ' + tbQ(f) + '. Que calcule cette formule ?',
+          'В ячейку C2 таблицы ввели формулу ' + tbQ(f) + '. Что вычисляет эта формула?'),
+          fig: tabFig(sh, { sel: 'C2' }), ans: MQ(r, opts, 0), live: sh, sol: [
+            down ? 'Умножить на ' + nf(k) + ' — значит взять ' + (100 - p) + ' % цены: 100 % − ' + (100 - p) + ' % = ' + p + ' %. Цена снизилась на ' + p + ' %.'
+              : 'Умножить на ' + nf(k) + ' — значит взять ' + (100 + p) + ' % цены: ' + (100 + p) + ' % − 100 % = ' + p + ' %. Цена выросла на ' + p + ' %.',
+            down ? 'Почему не другие варианты: снижение на ' + (100 - p) + ' % — это умножение на ' + nf(p / 100) + '; повышение на ' + p + ' % — умножение на ' + nf(1 + p / 100) + '; сама скидка ' + p + ' % — это ' + tbQ('=B2*' + tbC(p / 100)) + '.'
+              : 'Почему не другие варианты: повышение на ' + (100 + p) + ' % — это умножение на ' + nf(2 + p / 100) + '; снижение на ' + p + ' % — умножение на ' + nf(1 - p / 100) + '; сама прибавка ' + p + ' % — это ' + tbQ('=B2*' + tbC(p / 100)) + '.'] };
+      }
+      const right = '=B2*' + tbC(k);
+      const W = down ? [{ f: '=B2*' + tbC(p / 100), why: 'это сама скидка (' + p + ' % цены), а не новая цена' }, { f: '=B2-' + p, why: 'вычитаются ' + p + ' €, а не ' + p + ' %' },
+        { f: '=B2*' + tbC(1 + p / 100), why: 'это повышение на ' + p + ' %' }]
+        : [{ f: '=B2*' + tbC(p / 100), why: 'это только прибавка (' + p + ' % цены), а не новая цена' }, { f: '=B2+' + p, why: 'прибавляются ' + p + ' €, а не ' + p + ' %' },
+          { f: '=B2*' + tbC(1 - p / 100), why: 'это снижение на ' + p + ' %' }].concat(p < 10 ? [{ f: '=B2*' + tbC(1 + p / 10), why: 'это повышение на ' + (10 * p) + ' %: ' + p + ' % — это 0,0' + p + ', а не 0,' + p }] : []);
+      const ws = tbOpts(r, right, W, 3);
+      return { q: L((down ? 'Tous les prix baissent de ' : 'Tous les prix augmentent de ') + p + ' %. Quelle formule peut-on saisir dans la cellule C2 pour calculer le nouveau prix de l\'article de la ligne 2 ?',
+        'Все цены ' + (down ? 'снижаются' : 'повышаются') + ' на ' + p + ' %. Какую формулу можно ввести в ячейку C2, чтобы вычислить новую цену товара из строки 2?'),
+        fig: tabFig(sh, { q: { C2: '?', C3: '', C4: '' } }), ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), live: sh, sol: [
+          (down ? 'Снизить на ' + p + ' % — оставить ' + (100 - p) + ' % цены' : 'Повысить на ' + p + ' % — получить ' + (100 + p) + ' % цены') + ': умножить на ' + nf(k) + '. Формула: ' + tbQ(right) + '.',
+          tbWhy(ws)] };
+    }
+    /* vi 4: live sheet — the sale prices, copied down */
+    const t = tbPct(r), base = tbWithout(t.sh, ['C2:C' + t.last]), key = {};
+    for (let rw = 2; rw <= t.last; rw++) key['C' + rw] = t.sh['C' + rw];
+    return { q: L(t.T.fr + ' Saisir dans la cellule C2 une formule qui calcule le nouveau prix, puis la recopier vers le bas jusqu\'à la cellule C' + t.last + '.',
+      t.T.ru + ' Введи в ячейку C2 формулу, которая считает новую цену, и скопируй её вниз до ячейки C' + t.last + '.'),
+      ans: SHEET(base, key, ['C2:C' + t.last], { cols: 3, rows: t.last }), sol: [
+        t.T.how + ' В C2: ' + tbQ(t.key) + ' (или ' + t.T.alt + ').',
+        'Копируем вниз («Recopier» → C' + t.last + '): в C3 будет ' + tbQ(key.C3) + ' — каждая строка берёт свою цену.'] };
+  } });
+
+/* =====================================================================================================
+   tb.stats — statistics read in a sheet: étendue, weighted mean, a helper column «valeur × effectif», true or false
+   ===================================================================================================== */
+/* counts whose weighted mean has at most one decimal */
+function tbEffMean(r) {
+  for (let g = 0; g < 400; g++) {
+    const { E, sh } = tbEff(r), ns = [0, 1, 2, 3, 4].map(j => tbNum(sh, TB_COLN[j + 1] + '2')), tot = ns.reduce((p, q) => p + q, 0);
+    const sp = E.vals.reduce((p, v, j) => p + v * ns[j], 0), m = sp / tot;
+    if (Math.abs(m * 10 - Math.round(m * 10)) < 1e-9) return { E, sh, ns, tot, sp, m };
+  }
+  return null;
+}
+/* a monthly series (vertical): the highest and the lowest values are unique */
+const TB_MSER = [
+  { fr: 'La feuille de calcul ci-dessous donne la température moyenne relevée chaque mois, de janvier à juin, dans une ville.', ru: 'В таблице — средняя температура в одном городе по месяцам, с января по июнь («Mois» — месяц).',
+    head: ['Mois', 'Température (°C)'], lo: 20, hi: 260, d: 10, unit: ' °C' },
+  { fr: 'La feuille de calcul ci-dessous donne le nombre de paires de lunettes de soleil vendues chaque mois, de janvier à juin, par un opticien.', ru: 'В таблице — сколько пар солнечных очков продавал оптик каждый месяц с января по июнь («Mois» — месяц, «Ventes» — продажи).',
+    head: ['Mois', 'Ventes'], lo: 40, hi: 400, d: 1, unit: '' }
+];
+function tbMSer(r) {
+  const S = r.pick(TB_MSER), sh = { A1: S.head[0], B1: S.head[1] };
+  let vs; do vs = TB_MONTHS.map(() => r.ri(S.lo, S.hi) / S.d); while (vs.filter(v => v === Math.max(...vs)).length > 1 || vs.filter(v => v === Math.min(...vs)).length > 1);
+  TB_MONTHS.forEach((m, i) => { sh['A' + (i + 2)] = m; tbPut(sh, 'B' + (i + 2), vs[i]); });
+  return { S, sh, vs };
+}
+/* a series «value — count» in columns (vertical): A values, B counts, C = A × B, totals in row 7 */
+function tbEffV(r) {
+  const { E, sh: h } = tbEffMean(r), sh = { A1: E.lab, B1: 'Effectif', C1: E.short + ' × effectif', A7: 'Total', B7: '=SOMME(B2:B6)', C7: '=SOMME(C2:C6)' };
+  for (let j = 0; j < 5; j++) { const rw = j + 2; sh['A' + rw] = h[TB_COLN[j + 1] + '1']; sh['B' + rw] = h[TB_COLN[j + 1] + '2']; sh['C' + rw] = '=A' + rw + '*B' + rw; }
+  return { E, sh };
+}
+
+topic({ id: 'tb.stats', ch: 'tb', lvl: 2, calc: false, variants: 5, inter: [4],
+  ru: 'Статистика в таблице', fr: 'Statistiques et tableur',
+  hints: [
+    'Размах (étendue) — наибольшее значение минус наименьшее. В таблице: `=MAX(B2:B7)-MIN(B2:B7)`.',
+    'Если дано «значение — количество» (effectif), среднее взвешенное: сумма произведений «значение × количество», делённая на общее количество. `=MOYENNE(…)` по строке значений здесь не подходит: она не учитывает количества.',
+    'Чтобы проверить утверждение о процентах, посчитай долю: часть ÷ целое × 100.'],
+  gen(r, vi) {
+    if (vi === 0) {   /* étendue */
+      const { S, sh, vs } = tbMSer(r), mx = Math.max(...vs), mn = Math.min(...vs), e = +(mx - mn).toFixed(6);
+      const ia = vs.indexOf(mx), ib = vs.indexOf(mn);
+      return { q: L(S.fr + ' Déterminer l\'étendue de cette série.', S.ru + ' Найди размах этого ряда.'),
+        fig: tabFig(sh), ans: N(e), live: Object.assign({}, sh, { A8: 'Étendue', B8: '=MAX(B2:B7)-MIN(B2:B7)' }), sol: [
+          'Размах — наибольшее значение минус наименьшее. Наибольшее — ' + nf(mx) + ' (B' + (ia + 2) + ', ' + TB_MONTHS_RU[ia] + '), наименьшее — ' + nf(mn) + ' (B' + (ib + 2) + ', ' + TB_MONTHS_RU[ib] + ').',
+          nf(mx) + ' − ' + nf(mn) + ' = ' + nf(e) + (S.unit ? S.unit : '') + '.',
+          'В таблице размах можно получить формулой ' + tbQ('=MAX(B2:B7)-MIN(B2:B7)') + '. Ловушка — вычитать первое и последнее значения (' + nf(vs[5]) + ' − ' + nf(vs[0]) + '): размах берётся по наибольшему и наименьшему, а не по крайним месяцам.'] };
+    }
+    if (vi === 1) {   /* weighted mean from a table «value — count» */
+      const t = tbEffMean(r), { E, sh, ns, tot, sp, m } = t;
+      const it = { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. Calculer ' + E.moy[0] + '.', 'В таблице — ' + E.ru + ' («Effectif» — количество). Вычисли ' + E.moy[1] + '.'),
+        fig: tabFig(sh), ans: N(m), live: tabFill(Object.assign({}, sh, { A3: E.short + ' × effectif', B3: '=B1*B2', G3: '=SOMME(B3:F3)', A4: 'Moyenne', B4: '=G3/G2' }), 'B3', 'F3'), sol: [
+          'Среднее взвешенное: каждое значение умножаем на его количество, складываем и делим на общее количество.',
+          E.vals.map((v, j) => v + ' × ' + ns[j]).join(' + ') + ' = ' + nf(sp) + '; общее количество — ' + tot + ' (G2).',
+          nf(sp) + ' ÷ ' + tot + ' = ' + nf(m) + '. Ловушка — среднее строки 1 (' + nf(E.vals.reduce((p, q) => p + q, 0) / 5) + '): оно не учитывает, сколько раз встречается каждое значение.'] };
+      it.calc = true;
+      return it;
+    }
+    if (vi === 2) {   /* a formula: the helper column, or the mean */
+      const { E, sh } = tbEffV(r);
+      if (r() < 0.5) {
+        return { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. Quelle formule peut-on saisir dans la cellule C2 avant de la recopier vers le bas jusqu\'à la cellule C6 ?',
+          'В таблице — ' + E.ru + ' («Effectif» — количество). Какую формулу можно ввести в ячейку C2, прежде чем скопировать её вниз до ячейки C6?'),
+          fig: tabFig(sh, { q: { C2: '?' } }), ans: FX(sh, 'C2', '=A2*B2', { fill: 'C6' }), live: sh, sol: [
+            'Столбец C — «' + sh.C1 + '»: значение из столбца A, умноженное на его количество из столбца B. Для строки 2: ' + tbQ('=A2*B2') + ' (или ' + tbQ('=B2*A2') + ').',
+            'После копирования вниз в C3 будет ' + tbQ('=A3*B3') + ' — каждая строка умножает свои числа.',
+            'Такой столбец нужен для среднего взвешенного: сумма столбца C (в C7), делённая на общее количество (в B7).'] };
+      }
+      sh.A8 = 'Moyenne'; sh.B8 = '=C7/B7';
+      return { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. Quelle formule peut-on saisir dans la cellule B8 pour calculer ' + E.moy[0] + ' ?',
+        'В таблице — ' + E.ru + ' («Effectif» — количество). Какую формулу можно ввести в ячейку B8, чтобы вычислить ' + E.moy[1] + '?'),
+        fig: tabFig(sh, { q: { B8: '?' } }), ans: FX(sh, 'B8', '=C7/B7'), live: sh, sol: [
+          'Среднее взвешенное = (сумма произведений «' + E.moy[2] + ' × количество») ÷ (общее количество). Сумма произведений уже есть в C7, общее количество — в B7.',
+          'Формула: ' + tbQ('=C7/B7') + '; так же верно ' + tbQ('=SOMME(C2:C6)/SOMME(B2:B6)') + '. Таблица покажет ' + nf(tbNum(sh, 'B8')) + '.',
+          'Ловушка: ' + tbQ('=MOYENNE(A2:A6)') + ' — это среднее пяти значений столбца A, оно не учитывает количества. И не ' + tbQ('=MOYENNE(C2:C6)') + ': сумму произведений делят на общее количество, а не на 5.'] };
+    }
+    if (vi === 3) {   /* true or false */
+      const u = r.ri(0, 2);
+      if (u === 0) {   /* a percentage of medals (AmN 2020) */
+        for (let g = 0; g < 200; g++) {
+          const sh = { A1: 'Pays', B1: 'Or', C1: 'Argent', D1: 'Bronze', E1: 'Total' }, ps = r.sh(TB_PAYS.slice()).slice(0, 4);
+          ps.forEach((p, i) => { const rw = i + 2; sh['A' + rw] = p; ['B', 'C', 'D'].forEach(c => tbPut(sh, c + rw, r.ri(2, 30))); sh['E' + rw] = '=SOMME(B' + rw + ':D' + rw + ')'; });
+          const i = r.ri(0, 3), rw = i + 2, j = r.ri(0, 2), c = ['B', 'C', 'D'][j], n = tbNum(sh, c + rw), tot = tbNum(sh, 'E' + rw), pc = n / tot * 100;
+          if (Math.abs(pc - Math.round(pc)) > 1e-9 || pc < 5) continue;
+          const truth = r() < 0.5, colTot = [2, 3, 4, 5].reduce((s2, k) => s2 + tbNum(sh, c + k), 0), alt = Math.round(n / colTot * 100);
+          const wrong = alt !== Math.round(pc) && Math.abs(n / colTot * 100 - alt) < 1e-9 ? alt : Math.round(pc) + r.pick([-10, -5, 5, 10]);
+          const shown = truth ? Math.round(pc) : wrong;
+          if (shown <= 0 || shown >= 100) continue;
+          const kind = [['en or', 'золотые'], ['en argent', 'серебряные'], ['en bronze', 'бронзовые']][j];
+          return { q: L('La feuille de calcul ci-dessous donne le nombre de médailles obtenues par quelques pays lors d\'une compétition sportive. L\'affirmation suivante est-elle vraie ou fausse ? « ' + shown + ' % des médailles obtenues par ' + (ps[i] === 'France' ? 'la ' : '') + ps[i] + ' sont ' + kind[0] + '. »',
+            'В таблице — сколько медалей получили несколько стран на соревнованиях. Верно ли утверждение: «' + shown + ' % медалей, полученных ' + ps[i] + ', — ' + kind[1] + '»?'),
+            fig: tabFig(sh), ans: TF(truth), live: sh, sol: [
+              ps[i] + ': ' + nf(n) + ' медалей ' + kind[0] + ' из ' + nf(tot) + ' (E' + rw + '). Доля: ' + nf(n) + ' ÷ ' + nf(tot) + ' × 100 = ' + nf(pc) + ' %.',
+              truth ? 'Это ' + shown + ' % — утверждение верно.' : nf(pc) + ' % ≠ ' + shown + ' % — утверждение неверно.',
+              'Делим на все медали этой страны (столбец Total), а не на все медали этого цвета у всех стран.'] };
+        }
+      }
+      if (u === 1) {   /* more than half (Polynésie 2025) */
+        for (let g = 0; g < 200; g++) {
+          const { E, sh } = tbEff(r), ns = [0, 1, 2, 3, 4].map(j => tbNum(sh, TB_COLN[j + 1] + '2')), tot = ns.reduce((p, q) => p + q, 0), k = r.ri(1, 3), v = E.vals[k];
+          const up = ns.slice(k).reduce((p, q) => p + q, 0);
+          if (2 * up === tot) continue;
+          const truth = 2 * up > tot, cols = TB_COLN.slice(k + 1, 6);
+          const [hf, hr] = E.half(v);
+          return { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. L\'affirmation suivante est-elle vraie ou fausse ? « ' + hf + ' »',
+            'В таблице — ' + E.ru + ' («Effectif» — количество). Верно ли утверждение: «' + hr.replace(/\.$/, '') + '»?'),
+            fig: tabFig(sh), ans: TF(truth), live: sh, sol: [
+              'Всего — ' + tot + ' (G2), половина — ' + nf(tot / 2) + '.',
+              'Значения от ' + v + ' и больше — столбцы ' + cols.join(', ') + ': ' + ns.slice(k).join(' + ') + ' = ' + up + '.',
+              up + (truth ? ' > ' : ' < ') + nf(tot / 2) + ': утверждение ' + (truth ? 'верно.' : 'неверно.')] };
+        }
+      }
+      /* a mean compared with a number */
+      const { S, sh, vs } = tbMSer(r), m = vs.reduce((p, q) => p + q, 0) / 6, step = S.d === 10 ? 0.5 : 5;
+      let b; do b = Math.round(m / step) * step + r.pick([-2, -1, 1, 2]) * step; while (Math.abs(b - m) < 1e-9);
+      const truth = m > b;
+      return { q: L(S.fr + ' L\'affirmation suivante est-elle vraie ou fausse ? « La moyenne de cette série est supérieure à ' + nf(b) + '. »',
+        S.ru + ' Верно ли утверждение: «среднее этого ряда больше ' + nf(b) + '»?'),
+        fig: tabFig(sh), ans: TF(truth), live: Object.assign({}, sh, { A8: 'Moyenne', B8: '=MOYENNE(B2:B7)' }), sol: [
+          'Среднее — сумма шести значений, делённая на 6 (в таблице: ' + tbQ('=MOYENNE(B2:B7)') + ').',
+          '(' + vs.map(v => nf(v)).join(' + ') + ') ÷ 6 = ' + nf(+(vs.reduce((p, q) => p + q, 0)).toFixed(6)) + ' ÷ 6 ≈ ' + nf(m, 2) + '.',
+          nf(m, 2) + (truth ? ' > ' : ' < ') + nf(b) + ': утверждение ' + (truth ? 'верно.' : 'неверно.')] };
+    }
+    /* vi 4: live sheet — the helper column, copied down */
+    const { E, sh } = tbEffV(r), base = tbWithout(sh, ['C2:C6']), key = {};
+    for (let rw = 2; rw <= 6; rw++) key['C' + rw] = '=A' + rw + '*B' + rw;
+    return { q: L('La feuille de calcul ci-dessous donne ' + E.fr + '. Saisir dans la cellule C2 une formule qui calcule le produit de la valeur par son effectif, puis la recopier vers le bas jusqu\'à la cellule C6. Observer ensuite la cellule C7.',
+      'В таблице — ' + E.ru + ' («Effectif» — количество). Введи в ячейку C2 формулу, которая умножает значение на его количество, и скопируй её вниз до ячейки C6. Потом посмотри на ячейку C7.'),
+      ans: SHEET(base, key, ['C2:C6'], { cols: 3, rows: 7 }), sol: [
+        'В C2: ' + tbQ('=A2*B2') + '; копируем вниз («Recopier» → C6) — в C3 будет ' + tbQ('=A3*B3') + ' и т. д.',
+        'В C7 стоит ' + tbQ('=SOMME(C2:C6)') + ' — сумма произведений. Разделив её на общее количество из B7, получим среднее: ' + tbQ('=C7/B7') + '.'] };
+  } });
+
+/* =====================================================================================================
+   Lessons «с нуля» (in this order at the start of the chapter)
+   ===================================================================================================== */
+const TB_L_NOTES = { A1: 'Prénom', B1: 'Maths', C1: 'Français', D1: 'Anglais', A2: 'Léa', B2: '14', C2: '11', D2: '16', A3: 'Hugo', B3: '9', C3: '13', D3: '12',
+  A4: 'Inès', B4: '17', C4: '15', D4: '10', A5: 'Tom', B5: '12', C5: '8', D5: '14' };
+
+lecon({ id: 'lc.tb.cellules', ch: 'tb', ru: 'Ячейки и адреса', fr: 'Cellules et adresses', steps: [
+  { t: 'Электронная таблица — «un tableur», лист с данными — «une feuille de calcul». Лист состоит из **ячеек** («cellules»). Столбцы («colonnes») обозначены буквами A, B, C… в серой полосе сверху, строки («lignes») — числами 1, 2, 3… в серой полосе слева. На рисунке подсвечен столбец C.',
+    fig: tabFig(TB_L_NOTES, { hl: ['C1:C5'] }) },
+  { t: '**Адрес** ячейки — буква её столбца и номер её строки: C3 — столбец C, строка 3. Сначала буква, потом число — как в «Морском бое». Строка 1 с заголовками тоже считается: Hugo — второе имя в списке, но стоит в строке 3. Здесь выбрана ячейка C3: в строке формул («la barre de formule») слева её адрес, справа — то, что в ней записано.',
+    fig: tabFig(TB_L_NOTES, { sel: 'C3' }) },
+  { t: 'Попробуй сам: нажми на любую ячейку — слева в строке формул появится её адрес. Найди ячейку B6 и впиши в неё число 15, потом найди D6 и впиши 9.',
+    sheet: { sh: Object.assign({ A6: 'Zoé' }, TB_L_NOTES), free: true, cols: 4, rows: 6 } },
+  { t: 'Несколько ячеек подряд записывают через **двоеточие**: `B2:B5` — «от B2 до B5», то есть B2, B3, B4 и B5. Такой блок называют «une plage de cellules» — диапазон. Обе крайние ячейки входят, поэтому здесь 5 − 2 + 1 = 4 ячейки. Диапазон бывает и строкой (`B2:D2`), и прямоугольником: в `B2:D5` 3 столбца по 4 строки, всего 12 ячеек.',
+    fig: tabFig(TB_L_NOTES, { hl: ['B2:B5'] }) },
+  { task: r => {
+    const { G, sh } = tbGrid(r), i = r.ri(0, 3), j = r.ri(0, 2), a = tabA(j + 1, i + 2), v = tbNum(sh, a);
+    return { q: L(G.fr + ' Quel nombre contient la cellule ' + a + ' ?', G.ru + ' Какое число стоит в ячейке ' + a + '?'), fig: tabFig(sh), ans: N(v), live: sh,
+      sol: [a + ' — столбец ' + a[0] + ', строка ' + a.slice(1) + ' (строка 1 с заголовками тоже считается).', 'На их пересечении — число ' + nf(v) + '.'] };
+  } },
+  { task: r => {
+    const { G, ps, sh } = tbGrid(r), i = r.ri(1, 3), right = 'A' + (i + 2);
+    return { q: L(G.fr + ' Dans quelle cellule se trouve le prénom ' + ps[i].n + ' ?', G.ru + ' В какой ячейке стоит имя ' + ps[i].n + '?'), fig: tabFig(sh),
+      ans: MQ(r, [right, 'A' + (i + 1), (i + 2) + 'A', 'B' + (i + 2)], 0), live: sh, sol: [
+        'Имена — в столбце A. ' + ps[i].n + ' — в строке ' + (i + 2) + ': строка 1 занята заголовками, её тоже считаем.',
+        'Адрес: сначала буква столбца, потом номер строки — ' + right + '. Вариант ' + (i + 2) + 'A записан наоборот, A' + (i + 1) + ' — строка без учёта заголовка, B' + (i + 2) + ' — уже не имя, а число.'] };
+  } },
+  { task: r => {
+    const c = r.pick(['B', 'C', 'D']), r1 = r.ri(1, 3), r2 = r1 + r.ri(3, 6), n = r2 - r1 + 1, rg = c + r1 + ':' + c + r2;
+    return { q: L('Dans un tableur, combien de cellules contient la plage de cellules ' + tbQ(rg) + ' ?', 'Сколько ячеек в диапазоне ' + tbQ(rg) + '?'), ans: N(n), sol: [
+      'Двоеточие — «от … до»: столбец ' + c + ', строки с ' + r1 + ' по ' + r2 + '.',
+      { t: r2 + ' − ' + r1 + ' + 1 = ' + n + ': единицу прибавляем, потому что обе крайние ячейки входят.', svg: tabFig({}, { cols: 5, rows: Math.max(8, r2), hl: [rg] }) }] };
+  } }] });
+
+lecon({ id: 'lc.tb.formules', ch: 'tb', ru: 'Формулы', fr: 'Les formules', steps: [
+  { t: 'В ячейку можно ввести число, текст или **формулу**. Формула начинается со знака «=»: в ячейке таблица показывает результат, а саму формулу видно в строке формул, когда ячейка выбрана. Знаки: `+`, `-`, `*` — умножить, `/` — разделить, `^` — степень (`=B2^2` — квадрат числа из B2). Порядок действий и скобки — как в математике: `=(B2+4)*3`.',
+    fig: tabFig({ A1: 'Article', B1: 'Prix (€)', C1: 'Quantité', D1: 'Total (€)', A2: 'Cahier', B2: '2,5', C2: '4', D2: '=B2*C2' }, { sel: 'D2' }) },
+  { t: 'Главное правило: в формуле пишут не числа, а **адреса** ячеек, где эти числа стоят. `=B2*C2` значит «умножь число из B2 на число из C2». Поменяли цену в B2 — итог в D2 пересчитался сам. Формула `=2,5*4` тоже покажет 10, но о ячейках она «не знает»: при новой цене останется старый ответ. Поэтому в формулах — адреса.' },
+  { t: 'Попробуй: выбери D2 и введи `=B2*C2` (адрес можно не печатать, а нажать на ячейку). Потом поменяй цену в B2 или количество в C2 — итог в D2 изменится сам.',
+    sheet: { sh: { A1: 'Article', B1: 'Prix (€)', C1: 'Quantité', D1: 'Total (€)', A2: 'Cahier', B2: '2,5', C2: '4' }, tg: ['D2'], edit: ['B2:C2'], cols: 4, rows: 2 } },
+  { task: r => {
+    const sh = { A1: 'Longueur (cm)', B1: 'Largeur (cm)', C1: 'Aire (cm²)' }, l = r.ri(6, 20), w = r.ri(2, 5);
+    tbPut(sh, 'A2', l); tbPut(sh, 'B2', w); sh.C2 = '=A2*B2';
+    return { q: L('La feuille de calcul ci-dessous calcule l\'aire d\'un rectangle à partir de sa longueur et de sa largeur. Quelle formule faut-il saisir dans la cellule C2 ?',
+      'Таблица считает площадь прямоугольника по длине и ширине. Какую формулу нужно ввести в ячейку C2?'),
+      fig: tabFig(sh, { q: { C2: '?' } }), ans: FX(sh, 'C2', '=A2*B2'), live: sh, sol: [
+        'Площадь прямоугольника = длина × ширина. Длина — в A2, ширина — в B2.',
+        'Формула: `=A2*B2` (или `=B2*A2`). Знак «=» в начале, умножение — звёздочка `*`. Таблица покажет ' + l * w + '.'] };
+  } },
+  { task: r => {
+    const a = r.ri(2, 9), b = r.ri(1, 9), k = r.ri(2, 5), f = '=A1*' + k + '+B1', sh = { A1: tbC(a), B1: tbC(b), C1: f };
+    return { q: L('Dans la cellule C1, on a saisi la formule ' + tbQ(f) + '. Quel nombre s\'affiche dans la cellule C1 ?', 'В ячейку C1 ввели формулу ' + tbQ(f) + '. Какое число появится в ячейке C1?'),
+      fig: tabFig(sh, { sel: 'C1', q: { C1: '?' } }), ans: N(a * k + b), live: sh, sol: [
+        'A1 = ' + a + ', B1 = ' + b + '. Умножение выполняется раньше сложения: ' + a + ' × ' + k + ' + ' + b + ' = ' + (a * k) + ' + ' + b + ' = ' + (a * k + b) + '.'] };
+  } },
+  { task: r => {
+    const ws = [{ f: 'A1+B1', why: 'нет знака «=»: таблица покажет этот текст' }, { f: '=A1*B1', why: 'это произведение, а не сумма' }, { f: '=A1B1', why: 'между адресами нет знака действия — таблица покажет ошибку' }];
+    return { q: L('Dans un tableur, quelle formule faut-il saisir dans la cellule C1 pour afficher la somme des nombres des cellules A1 et B1 ?', 'Какую формулу нужно ввести в ячейку C1, чтобы получить сумму чисел из ячеек A1 и B1?'),
+      ans: MQ(r, [tbQ('=A1+B1')].concat(ws.map(w => tbQ(w.f))), 0), sol: ['Сумма — знак `+`, в начале — «=»: `=A1+B1`.', tbWhy(ws)] };
+  } }] });
+
+lecon({ id: 'lc.tb.recopier', ch: 'tb', ru: 'Растянуть формулу', fr: 'Recopier une formule', steps: [
+  { t: 'Одну формулу часто нужно посчитать для целого столбца или строки. Её пишут один раз, в первой ячейке, и **растягивают** («étirer», «recopier») вниз («vers le bas») или вправо («vers la droite»). Адреса при этом сдвигаются: вниз растут номера строк, и `=B2*C2` из D2 в D3 становится `=B3*C3`, в D4 — `=B4*C4`. На рисунке видны формулы, а не результаты.',
+    fig: tabFig(tabFill({ A1: 'Article', B1: 'Prix (€)', C1: 'Quantité', D1: 'Total (€)', A2: 'Cahier', B2: '2,5', C2: '4', A3: 'Stylo', B3: '1,2', C3: '10', A4: 'Règle', B4: '3', C4: '2', D2: '=B2*C2' }, 'D2', 'D4'), { f: true }) },
+  { t: 'Вправо сдвигаются буквы: `=3*B1+5` из B2 в C2 становится `=3*C1+5`, в D2 — `=3*D1+5`, и каждая ячейка берёт число над собой. Поэтому на экзамене спрашивают формулу **первой** ячейки: «Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite ?» В ответе — адрес её столбца, `=3*B1+5`, а не число и не буква x.',
+    fig: tabFig(tabFill({ A1: 'x', B1: '1', C1: '2', D1: '3', A2: 'Résultat', B2: '=3*B1+5' }, 'B2', 'D2'), { f: true }) },
+  { t: 'Попробуй: введи в B2 формулу `=2*B1+1`, потом нажми «Recopier» и коснись F2. Посмотри, что стало в C2, D2… — кнопка «Формулы» показывает формулы прямо в ячейках.',
+    sheet: { sh: { A1: 'x', B1: '1', C1: '2', D1: '3', E1: '4', F1: '5', A2: 'Résultat' }, tg: ['B2:F2'], cols: 6, rows: 2 } },
+  { task: r => {
+    const a = r.ri(2, 9), b = r.ri(1, 9), f = '=' + a + '*B1+' + b, c = r.pick(['C', 'D', 'E']), right = '=' + a + '*' + c + '1+' + b;
+    const ws = [{ f: f, why: 'адрес не остался прежним: при растягивании вправо буква сдвигается' }, { f: '=' + a + '*' + c + '2+' + b, why: 'вправо меняется буква, а номер строки остаётся 1' },
+      { f: '=' + a + '*' + c + '1+' + c, why: 'числа ' + a + ' и ' + b + ' не меняются — сдвигаются только адреса' }];
+    return { q: L('Dans la cellule B2, on a saisi la formule ' + tbQ(f) + ', puis on l\'a étirée vers la droite. Quelle formule contient la cellule ' + c + '2 ?',
+      'В ячейку B2 ввели формулу ' + tbQ(f) + ' и растянули её вправо. Какая формула окажется в ячейке ' + c + '2?'),
+      ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), sol: [
+        'Вправо сдвигается буква: B → ' + c + '. Номер строки и числа остаются: ' + tbQ(right) + '.', tbWhy(ws)] };
+  } },
+  { task: r => {
+    const a = r.pick([3, 4, 5, 6, 7.5, 8]), sh = {}; tbRow(sh, 1, 'Nombre de places', [1, 2, 3, 4, 5]); sh.A2 = 'Prix (€)'; sh.B2 = '=' + tbC(a) + '*B1';
+    const full = tabFill(sh, 'B2', 'F2');
+    return { q: L('Dans un cinéma, une place coûte ' + eur(a) + '. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
+      'В кинотеатре билет стоит ' + eur(a) + '. Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+      fig: tabFig(full), ans: FX(full, 'B2', sh.B2, { fill: 'F2' }), live: full, sol: [
+        'Цена = ' + eur(a) + ' × число билетов. Число билетов для столбца B — в B1: ' + tbQ(sh.B2) + '.',
+        'После растягивания в C2 будет ' + tbQ(full.C2) + ' и т. д. С числом вместо B1 (например, ' + tbQ('=' + tbC(a) + '*1') + ') во всех ячейках была бы одна и та же цена.'] };
+  } },
+  { task: r => {
+    const sh = { A1: 'Article', B1: 'Prix (€)', C1: 'Prix × 2 (€)' }, vs = r.distinct(4, 3, 40);
+    vs.forEach((v, i) => { sh['A' + (i + 2)] = TB_CLOTH[i]; tbPut(sh, 'B' + (i + 2), v); });
+    const k = r.ri(3, 5), full = tabFill(Object.assign({}, sh, { C2: '=B2*2' }), 'C2', 'C5');
+    return { q: L('Dans la cellule C2, on a saisi la formule ' + tbQ('=B2*2') + ', puis on l\'a étirée vers le bas jusqu\'à la cellule C5. Quel nombre s\'affiche dans la cellule C' + k + ' ?',
+      'В ячейку C2 ввели формулу ' + tbQ('=B2*2') + ' и растянули её вниз до ячейки C5. Какое число появится в ячейке C' + k + '?'),
+      fig: tabFig(sh, { cols: 3, rows: 5 }), ans: N(tbNum(full, 'C' + k)), live: full, sol: [
+        'Вниз растёт номер строки: в C' + k + ' окажется ' + tbQ(full['C' + k]) + '.',
+        'В B' + k + ' — ' + nf(tbNum(sh, 'B' + k)) + ', значит, C' + k + ' = ' + nf(tbNum(sh, 'B' + k)) + ' × 2 = ' + nf(tbNum(full, 'C' + k)) + '.'] };
+  } }] });
+
+lecon({ id: 'lc.tb.fonctions', ch: 'tb', ru: 'SOMME и MOYENNE', fr: 'SOMME et MOYENNE', steps: [
+  { t: 'Чтобы сложить много ячеек, не пишут `=B2+B3+B4+B5+B6+B7` — есть **функция** SOMME: `=SOMME(B2:B7)`; в скобках — диапазон. `=MOYENNE(B2:B7)` — среднее: сумма, делённая на количество чисел (здесь на 6). Есть ещё MAX и MIN — наибольшее и наименьшее число. Таблица на экзамене французская: SOMME, а не SUM, MOYENNE, а не AVERAGE.',
+    fig: tabFig({ A1: 'Jour', B1: 'Visiteurs', A2: 'Lundi', B2: '45', A3: 'Mardi', B3: '38', A4: 'Mercredi', B4: '62', A5: 'Jeudi', B5: '41', A6: 'Vendredi', B6: '57', A7: 'Samedi', B7: '93', A8: 'Total', B8: '=SOMME(B2:B7)' }, { sel: 'B8' }) },
+  { t: 'Двоеточие и точка с запятой — разные знаки: `B2:B7` — «от B2 до B7», все шесть ячеек, а `B2;B7` — «B2 и B7», только две. Ячейку с самой формулой в диапазон не включают: `=SOMME(B2:B8)` в B8 ссылается на саму себя, и таблица покажет ошибку. И не захватывай соседние данные — например, столбец с возрастом вместо столбца с количеством.' },
+  { t: 'Попробуй: введи в B8 формулу `=SOMME(B2:B7)`, а в B9 — `=MOYENNE(B2:B7)`. Потом поменяй одно из чисел — итог и среднее пересчитаются.',
+    sheet: { sh: { A1: 'Jour', B1: 'Visiteurs', A2: 'Lundi', B2: '45', A3: 'Mardi', B3: '38', A4: 'Mercredi', B4: '62', A5: 'Jeudi', B5: '41', A6: 'Vendredi', B6: '57', A7: 'Samedi', B7: '93', A8: 'Total', A9: 'Moyenne' }, tg: ['B8', 'B9'], edit: ['B2:B7'], cols: 2, rows: 9 } },
+  { task: r => {
+    const sh = { A1: 'Jour', B1: 'Visiteurs' }; TB_DAYS.slice(0, 5).forEach((d, i) => { sh['A' + (i + 2)] = d; tbPut(sh, 'B' + (i + 2), r.ri(10, 60)); });
+    const i = r.ri(2, 3), j = r.ri(i + 1, 6), f = '=SOMME(B' + i + ':B' + j + ')'; sh.A7 = 'Résultat'; sh.B7 = f;
+    const cells = []; for (let x = i; x <= j; x++) cells.push('B' + x);
+    return { q: L('Dans la cellule B7, on a saisi la formule ' + tbQ(f) + '. Quel nombre s\'affiche dans la cellule B7 ?', 'В ячейку B7 ввели формулу ' + tbQ(f) + '. Какое число появится в ячейке B7?'),
+      fig: tabFig(sh, { sel: 'B7', q: { B7: '?' } }), ans: N(tbNum(sh, 'B7')), live: sh, sol: [
+        'Двоеточие — «от … до»: складываются ' + cells.join(', ') + '.', cells.map(a => nf(tbNum(sh, a))).join(' + ') + ' = ' + nf(tbNum(sh, 'B7')) + '.'] };
+  } },
+  { task: r => {
+    const { p, sh } = tbMarks(r); sh.A7 = 'Moyenne'; sh.B7 = '=MOYENNE(B2:B6)';
+    return { q: L('La feuille de calcul ci-dessous donne les notes de ' + p.n + '. Quelle formule peut-on saisir dans la cellule B7 pour calculer la moyenne de ces notes ?',
+      'В таблице — оценки ' + p.n + '. Какую формулу можно ввести в ячейку B7, чтобы вычислить среднее этих оценок?'),
+      fig: tabFig(sh, { q: { B7: '?' } }), ans: FX(sh, 'B7', '=MOYENNE(B2:B6)'), live: sh, sol: [
+        'Оценки — от B2 до B6. Среднее: `=MOYENNE(B2:B6)`; так же верно `=SOMME(B2:B6)/5`.', 'Таблица покажет ' + nf(tbNum(sh, 'B7')) + '.'] };
+  } },
+  { task: r => {
+    const c = r.pick(['B', 'C', 'D']), n = r.ri(5, 7), right = '=SOMME(' + c + '2:' + c + n + ')';
+    const ws = [{ f: '=SOMME(' + c + '2;' + c + n + ')', why: 'точка с запятой — «и»: сложатся только ' + c + '2 и ' + c + n }, { f: '=SOMME(' + c + '2:' + c + (n - 1) + ')', why: 'не хватает ячейки ' + c + n },
+      { f: 'SOMME(' + c + '2:' + c + n + ')', why: 'нет знака «=»: таблица покажет этот текст' }];
+    const list = []; for (let x = 2; x <= n; x++) list.push(c + x);
+    return { q: L('Quelle formule calcule la somme des nombres des cellules ' + list.slice(0, -1).join(', ') + ' et ' + list[list.length - 1] + ' ?', 'Какая формула считает сумму чисел из ячеек ' + list.slice(0, -1).join(', ') + ' и ' + list[list.length - 1] + '?'),
+      ans: MQ(r, [tbQ(right)].concat(ws.map(w => tbQ(w.f))), 0), sol: ['Ячейки идут подряд, от ' + c + '2 до ' + c + n + ': ' + tbQ(right) + '.', tbWhy(ws)] };
+  } }] });
+
+lecon({ id: 'lc.tb.fonction', ch: 'tb', ru: 'Функция в таблице', fr: 'Une fonction dans le tableur', steps: [
+  { t: 'На бревете таблица чаще всего — значения функции или программы вычислений: в строке 1 числа $x$, в строке 2 их образы $f(x)$. Формулу вводят в B2 и растягивают вправо, а вместо $x$ пишут адрес ячейки с $x$: для $f(x)=3x+5$ в B2 — `=3*B1+5`. Букву x таблица не знает, а с числом вместо B1 после растягивания во всех ячейках будет одно и то же.',
+    fig: tabFig(tabFill({ A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)', B2: '=3*B1+5' }, 'B2', 'F2'), { sel: 'B2' }) },
+  { t: '**Образ** числа — под ним, в строке $f(x)$. **Антецедент** — наоборот: находим значение в строке $f(x)$ и смотрим на $x$ над ним. Если функций две — $f$ в строке 2 и $g$ в строке 3, — решение уравнения $f(x)=g(x)$ ищут в столбце, где в строках 2 и 3 одинаковые числа. Здесь это столбец E: $f(1)=g(1)=8$, значит, $x=1$ — решение.',
+    fig: tabFig(tabFill(tabFill({ A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)', B2: '=3*B1+5', A3: 'g(x)', B3: '=B1+7' }, 'B2', 'F2'), 'B3', 'F3'), { hl: ['E1:E3'] }) },
+  { t: 'Попробуй: функция $f(x)=x^2-4$. Введи в B2 формулу `=B1^2-4` и растяни её вправо до F2 («Recopier»). Потом найди по таблице антецеденты числа 0 — их два.',
+    sheet: { sh: { A1: 'x', B1: '-2', C1: '-1', D1: '0', E1: '1', F1: '2', A2: 'f(x)' }, tg: ['B2:F2'], cols: 6, rows: 2 } },
+  { task: r => {
+    const a = r.sgn() * r.ri(2, 6), b = r.sgn() * r.ri(1, 9), xs = tbXs(r), F = { tex: lin(a, b), F: c => tbPolyF([b, a], c) }, sh = tbFunSheet([F], xs);
+    return { q: L('On considère la fonction f définie par $f(x)=' + F.tex + '$. Quelle formule a-t-on pu saisir dans la cellule B2 avant de l\'étirer vers la droite jusqu\'à la cellule F2 ?',
+      'Дана функция $f(x)=' + F.tex + '$. Какую формулу могли ввести в ячейку B2, прежде чем растянуть её вправо до ячейки F2?'),
+      fig: tabFig(sh), ans: FX(sh, 'B2', sh.B2, { fill: 'F2' }), live: sh, sol: [
+        'Вместо $x$ — адрес B1: ' + tbQ(sh.B2) + '. Знак умножения ставим обязательно: `' + tbC(a) + '*B1`, а не `' + tbC(a) + 'B1`.',
+        'Проверка: $f(' + xs[0] + ')=' + nf(a * xs[0] + b).replace('−', '-') + '$ — как в B2.'] };
+  } },
+  { task: r => {
+    const a = r.sgn() * r.ri(2, 6), b = r.sgn() * r.ri(1, 9), xs = tbXs(r), F = { tex: lin(a, b), F: c => tbPolyF([b, a], c) }, sh = tbFunSheet([F], xs), j = r.ri(0, 4), y = a * xs[j] + b, col = TB_COLN[j + 1];
+    return { q: L('On considère la fonction f définie par $f(x)=' + F.tex + '$. En utilisant le tableau, déterminer un antécédent de ' + nf(y) + ' par la fonction f.',
+      'Дана функция $f(x)=' + F.tex + '$. По таблице найди антецедент числа ' + nf(y) + '.'),
+      fig: tabFig(sh), ans: N(xs[j]), live: sh, sol: ['Ищем ' + nf(y) + ' в строке $f(x)$: это ' + col + '2. Над ним, в ' + col + '1, — $x=' + xs[j] + '$.', 'Проверка: $f(' + xs[j] + ')=' + nf(y).replace('−', '-') + '$.'] };
+  } },
+  { task: r => {
+    const xs = tbXs(r), m = tbMeet(r, xs), sh = tbFunSheet([m.f, m.g], xs), col = TB_COLN[xs.indexOf(m.xm) + 1];
+    return { q: L('On considère les fonctions f et g définies par $f(x)=' + m.f.tex + '$ et $g(x)=' + m.g.tex + '$. Par lecture du tableau, donner une solution de l\'équation $f(x)=g(x)$.',
+      'Даны функции $f(x)=' + m.f.tex + '$ и $g(x)=' + m.g.tex + '$. По таблице найди решение уравнения $f(x)=g(x)$.'),
+      fig: tabFig(sh), ans: N(m.xm), live: sh, sol: ['Ищем столбец, где в строках 2 и 3 одинаковые числа: это ' + col + ' (' + nf(m.f.f(m.xm)) + ').', 'Над ними, в ' + col + '1, — $x=' + m.xm + '$.'] };
+  } }] });
+
+/* =====================================================================================================
+   The fiche and the dictionary
+   ===================================================================================================== */
+fiche({ ch: 'tb', id: 'tb.tableur', ru: 'Электронная таблица', fr: 'Le tableur', body: [
+  'Ячейка («une cellule») — пересечение столбца («une colonne», буква) и строки («une ligne», число). Адрес: сначала буква, потом число. B3 — столбец B, строка 3. Строка 1 с заголовками тоже считается.',
+  'Диапазон («une plage de cellules»): `B2:B7` — от B2 до B7, все 6 ячеек. Точка с запятой — «и»: `B2;B7` — только две ячейки.',
+  'Формула начинается со знака «=». Знаки: `+`, `-`, `*` (умножить), `/` (разделить), `^` (степень); порядок действий и скобки — как в математике. Вместо чисел пишут адреса: `=B2*C2` — тогда при новых данных результат пересчитается сам.',
+  'Функции — с французскими названиями: `=SOMME(B2:B7)` — сумма, `=MOYENNE(B2:B7)` — среднее; реже `MAX` и `MIN` — наибольшее и наименьшее. Не SUM и не AVERAGE. Ячейку с самой формулой в диапазон не включают.',
+  'Растянуть формулу («étirer», «recopier vers le bas / vers la droite»): вниз растут номера строк (`=B2*C2` → `=B3*C3`), вправо сдвигаются буквы (`=3*B1+5` → `=3*C1+5`). Поэтому пишут формулу первой ячейки — с адресом её строки или её столбца.',
+  'Функция или программа вычислений: $x$ в строке 1, результат в строке 2. Для $f(x)=3x^2-5$ в B2 пишут `=3*B1^2-5` (или `=3*B1*B1-5`). Образ — под числом, антецедент — над значением; решение $f(x)=g(x)$ — столбец, где значения $f$ и $g$ совпадают.',
+  'Проценты: +20 % — `*1,2`, −15 % — `*0,85`. Ставка в ячейке (20 %) — это число 0,2: сумма скидки `=B2*C2`, цена с налогом `=B2*(1+C2)`. Частота: `=B3/B6`, где B6 — общий итог.',
+  'Типичные ошибки: нет «=»; знак × или ÷ вместо `*` и `/`; буква x вместо адреса; число вместо адреса (после растягивания везде одно и то же); `B1*2` вместо квадрата `B1^2`; не та строка или столбец (заголовок, A1, строка $f$ вместо строки $x$); диапазон без функции `=(B2:B7)`; без скобок `=B1+4*2` вместо `=(B1+4)*2`.',
+  'Десятичная запятая: в ячейках французской таблицы — запятая (7,5). В формулах вариантов бревета встречается и запятая (`3,5`), и точка (`203.2`) — так и так засчитывают. В приложении пиши запятую, как во французской таблице.',
+  'Знак доллара перед буквой или числом адреса закрепляет адрес при копировании. В таблицах он встречается, но на бревете с 2017 года его не было ни разу.'],
+  ex: [['`=3*A2+5`, в A2 число 4', '3*4+5=17'], ['`=MOYENNE(B2:B5)` для 10, 12, 15 и 11', '(10+12+15+11)/4=12'], ['`=SOMME(B2;B5)`: B2 = 7, B5 = 3', '7+3=10'], ['`=B2*0,85` для B2 = 40 (−15 %)', '40*0.85=34']],
+  frs: [
+    'Dans la cellule B2, on a saisi la formule `=3*B1+5`, puis on l\'a étirée vers la droite jusqu\'à la cellule F2.',
+    'On peut saisir dans la cellule B2 la formule `=B1*B1+10*B1+16`, puis l\'étirer vers la droite.',
+    'Quand on étire une formule vers le bas, le numéro de ligne des cellules utilisées augmente ; quand on l\'étire vers la droite, c\'est la lettre de la colonne qui change.',
+    'La formule `=SOMME(B2:F2)` calcule la somme des nombres des cellules B2 à F2 ; la formule `=MOYENNE(B2:F2)` calcule leur moyenne.',
+    'D\'après le tableau, $f(3)=14$ : l\'image de 3 par la fonction f est 14.',
+    'D\'après le tableau, $f(2)=g(2)=5$, donc 2 est une solution de l\'équation $f(x)=g(x)$.',
+    'D\'après la feuille de calcul, le programme donne 0 lorsque le nombre de départ est −3.'] });
+
+gloss('une feuille de calcul', 'лист электронной таблицы', 'сетка из ячеек; в вариантах так называют саму таблицу');
+gloss('une formule', 'формула', 'в таблице начинается со знака «=»: `=B2*C2`');
+gloss('une colonne', 'столбец', 'обозначается буквой: A, B, C…');
+gloss('une ligne', 'строка', 'обозначается числом: 1, 2, 3…');
+gloss('une plage de cellules', 'диапазон ячеек', '`B2:B7` — от B2 до B7');
+gloss('saisir une formule', 'ввести формулу', 'набрать её в ячейке');
+gloss('recopier vers le bas', 'скопировать (растянуть) вниз', 'номера строк в формуле растут: `=B2*C2` → `=B3*C3`');
+gloss('recopier vers la droite', 'скопировать (растянуть) вправо', 'буквы столбцов в формуле сдвигаются: `=3*B1` → `=3*C1`');
+gloss('la barre de formule', 'строка формул', 'слева — адрес выбранной ячейки, справа — то, что в ней записано');
+gloss('afficher', 'показывать (выводить)', 'ячейка «affiche» результат формулы');
+gloss('la fonction SOMME', 'функция SOMME (сумма)', '`=SOMME(B2:B7)` — сумма чисел от B2 до B7');
+gloss('la fonction MOYENNE', 'функция MOYENNE (среднее)', '`=MOYENNE(B2:B7)` — среднее чисел от B2 до B7');
+gloss('le prix HT, le prix TTC', 'цена без налога, цена с налогом', 'HT — hors taxes, TTC — toutes taxes comprises');
+gloss('la TVA', 'НДС, налог на добавленную стоимость', 'чаще всего 20 % цены без налога');
+gloss('les soldes', 'распродажа', 'время, когда магазины снижают цены');
+gloss('un taux', 'ставка (в процентах)', 'taux de TVA — ставка налога, taux de remise — размер скидки');
