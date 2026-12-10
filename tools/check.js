@@ -3,6 +3,7 @@
 // Запуск: node tools/check.js            (нужен Playwright; скриншоты — в .work/check/)
 //         node tools/check.js quick      — без прогона всех тем и задач на экране
 //         node tools/check.js --html=.work/prev/x.html   — проверить другую сборку (см. tools/build.py --out=)
+//         node tools/check.js --only=tb,view            — только эти части: view all login learn code tb old desktop upd offline
 //
 //  1. Вид: телефон 360×640, iPhone 15 (393×852), iPad mini (744×1133), iPad Pro 11 (834×1194 и 1194×834), компьютер (1440×900);
 //     светлая и тёмная тема: нет прокрутки вбок, нет ошибок JS, текст заданий не мельче 15 px, остальной — не мельче 12 px.
@@ -12,7 +13,10 @@
 //     после освоения — «Следующая тема», «Сегодня» показывает, что сделано за день, перевод слова, «Мои слова».
 //  5. Код прогресса: ученик → репетитор → ученик. «Я»: две кнопки кода, ничего лишнего.
 //  6. Печать: все виды листов, задания без русского текста.
-//  7. Прогресс первой версии открывается и сохраняется копией. Самообновление. Работа без интернета.
+//  7. Таблицы и Scratch: главы с уроками и песочницами, каждый урок до конца (задания уроков не засчитываются в темы, уроки едут
+//     в коде прогресса), живой лист на iPhone (клавиатура формул, «Recopier»), SUM → SOMME, «Открыть в таблице» и «Посмотреть,
+//     как выполняется» после ответа, сборка скрипта касаниями и мышью, пробники и печать — только задания «как на экзамене».
+//  8. Прогресс первой версии открывается и сохраняется копией. Самообновление. Работа без интернета.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -23,6 +27,9 @@ const WORK = path.join(ROOT, '.work', 'check');
 fs.mkdirSync(WORK, { recursive: true });
 const QUICK = process.argv.includes('quick');
 const HTML = (process.argv.find((a) => a.startsWith('--html=')) || '').slice(7);
+/* --only=view,tb — only these parts: view all login learn code tb old desktop upd offline */
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
+const want = (k) => !ONLY || ONLY.split(',').includes(k);
 
 const SITE = path.join(ROOT, '.work', 'site');
 fs.mkdirSync(SITE, { recursive: true });
@@ -87,14 +94,34 @@ const textSizes = (page) => page.evaluate(() => {
   const open = async (opts) => { const c = await browser.newContext(opts || PHONE); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); await p.goto(url); await p.waitForTimeout(300); return [c, p, errs]; };
   const nav = async (page, hash, ms) => { await page.goto(url + hash); await page.waitForTimeout(ms || 220); };
 
-  const info = await (async () => { const [c, p] = await open(); const r = await p.evaluate(() => ({ t: TOPICS.map((t) => [t.id, t.ch]), p: PROBLEMS.map((x) => x.id), ch: CHAPTERS.map((c) => c.id), autos: AUTOS.length, lvl3: TOPICS.filter((t) => t.lvl !== 1 && t.lvl !== 2).length, idx: TOPICS.map((t) => t.id).concat(PROBLEMS.map((x) => x.id)).filter((id) => !IDX.includes(id)) })); await c.close(); return r; })();
-  const firstT = info.t[0] && info.t[0][0], firstP = info.p[0];
-  console.log('Содержимое: ' + info.t.length + ' тем, ' + info.p.length + ' задач Partie 2');
+  const info = await (async () => {
+    const [c, p] = await open();
+    const r = await p.evaluate(() => {
+      /* a question of a given kind: [topic, type, seed] (the live sheet; a script to build or to fix) */
+      const find = (test) => { for (const t of TOPICS) for (const vi of t.inter) for (let s = 1; s < 30; s++) { let it; try { it = t.gen(mkRng(s), vi); } catch (e) { continue; } if (test(fieldsOf(it.ans), it)) return [t.id, vi, s]; } return null; };
+      return { t: TOPICS.map((t) => [t.id, t.ch]), p: PROBLEMS.map((x) => x.id), ch: CHAPTERS.map((c) => c.id), autos: AUTOS.length, lvl3: TOPICS.filter((t) => t.lvl !== 1 && t.lvl !== 2).length,
+        idx: TOPICS.map((t) => t.id).concat(PROBLEMS.map((x) => x.id), LECONS.map((l) => l.id)).filter((id) => !IDX.includes(id)), lc: LECONS.map((l) => [l.id, l.ch]),
+        sheetQ: find((fs) => fs.length === 1 && fs[0].spec.k === 'sheet'), scrQ: find((fs) => fs.length === 1 && fs[0].spec.k === 'scratch' && fs[0].spec.mode !== 'fill') };
+    });
+    await c.close(); return r;
+  })();
+  const firstT = info.t[0] && info.t[0][0], firstP = info.p[0], firstLc = info.lc[0] && info.lc[0][0];
+  console.log('Содержимое: ' + info.t.length + ' тем, ' + info.p.length + ' задач Partie 2, ' + info.lc.length + ' уроков');
   ok(!info.lvl3, 'у всех тем уровень «база» или «бревет»');
-  ok(!info.idx.length, 'у каждой темы и задачи есть постоянный номер для кода прогресса ' + info.idx.slice(0, 5).join(', '));
+  ok(!info.idx.length, 'у каждой темы, задачи и урока есть постоянный номер для кода прогресса ' + info.idx.slice(0, 5).join(', '));
+  /* the lesson on the screen with every step open: tasks answered, solutions shown */
+  const lcAll = (page) => page.evaluate(() => {
+    for (let g = 0; g < 40 && LC; g++) {
+      const i = LC.k - 1, T = LC.st[i];
+      if (T && !T.done) { T.done = true; T.ok = true; T.sol = true; lcTaskRender(i); lcNavRender(); }
+      const b = $('#lcNext'); if (!b) break; b.click();
+    }
+  });
+  /* a question shown in the practice screen: [topic, type, seed] */
+  const showQ = async (page, q) => { await nav(page, '#/t/' + q[0], 150); await page.evaluate((a) => window.__brevet.show(a[0], a[1], a[2]), q); await page.waitForTimeout(150); };
 
-  console.log('Вид:');
-  for (const [name, w, h, touch] of DEV) {
+  if (want('view')) console.log('Вид:');
+  if (want('view')) for (const [name, w, h, touch] of DEV) {
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, hasTouch: touch, reducedMotion: 'reduce' });
       const page = await ctx.newPage();
@@ -102,16 +129,21 @@ const textSizes = (page) => page.evaluate(() => {
       await page.goto(url); await page.waitForTimeout(400);
       const screens = [['login', null], ['today', '#/'], ['prog', '#/prog'], ['chapter', '#/ch/' + info.ch[0]], ['practice', '#/t/' + firstT], ['problem', '#/pb/' + firstP], ['fiche', '#/fiche/' + info.ch[0]], ['exams', '#/exam'],
         ['me', '#/me'], ['mots', '#/mots'], ['motsrev', '#/mots/rev'], ['print', '#/pr'], ['sheet', '#/pr/f:' + firstT + ',0,1;' + firstT + ',1,2' + (firstP ? ';' + firstP + ',3' : '')],
-        ['data', '#/data'], ['settings', '#/settings'], ['dico', '#/dico']].concat(info.autos ? [['officiel', '#/officiel']] : []);
+        ['data', '#/data'], ['settings', '#/settings'], ['dico', '#/dico']].concat(info.autos ? [['officiel', '#/officiel']] : [],
+        [['chaptb', '#/ch/tb'], ['chapal', '#/ch/al'], ['labtb', '#/lab/tb'], ['labal', '#/lab/al']], firstLc ? [['lesson', '#/lc/' + firstLc]] : [],
+        info.sheetQ ? [['sheetq', null]] : [], info.scrQ ? [['scrq', null]] : []);
       let badW = [], small = [];
       for (const [nm, hash] of screens) {
         if (nm === 'today') { await signIn(page, 'Тест'); await seed(page); }
         if (hash) await nav(page, hash);
         if (nm === 'practice') { const wd = await page.$('.instr .w'); if (wd) { await wd.click(); await page.waitForTimeout(80); } }
+        if (nm === 'lesson') { await lcAll(page); await page.waitForTimeout(150); }
+        if (nm === 'sheetq') await showQ(page, info.sheetQ);
+        if (nm === 'scrq') await showQ(page, info.scrQ);
         const sw = await page.evaluate(() => document.documentElement.scrollWidth);
         if (sw > w) badW.push(nm + ' ' + sw);
         small = small.concat((await textSizes(page)).map((x) => nm + ': ' + x));
-        if (name === 'iphone15' || name === 'desktop' || ['today', 'practice', 'problem', 'sheet'].includes(nm)) await page.screenshot({ path: path.join(WORK, `${name}-${scheme}-${nm}.png`), fullPage: nm !== 'practice' });
+        if (name === 'iphone15' || name === 'desktop' || ['today', 'practice', 'problem', 'sheet', 'lesson', 'labtb', 'labal', 'sheetq', 'scrq'].includes(nm)) await page.screenshot({ path: path.join(WORK, `${name}-${scheme}-${nm}.png`), fullPage: !['practice', 'sheetq', 'scrq'].includes(nm) });
       }
       ok(!badW.length, `${name} ${scheme}: нет прокрутки вбок (${screens.length} экранов) ${badW.join(', ')}`);
       ok(!small.length, `${name} ${scheme}: текст не мелкий ${small.slice(0, 3).join('; ')}`);
@@ -120,7 +152,7 @@ const textSizes = (page) => page.evaluate(() => {
     }
   }
 
-  if (!QUICK) {
+  if (!QUICK && want('all')) {
     console.log('Все темы и задачи на iPhone 15:');
     const [ctx, page, errs] = await open(); await signIn(page, 'Тест');
     const wide = [], jumps = [], small = [];
@@ -145,8 +177,8 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Вход, ответы, пробник:');
-  {
+  if (want('login')) {
+    console.log('Вход, ответы, пробник:');
     const [ctx, page, errs] = await open();
     await page.fill('#npName', 'Лея'); await page.fill('#npPin', '2468'); await page.click('#npGo'); await page.waitForTimeout(300);
     await page.evaluate(() => window.__brevet.quiet());
@@ -190,8 +222,8 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Обучение: освоение, повторения, следующая тема, «Сегодня», слова:');
-  {
+  if (want('learn')) {
+    console.log('Обучение: освоение, повторения, следующая тема, «Сегодня», слова:');
     const [ctx, page, errs] = await open(); await signIn(page, 'Мила');
     const tid = await page.evaluate(() => TOPICS.find((t) => !t.calc && t.ch !== 'lg').id);
     await nav(page, '#/t/' + tid);
@@ -241,8 +273,8 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Код прогресса: ученик → репетитор → ученик:');
-  {
+  if (want('code')) {
+    console.log('Код прогресса: ученик → репетитор → ученик:');
     const errs = [];
     const mk = async () => { const [c, p, e] = await open(); p.on('pageerror', (x) => errs.push(String(x))); return [c, p, e]; };
     const [cs, st] = await mk(); await signIn(st, 'Мила', '1357');
@@ -313,8 +345,180 @@ const textSizes = (page) => page.evaluate(() => {
     await cs.close(); await ct.close();
   }
 
-  console.log('Прогресс первой версии:');
-  {
+  if (want('tb')) {
+    console.log('Таблицы и Scratch: уроки, живой лист, редактор, песочницы:');
+    const [ctx, page, errs] = await open(); await signIn(page, 'Ева');
+    for (const ch of ['tb', 'al']) {
+      await nav(page, '#/ch/' + ch);
+      const c = await page.evaluate((x) => ({ rows: document.querySelectorAll('.lcrow').length, n: lcOf(x).length, lab: !!$('a[href="#/lab/' + x + '"]'), lc: !!$('.lcrow') && $('.lcrow').compareDocumentPosition($('.skill:not(.lcrow)') || $('.lcrow')) !== 2 }), ch);
+      ok(c.n >= 3 && c.rows === c.n && c.lab && c.lc, 'глава ' + ch + ': сначала «Уроки с нуля» (' + c.n + '), есть «Песочница»');
+    }
+    /* every lesson (quick: the first of each chapter) step by step; every task answered right; nothing counts for the topics */
+    const lcs = QUICK ? ['tb', 'al'].map((ch) => info.lc.find((x) => x[1] === ch)).filter(Boolean) : info.lc;
+    const bad = [], wide = [], jumps = [];
+    for (const [id] of lcs) {
+      await nav(page, '#/lc/' + id, 150);
+      let end = false;
+      for (let g = 0; g < 20 && !end; g++) {
+        const r = await page.evaluate(() => {
+          const i = LC.k - 1, T = LC.st[i];
+          if (T) {
+            if (!T.it) return { bad: 'шаг ' + (i + 1) + ': задание не составилось' };
+            fieldsOf(T.it.ans).forEach((f, j) => { T.vals['l' + i + 'f' + j] = window.__brevet.keyInput(f.spec); });
+            lcCheck(i);
+            if (!T.ok) return { bad: 'шаг ' + (i + 1) + ': верный ответ не засчитан — ' + (T.fb ? T.fb.t + ' ' + T.fb.m : '') };
+          }
+          return { next: !!$('#lcNext'), end: !!$('.lcend'), w: document.documentElement.scrollWidth };
+        });
+        if (r.bad) { bad.push(id + ' ' + r.bad); break; }
+        if (r.w > 393) wide.push(id + ' ' + r.w);
+        if (r.next) { await page.click('#lcNext'); await page.waitForTimeout(60); } else end = r.end;
+      }
+      const sig = () => page.evaluate(() => [...document.querySelectorAll('#app *')].slice(0, 600).map((e) => { const q = e.getBoundingClientRect(); return Math.round(q.top) + ':' + Math.round(q.height); }).join(','));
+      const a = await sig(); await page.evaluate(() => setTr(true)); const b = await sig(); await page.evaluate(() => setTr(false));
+      if (a !== b) jumps.push(id);
+      if (!end || !(await page.evaluate((x) => lcDone(x), id))) bad.push(id + ': урок не дошёл до конца');
+    }
+    ok(!bad.length, 'уроки (' + lcs.length + '): каждый шаг открывается, верные ответы засчитываются, урок отмечается пройденным ' + bad.slice(0, 3).join('; '));
+    ok(!wide.length, 'уроки не шире экрана ' + wide.slice(0, 3).join(', '));
+    ok(!jumps.length, 'в уроке «Перевод» ничего не сдвигает ' + jumps.slice(0, 3).join(', '));
+    ok(await page.evaluate(() => !Object.keys(DB.sk).length && totalTasks() === 0), 'задания уроков не засчитываются в темы');
+    await page.screenshot({ path: path.join(WORK, 'lesson-end.png') });
+    /* a mistake in a lesson: an explanation, then «open the solution» */
+    if (firstLc) {
+      await nav(page, '#/lc/' + firstLc, 150);
+      const w = await page.evaluate(() => {
+        while ($('#lcNext') && !LC.st[LC.k - 1]) $('#lcNext').click();
+        const i = LC.k - 1, T = LC.st[i]; if (!T || !T.it) return null;
+        const wrong = () => { fieldsOf(T.it.ans).forEach((f, j) => { const sp = f.spec; T.vals['l' + i + 'f' + j] = sp.k === 'mcq' ? String((sp.c + 1) % sp.opts.length) : sp.k === 'order' ? sp.items.map((_, k) => k).reverse().join(',') : sp.k === 'formula' ? '=1' : sp.k === 'sheet' ? '{}' : sp.k === 'scratch' && sp.mode === 'fill' ? '{}' : '987654'; }); lcCheck(i); return T.fb ? T.fb.t + ' ' + T.fb.m : ''; };
+        return [wrong(), wrong(), T.done];
+      });
+      ok(!w || (/неверно|Почти|Сначала|Заполни|прочитать/.test(w[0]) && !w[2]), 'ошибка в уроке: объяснение, задание остаётся открытым ' + (w ? w[0].slice(0, 60) : ''));
+    }
+    if (lcs.length) {
+      const chk = await page.evaluate(() => { go('#/ch/' + LECONS[0].ch); return new Promise((r) => setTimeout(() => r(document.querySelectorAll('.lcn.done').length), 250)); });
+      ok(chk >= 1, 'на экране главы пройденные уроки отмечены ✓');
+    }
+    /* the progress code carries the lessons */
+    const code = await page.evaluate(() => codeText());
+    {
+      const [c2, tu, e2] = await open(); await signIn(tu, 'Тимур');
+      await nav(tu, '#/me'); await tu.click('#bPaste'); await tu.fill('#mvCode', code); await tu.click('#mvGo'); await tu.waitForTimeout(300); await tu.click('#shYes'); await tu.waitForTimeout(400);
+      const got = await tu.evaluate((ids) => DB.name === 'Ева' && ids.filter((x) => DB.ls && DB.ls[x]).length, lcs.map((x) => x[0]));
+      ok(got === lcs.length, 'код прогресса везёт пройденные уроки: у репетитора они тоже отмечены (' + got + ' из ' + lcs.length + ')');
+      ok(!e2.length, 'без ошибок JS у репетитора ' + e2.slice(0, 2).join('; '));
+      await c2.close();
+    }
+
+    /* the live sheet in a topic on a touch screen: the formula keypad, the address by a tap, «Recopier», «Проверить» */
+    const kbSeq = (f) => { const out = []; let s = String(f).replace(/\s+/g, ''); while (s) { const m = /^(SOMME\(|MOYENNE\(|MAX\(|MIN\(|[=A-G0-9+\-*/^():;$,%])/.exec(s); if (!m) return null; out.push(m[1]); s = s.slice(m[1].length); } return out; };
+    const sq = await page.evaluate(() => {
+      for (const t of TOPICS) for (const vi of t.inter) for (let s = 1; s < 30; s++) {
+        let it; try { it = t.gen(mkRng(s), vi); } catch (e) { continue; }
+        const f = fieldsOf(it.ans); if (f.length !== 1 || f[0].spec.k !== 'sheet' || f[0].spec.tg.length !== 1) continue;
+        const sp = f[0].spec, cs = tabCells(sp.tg[0]), first = cs[0], last = cs[cs.length - 1];
+        const fill = tabFill(Object.assign({}, sp.sh, { [first]: sp.key[first] }), first, last);
+        if (cs.length > 1 && cs.every((a) => fill[a] === sp.key[a])) return { q: [t.id, vi, s], first, last, f: sp.key[first], dir: tabRef(first).c === tabRef(last).c ? 'down' : 'right' };
+      }
+      return null;
+    });
+    if (sq && kbSeq(sq.f)) {
+      await showQ(page, sq.q);
+      await page.click('td[data-a="' + sq.first + '"]'); await page.waitForTimeout(120);
+      const kb = await page.isVisible('#kb [data-k="SOMME("]');
+      for (const k of kbSeq(sq.f)) await page.click('#kb [data-k="' + k + '"]');
+      await page.screenshot({ path: path.join(WORK, 'sheet-typing.png') });
+      await page.click('#kb [data-k="ENTER"]'); await page.waitForTimeout(100);
+      await page.click('td[data-a="' + sq.first + '"]'); await page.click('[data-xa="' + sq.dir + '"]'); await page.click('td[data-a="' + sq.last + '"]'); await page.waitForTimeout(120);
+      const r = await page.evaluate(() => { checkPractice(); return { ok: P.ok, fb: P.fb ? P.fb.t + ' ' + P.fb.m : '', v: P.vals.f0 }; });
+      ok(kb && r.ok, 'живой лист на iPhone: клавиатура формул (SOMME, MOYENNE…), формула ' + sq.f + ' в ' + sq.first + ', «Recopier» до ' + sq.last + ' — засчитано ' + (r.ok ? '' : r.fb + ' ' + r.v));
+      await page.screenshot({ path: path.join(WORK, 'sheet-done.png') });
+    } else ok(false, 'есть задание с живым листом, которое заполняется копированием одной формулы');
+    /* a wrong formula is refused in the sheet itself, SUM is named SOMME */
+    if (sq) {
+      await showQ(page, sq.q);
+      await page.click('td[data-a="' + sq.first + '"]'); await page.waitForTimeout(100);
+      await page.fill('.xin', '=SUM(A1:A2)'); await page.click('#kb [data-k="ENTER"]'); await page.waitForTimeout(100);
+      const m1 = await page.textContent('.xmsg');
+      await page.fill('.xin', '=A1*'); await page.click('#kb [data-k="ENTER"]'); await page.waitForTimeout(100);
+      const m2 = await page.evaluate(() => [$('.xmsg').textContent, $('.xin').value]);
+      ok(/SOMME/.test(m1) && m2[1] === '=A1*' && m2[0].length > 10, 'в живом листе: SUM — «во французской таблице SOMME», ошибка в формуле — объяснение, формула остаётся в строке');
+      await page.click('#kb [data-k="HIDE"]').catch(() => {});
+    }
+    /* after an answer: «Открыть в таблице», «Посмотреть, как выполняется» */
+    const ex = await page.evaluate(() => { const o = {}; for (const t of TOPICS) for (const vi of t.paper) for (let s = 1; s < 8; s++) { let it; try { it = t.gen(mkRng(s), vi); } catch (e) { continue; } if (it.live && !o.live) o.live = [t.id, vi, s]; if (it.run && !o.run) o.run = [t.id, vi, s]; } return o; });
+    if (ex.live) {
+      await showQ(page, ex.live); await answerRight(page); await page.waitForTimeout(100);
+      await page.click('[data-xlive]'); await page.waitForTimeout(200);
+      ok(await page.evaluate(() => !!$('.xlivebox .xgrid')), 'после ответа — «Открыть в таблице»: живой лист этого задания');
+    } else ok(false, 'есть задания с «Открыть в таблице»');
+    if (ex.run) {
+      await showQ(page, ex.run); await answerRight(page); await page.waitForTimeout(100);
+      await page.click('[data-xrun]'); await page.waitForTimeout(250);
+      const st = await page.evaluate(() => !!$('#sheet .stage') && !!$('#sheet .sb'));
+      await page.click('#sheet [data-sp="step"]'); await page.click('#sheet [data-sp="step"]'); await page.waitForTimeout(100);
+      const hl = await page.evaluate(() => !!$('#sheet .sb.run'));
+      await page.screenshot({ path: path.join(WORK, 'scratch-run.png') });
+      await page.click('#sxClose');
+      ok(st && hl, 'после ответа — «Посмотреть, как выполняется»: сцена и скрипт, «Шаг» подсвечивает блок');
+    } else ok(false, 'есть задания Scratch с «Посмотреть, как выполняется»');
+    /* building a script by taps */
+    if (info.scrQ) {
+      await showQ(page, info.scrQ);
+      const n0 = await page.evaluate(() => { const v = P.vals.f0; return v ? JSON.stringify(JSON.parse(v)).split('"o":').length : 0; });
+      if (await page.$('#app [data-cat]')) { await page.click('#app [data-cat]'); await page.waitForTimeout(80); }
+      if (await page.$('#app [data-pal]')) { await page.click('#app [data-pal]'); await page.waitForTimeout(120); }
+      const n1 = await page.evaluate(() => { const v = P.vals.f0; return v ? JSON.stringify(JSON.parse(v)).split('"o":').length : 0; });
+      const r = await answerRight(page);
+      ok(n1 > n0 && r.ok, 'скрипт собирается касаниями (блок из палитры встаёт в скрипт), верный скрипт засчитан ' + (r.ok ? '' : r.fb));
+    }
+    /* the exam formats: mocks, the start test and print never take a live sheet or a script to build */
+    const leak = await page.evaluate(() => {
+      const out = [], n = TOPICS.filter((t) => t.inter.length).length;
+      const chk = (x, w) => { const t = TP(x.tid); if (t && t.inter.includes(x.vi % t.variants)) out.push(w + ' ' + x.tid + ' v' + x.vi); };
+      for (let k = 0; k < 40; k++) for (const m of ['blanc', 'quick', 'diag']) { newExam(m); DB.cur.parts.forEach((pt) => (pt.items || []).forEach((x) => chk(x, m))); }
+      DB.cur = null; save();
+      TOPICS.filter((t) => t.inter.length).forEach((t) => prTopicItems(t, 12).forEach((x) => chk(x, 'печать')));
+      return { out: out.slice(0, 4), n };
+    });
+    ok(leak.n > 0 && !leak.out.length, 'пробники, стартовая проверка и печать берут только задания «как на экзамене» (' + leak.n + ' тем с живым листом или сборкой скрипта) ' + leak.out.join(', '));
+    /* the sandbox: kept on the device, an example replaces it only after a question */
+    await nav(page, '#/lab/tb', 250);
+    await page.click('td[data-a="F10"]'); await page.waitForTimeout(100);
+    for (const k of ['4', '2', 'ENTER']) await page.click('#kb [data-k="' + k + '"]');
+    await page.reload(); await page.waitForTimeout(500);
+    const kept = await page.evaluate(() => [location.hash, (LS.get(labKey('tb'), {}) || {}).F10, ($('td[data-a="F10"]') || {}).textContent]);
+    ok(kept[0] === '#/lab/tb' && kept[1] === '42' && kept[2] === '42', 'песочница-таблица: написанное остаётся после перезапуска');
+    await page.click('[data-lex="3"]'); await page.waitForTimeout(150);
+    const asked = await page.isVisible('#shYes'); if (asked) { await page.click('#shYes'); await page.waitForTimeout(200); }
+    ok(asked && await page.evaluate(() => !Object.keys(LS.get(labKey('tb'), {})).length), 'пример встаёт вместо листа только после вопроса «Заменить?»');
+    await nav(page, '#/lab/al', 250);
+    await page.click('[data-sp="run"]'); await page.waitForTimeout(2500);
+    const lines = await page.evaluate(() => document.querySelectorAll('.stpen line').length);
+    ok(lines >= 4, 'песочница-Scratch: «Запустить» рисует (квадрат: ' + lines + ' отрезка)');
+    ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+    await ctx.close();
+  }
+  if (want('tb')) {
+    /* a computer: the keyboard in the sheet, the mouse drags a block */
+    const [ctx, page, errs] = await open({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false, reducedMotion: 'reduce' });
+    await signIn(page, 'Ева');
+    await nav(page, '#/lab/tb', 250);
+    await page.click('td[data-a="G2"]'); await page.keyboard.type('=SOMME(D2:D4)'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    ok(await page.evaluate(() => (LS.get(labKey('tb'), {}) || {}).G2 === '=SOMME(D2:D4)' && $('td[data-a="G2"]').textContent === '31,6'), 'компьютер: формула с клавиатуры, SOMME считает (31,6)');
+    await nav(page, '#/lab/al', 250);
+    await page.click('.spt [data-cat="motion"]'); await page.waitForTimeout(80);
+    const src = await (await page.$('[data-pal="goto"]')).boundingBox(), tgt = await (await page.$('[data-b="s.1"]')).boundingBox();
+    await page.mouse.move(src.x + 10, src.y + 10); await page.mouse.down(); await page.mouse.move(src.x + 30, src.y + 30, { steps: 4 }); await page.mouse.move(tgt.x + 20, tgt.y + 2, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(150);
+    const ops = await page.evaluate(() => (LS.get(labKey('al'), { s: [] }).s || []).map((b) => b.o));
+    ok(ops[0] === 'flag' && ops[1] === 'goto' && ops.length === 8, 'компьютер: блок перетаскивается мышью из палитры в скрипт ' + ops.join(','));
+    await page.screenshot({ path: path.join(WORK, 'desktop-lab-al.png') });
+    ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+    await ctx.close();
+  }
+
+  if (want('old')) {
+    console.log('Прогресс первой версии:');
     const [ctx, page, errs] = await open();
     await page.evaluate(([t0, t1]) => {
       const id = 'pold12345', now = Date.now();
@@ -332,8 +536,8 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Компьютер:');
-  {
+  if (want('desktop')) {
+    console.log('Компьютер:');
     const [ctx, page, errs] = await open({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false, reducedMotion: 'reduce' });
     await signIn(page, 'Ника'); await nav(page, '#/t/' + firstT);
     const d = await page.evaluate(() => ({ rail: getComputedStyle($('#tabbar')).width, mode: ($('#f0') || {}).inputMode, focus: document.activeElement && document.activeElement.id, kbBtn: $('#tKb').hidden }));
@@ -350,8 +554,8 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Самообновление:');
-  {
+  if (want('upd')) {
+    console.log('Самообновление:');
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     put('2026-01-01·aaaaaaaa');
@@ -384,8 +588,8 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  console.log('Без интернета:');
-  {
+  if (want('offline')) {
+    console.log('Без интернета:');
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });
     const page = await ctx.newPage();
     put('2026-01-05·eeeeeeee');

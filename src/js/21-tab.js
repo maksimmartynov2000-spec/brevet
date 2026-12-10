@@ -325,6 +325,13 @@ function tabGradeFormula(spec, input) {
   const res = tabSame(spec.sh, strip(mine), strip(ref), tg, { fixed: spec.fixed, seed: 777 });
   if (res.ok) return R_OK();
   if (keyUse.refs.length && !use.refs.length) return R_NO(GM('', 'В формуле нет ни одного адреса — только числа. Нужно указать ячейки (например ' + keyUse.refs[0] + '): тогда при другом числе в ячейке или после растягивания формула посчитает заново.'));
+  /* «=-B1^2+3»: in a spreadsheet the minus sticks to the number in B1, so this is (−B1)² + 3 — a classic trap */
+  const neg = /(?:^=|\()\s*-\s*(\$?[A-Z]{1,2}\$?\d+)\s*\^\s*(\d+)/.exec(s);
+  if (neg) {
+    const fx1 = s.replace(/(^=|\()\s*-\s*(\$?[A-Z]{1,2}\$?\d+)\s*\^/g, '$1-1*$2^');
+    const m1 = spec.fill ? tabFill(Object.assign({}, spec.sh, one(fx1)), spec.at, spec.fill) : one(fx1);
+    if (tabSame(spec.sh, strip(m1), strip(ref), tg, { fixed: spec.fixed, seed: 777 }).ok) return R_NO(GM('', 'В таблице минус перед адресом возводится в степень вместе с числом: -' + neg[1] + '^' + neg[2] + ' — это (−' + neg[1] + ')^' + neg[2] + ', то есть без минуса. Чтобы вычесть степень, поставь скобки: -(' + neg[1] + '^' + neg[2] + ').'));
+  }
   const atRes = tabSame(spec.sh, one(s), one(spec.key), [spec.at], { fixed: spec.fixed, seed: 778 });
   if (spec.fill && atRes.ok) return R_NO(GM('', 'В ячейке ' + spec.at + ' формула считает верно, но после растягивания до ' + spec.fill + ' она берёт не те ячейки. Подумай, какой адрес должен оставаться на месте (знак $), а какой — сдвигаться.'));
   if (res.orig) return R_NO(GM('', 'С этими числами ответ совпадает случайно: формула берёт не те ячейки или в ней стоит готовое число вместо адреса. Поменяй мысленно число в ячейке — пересчитается ли формула правильно?'), { near: true });

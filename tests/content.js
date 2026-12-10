@@ -77,7 +77,11 @@ function specOk(where, sp) {
   if (sp.help && !sp.help.ru) err(where, 'help must be GM(\'\', \'…\') or {ru}');
   if (sp.unit && typeof sp.unit !== 'string') err(where, 'unit must be a string');
 }
+const TAB_TRAP = /(?:=|\()\s*-\s*\$?[A-Z]{1,2}\$?\d+\s*\^/;
 function itemOk(where, it, needSol = true, lang = false) {
+  /* the spreadsheet trap «=-B1^2»: a real spreadsheet computes (−B1)², not −B1² — in a key, a sheet or a picture it is a mistake
+     (only a wrong option of a choice may show it) */
+  if (TAB_TRAP.test(JSON.stringify(it || {}, (k, v) => (k === 'opts' ? undefined : v)))) err(where, '«=-B1^2» in a spreadsheet is (−B1)², not −B1²: write =3-B1^2 or =-(B1^2)');
   /* in «Язык бревета» the question is about French itself: it may be written in Russian with French words inside */
   if (lang) { textOk(where + '.q', it.q.fr, null); if (it.q.ru !== it.q.fr) textOk(where + '.q.ru', it.q.ru, null); } else biOk(where + '.q', it.q, true);
   if (it.m != null) formulaOk(where + '.m', it.m);

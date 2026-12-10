@@ -5,6 +5,7 @@
      brevet:db:<id>      — the whole progress of one student (saved after every answer)
      brevet:snap:<id>    — up to 3 earlier copies of it: one per day and one before every restore
      brevet:theme        — light / dark / auto for the device
+     brevet:lab:<id>:tb | al — the sandboxes («Песочница»): a free sheet and a free Scratch (not in the progress code)
    Nothing is ever deleted silently: a restore or a transfer first keeps the current progress as a copy. */
 const APP = {
   id: 'brevet', title: 'Brevet',
