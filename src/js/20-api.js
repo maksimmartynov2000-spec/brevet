@@ -4,7 +4,6 @@
      topic({...})        — a trainer: one skill, endless generated questions (Partie 1 style)
      probleme({...})     — a Partie 2 exercise: a context and several questions «по мотивам» a real sujet
      fiche({...})        — a cheat sheet for a chapter (Russian, with the exact French wording to write on the exam)
-     gloss(fr, ru)       — an entry of the French–Russian maths dictionary (terms, with a note)
      lex / lexf / lexn   — the word lexicon behind «нажми на слово — увидишь перевод» (src/content/lex.js)
      automatisme({...})  — an item of the ministry's list of automatismes, linked to the topics that train it
      lecon({...})        — a short lesson «с нуля» at the start of a chapter (the tableur, Scratch): explanation, a sheet or a
@@ -19,7 +18,7 @@
      $$…$$ — raw TeX for the rare cases input syntax cannot express.
    Numbers in plain text: nf(3.5) → «3,5», nf(45000) → «45 000», eur(12.5) → «12,50 €».
 */
-const CHAPTERS = [], TOPICS = [], PROBLEMS = [], FICHES = [], GLOSS = [], LEXI = [], AUTOS = [], LECONS = [];
+const CHAPTERS = [], TOPICS = [], PROBLEMS = [], FICHES = [], LEXI = [], AUTOS = [], LECONS = [];
 const L = (fr, ru) => ({ fr, ru });
 /* a text that is the same in both languages (a formula, a number) */
 const bi = t => (t && typeof t === 'object' ? t : { fr: String(t), ru: String(t) });
@@ -95,8 +94,6 @@ function probleme(def) {
             frs?: ['Si un triangle est rectangle, alors …', …] })   — точные французские формулировки: определения, теоремы,
                                                                       фразы, которые нужно уметь написать на экзамене */
 function fiche(def) { FICHES.push(def); return def; }
-/* gloss('la médiane', 'медиана', 'значение посередине упорядоченного ряда') */
-function gloss(fr, ru, note) { GLOSS.push({ fr, ru, note: note || '' }); }
 
 /* ---------- the word lexicon: every French word of every statement has an entry (tests/words.js checks it) ----------
    lex('calculer|calcule|calculez|calculé', 'вычислить')   — forms as they occur in the texts, the first is the dictionary form

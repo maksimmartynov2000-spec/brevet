@@ -222,8 +222,6 @@ A.AUTOS.forEach((a) => {
   if (!Array.isArray(a.topics) || !a.topics.length) err(W, 'no topics: every item of the list must be trained by a topic');
   (a.topics || []).forEach((id) => { if (!A.TOPICS.some((t) => t.id === id)) err(W, 'unknown topic ' + id); });
 });
-const gl = new Set();
-A.GLOSS.forEach((g) => { if (!g.fr || !g.ru) err('gloss', 'empty entry'); if (gl.has(g.fr.toLowerCase())) err('gloss', 'duplicate «' + g.fr + '»'); gl.add(g.fr.toLowerCase()); if (CYR.test(g.fr)) err('gloss «' + g.fr + '»', 'French part has Cyrillic'); });
 
 if (SHOW) {
   const tp = A.TOPICS.find((t) => t.id === SHOW), pb = A.PROBLEMS.find((t) => t.id === SHOW);
@@ -236,7 +234,7 @@ const byCh = {};
 A.TOPICS.forEach((t) => { byCh[t.ch] = byCh[t.ch] || [0, 0]; byCh[t.ch][0]++; });
 A.PROBLEMS.forEach((t) => { byCh[t.ch] = byCh[t.ch] || [0, 0]; byCh[t.ch][1]++; });
 console.log('Файлы: ' + A.files.join(', '));
-console.log('Тем: ' + A.TOPICS.length + ', типов заданий: ' + A.TOPICS.reduce((s, t) => s + t.variants, 0) + ', задач Partie 2: ' + A.PROBLEMS.length + ', шпаргалок: ' + A.FICHES.length + ', слов в словаре: ' + A.GLOSS.length);
+console.log('Тем: ' + A.TOPICS.length + ', типов заданий: ' + A.TOPICS.reduce((s, t) => s + t.variants, 0) + ', задач Partie 2: ' + A.PROBLEMS.length + ', шпаргалок: ' + A.FICHES.length + ', уроков: ' + A.LECONS.length);
 console.log('По главам (темы/задачи): ' + Object.entries(byCh).map(([k, v]) => k + ' ' + v[0] + '/' + v[1]).join(' · '));
 console.log('Проверено вопросов: ' + nItems + ' за ' + ((Date.now() - t0) / 1000).toFixed(1) + ' с');
 console.log('Словарь: ' + A.LEXI.length + ' статей' + (LEX ? ', слов без перевода: ' + noLex.size : ' (покрытие не проверялось: --lex)') + ' · пунктов официального списка: ' + A.AUTOS.length);
