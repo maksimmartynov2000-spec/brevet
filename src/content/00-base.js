@@ -93,9 +93,3 @@ fiche({ ch: 'nc', id: 'nc.fractions', ru: 'Дроби', fr: 'Les fractions', bod
     'Pour multiplier deux fractions, on multiplie les numérateurs entre eux et les dénominateurs entre eux.',
     'Diviser par une fraction revient à multiplier par son inverse.',
     'Une fraction est irréductible lorsque son numérateur et son dénominateur n\'ont pas d\'autre diviseur commun que 1.'] });
-gloss('une fraction irréductible', 'несократимая дробь', 'числитель и знаменатель не имеют общих делителей, кроме 1');
-gloss('le numérateur', 'числитель');
-gloss('le dénominateur', 'знаменатель');
-gloss('la moyenne', 'среднее значение', 'сумма значений, делённая на их количество');
-gloss('la médiane', 'медиана', 'значение посередине упорядоченного ряда');
-gloss('l\'étendue', 'размах', 'наибольшее значение минус наименьшее');

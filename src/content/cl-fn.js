@@ -1683,30 +1683,3 @@ fiche({ ch: 'fn', id: 'fn.lineaire-affine', ru: 'Функции ax и ax + b: «
     'Une fonction linéaire est une fonction de la forme $f(x)=ax$ : elle traduit une situation de proportionnalité, et sa représentation graphique est une droite qui passe par l\'origine du repère.',
     'Une fonction affine est une fonction de la forme $f(x)=ax+b$ ; sa représentation graphique est une droite. Le nombre $a$ est le coefficient directeur et le nombre $b$ est l\'ordonnée à l\'origine.',
     'Le point A(2 ; 7) appartient à la droite qui représente la fonction $f$ car $f(2)=7$.'] });
-
-/* ===================== DICTIONARY ===================== */
-gloss('réduire une expression', 'привести подобные слагаемые', 'собрать вместе слагаемые с одинаковой буквенной частью: 3x + 2x = 5x');
-gloss('développer', 'раскрыть скобки', 'превратить произведение в сумму: 3(x + 2) = 3x + 6');
-gloss('factoriser', 'разложить на множители', 'превратить сумму в произведение: 3x + 6 = 3(x + 2)');
-gloss('une expression littérale', 'буквенное выражение');
-gloss('un facteur commun', 'общий множитель');
-gloss('une identité remarquable', 'формула сокращённого умножения', '(a + b)(a − b) = a² − b² и другие');
-gloss('une équation', 'уравнение');
-gloss('une solution d\'une équation', 'решение (корень) уравнения', 'число, при подстановке которого равенство верно');
-gloss('résoudre une équation', 'решить уравнение', 'найти все его решения');
-gloss('les membres d\'une équation', 'части уравнения', 'левая и правая части от знака =');
-gloss('une équation produit', 'уравнение вида «произведение равно нулю»', 'например (x − 3)(x + 5) = 0');
-gloss('un programme de calcul', 'программа вычислений', 'цепочка действий с выбранным числом');
-gloss('le nombre de départ', 'исходное (выбранное) число');
-gloss('le successeur, le prédécesseur', 'следующее и предыдущее целое число', 'для n это n + 1 и n − 1');
-gloss('quel que soit', 'при любом, каким бы ни был', 'quel que soit le nombre choisi — какое бы число ни выбрали');
-gloss('une fonction', 'функция');
-gloss('l\'image d\'un nombre', 'образ числа', 'f(3) = 7: 7 — образ числа 3');
-gloss('un antécédent', 'прообраз', 'f(3) = 7: 3 — прообраз числа 7');
-gloss('la représentation graphique', 'график функции', 'то же, что la courbe représentative');
-gloss('graphiquement', 'по графику', 'déterminer graphiquement — найти по рисунку');
-gloss('un tableau de valeurs', 'таблица значений функции');
-gloss('une fonction linéaire', 'функция f(x) = ax — прямая пропорциональность', 'не русская «линейная функция»: та, ax + b, во Франции называется «fonction affine»');
-gloss('une fonction affine', 'аффинная функция f(x) = ax + b', 'в российских учебниках её называют линейной');
-gloss('le coefficient directeur', 'угловой коэффициент', 'число a в f(x) = ax + b');
-gloss('l\'ordonnée à l\'origine', 'свободный член b', 'ордината точки, где прямая пересекает ось ординат');

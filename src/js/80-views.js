@@ -185,7 +185,6 @@ function viewProg() {
     return '<a class="card chcard" href="#/ch/' + c.id + '"><span class="chtop"><span class="chnum">Глава ' + (i + 1) + '</span><span class="chtitle">' + esc(c.ru) + '</span><span class="chru" lang="fr">' + esc(c.fr) + '</span></span><span class="bar"><i style="width:' + pct(m, n) + '%"></i></span><span class="meta">тем освоено ' + m + ' из ' + n + (np ? ' · задач: ' + np : '') + (due ? ' · <b class="duec">повторить: ' + due + '</b>' : '') + '</span></a>';
   }).join('') + '</div>';
   if (AUTOS.length) { const a = autosDone(); h += '<a class="card rcard" href="#/officiel"><span class="lic">' + ico('list') + '</span><span class="lt"><b>Автоматизмы: список министерства</b><span class="muted">' + AUTOS.length + ' умений для Partie 1 — освоено ' + a + '</span></span></a>'; }
-  h += '<a class="card rcard" href="#/dico"><span class="lic">' + ico('dico') + '</span><span class="lt"><b>Словарик FR → RU</b><span class="muted">' + GLOSS.length + ' ' + plural(GLOSS.length, 'термин', 'термина', 'терминов') + ' из заданий бревета</span></span></a>';
   shell(h);
   const all = TOPICS.map(t => ({ k: plainKey(t.ru + ' ' + t.fr + ' ' + CH(t.ch).ru), html: topicRow(t) })).concat(PROBLEMS.map(p => ({ k: plainKey(p.ru + ' ' + p.fr + ' ' + p.src + ' задача'), html: probRow(p) })));
   $('#pq').addEventListener('input', e => {
@@ -336,15 +335,6 @@ function viewFiche(ch) {
     (f.frs && f.frs.length ? '<div class="redac"><div class="chl">По-французски — как писать на экзамене</div><div class="redtx frtx" lang="fr">' + f.frs.map(t => '<p>' + rt(frTypo(t)) + '</p>').join('') + '</div></div>' : '') +
     '</details>').join('') + '</section>');
 }
-const glossKey = s => s.toLowerCase().replace(/^(le |la |les |l'|l’|un |une |des )/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
-function viewDico() {
-  chrome({ title: 'Словарик', back: '#/prog', tab: 1 });
-  const list = GLOSS.slice().sort((a, b) => glossKey(a.fr).localeCompare(glossKey(b.fr)));
-  shell('<section class="card"><input class="inp plain" id="dq" type="search" placeholder="Поиск: médiane, медиана…" autocomplete="off" inputmode="search"></section><div class="card dico" id="dl"></div>');
-  const draw = q => { q = (q || '').trim().toLowerCase(); const k = glossKey(q); const xs = list.filter(g => !q || glossKey(g.fr).includes(k) || g.ru.toLowerCase().includes(q)); $('#dl').innerHTML = xs.length ? xs.map(g => '<div class="dw"><b lang="fr">' + esc(g.fr) + '</b><span>' + esc(g.ru) + '</span>' + (g.note ? '<small class="muted">' + rt(g.note) + '</small>' : '') + '</div>').join('') : '<p class="muted">Ничего не нашлось</p>'; };
-  draw(''); $('#dq').addEventListener('input', e => draw(e.target.value));
-}
-
 /* ---------- how to add the app to the home screen ---------- */
 function viewInstall(first) {
   chrome({ title: 'Установка', back: first ? null : '#/me', tab: -1 });
@@ -372,7 +362,6 @@ ROUTES.push(
   [/^#\/me$/, () => viewMe()],
   [/^#\/settings$/, () => viewSettings()],
   [/^#\/data$/, () => viewData()],
-  [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])],
-  [/^#\/dico$/, () => viewDico()]
+  [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])]
 );
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1F3558"/><text x="32" y="45" text-anchor="middle" font-family="Lora B, Georgia, serif" font-weight="600" font-size="38" fill="#FBFAF7">B</text><circle cx="49" cy="46" r="4.5" fill="#E3A94B"/></svg>';

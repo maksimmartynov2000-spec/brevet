@@ -1071,13 +1071,3 @@ paProb({ id: 'p2.tableur-prog', ch: 'tb', lvl: 2, pts: 4,
           '$x=' + root + '$ ou $x=' + (-s) + '$',
           'Les solutions sont $' + root + '$ et $' + (-s) + '$ : ce sont les nombres pour lesquels les programmes A et B donnent 0.'] }] };
   } });
-
-/* ===================== DICTIONARY ===================== */
-gloss('le débit', 'расход (производительность насоса)', 'объём, проходящий за единицу времени, например м³ в час');
-gloss('un forfait', 'фиксированная плата', 'одна сумма за всё, независимо от количества');
-gloss('un abonnement', 'абонемент, подписка');
-gloss('une remise', 'скидка');
-gloss('le dénivelé', 'перепад высот');
-gloss('la pente', 'уклон', 'перепад высот ÷ горизонтальная длина, часто в %');
-gloss('un aller-retour', 'поездка туда и обратно');
-gloss('étirer une formule', 'протянуть формулу (в таблице)', 'скопировать формулу в соседние ячейки; ссылки вроде A2 сдвигаются на A3, A4…');

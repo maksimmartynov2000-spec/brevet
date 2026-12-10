@@ -1448,28 +1448,3 @@ fiche({ ch: 'gm', id: 'gm.agrandir', ru: 'Увеличение и уменьше
     'Dans un agrandissement ou une réduction de rapport $k$, les longueurs sont multipliées par $k$, les aires par $k^2$ et les volumes par $k^3$.',
     'Si $k>1$, c\'est un agrandissement ; si $0<k<1$, c\'est une réduction.',
     'Un agrandissement ou une réduction conserve les mesures des angles.'] });
-
-/* ===================== DICTIONARY ===================== */
-gloss('la proportionnalité', 'пропорциональность', 'одна величина получается из другой умножением на одно и то же число');
-gloss('le coefficient de proportionnalité', 'коэффициент пропорциональности', 'число, на которое умножают одну величину, чтобы получить другую');
-gloss('un tableau de proportionnalité', 'таблица пропорциональности', 'все частные «нижнее ÷ верхнее» одинаковы');
-gloss('la quatrième proportionnelle', 'четвёртое пропорциональное', 'неизвестное число в таблице пропорциональности 2 × 2');
-gloss('le produit en croix', 'произведение «крест-накрест»', 'если a/b = c/d, то a × d = b × c');
-gloss('le passage par l\'unité', 'переход через единицу', 'сначала находят значение для одной единицы, потом умножают');
-gloss('un pourcentage', 'процент', 't % = t/100');
-gloss('une augmentation, une hausse', 'повышение, рост');
-gloss('une baisse, une diminution', 'снижение, уменьшение');
-gloss('le coefficient multiplicateur', 'множитель изменения', '+20 % → × 1,2 ; −15 % → × 0,85');
-gloss('un ratio', 'отношение (ratio)', 'ratio 2 : 3 — на 2 доли первого приходятся 3 доли второго');
-gloss('une échelle', 'масштаб', 'échelle 1/100 : 1 см на плане — 100 см в реальности');
-gloss('la vitesse moyenne', 'средняя скорость', 'расстояние ÷ время, например 40 km/h');
-gloss('une durée', 'длительность, продолжительность');
-gloss('un horaire', 'время по часам; расписание');
-gloss('la contenance', 'вместимость', 'сколько жидкости помещается: в L, cL, mL');
-gloss('le périmètre', 'периметр', 'длина границы фигуры');
-gloss('l\'aire', 'площадь', 'измеряется в mm², cm², m²…');
-gloss('un agrandissement, une réduction de rapport k', 'увеличение, уменьшение с коэффициентом k', 'длины × k, площади × k², объёмы × k³; в задачах о ценах «réduction» — скидка');
-gloss('la masse volumique', 'плотность (вещества)', 'масса 1 см³ вещества, например 10,5 g/cm³ у серебра');
-gloss('la consommation', 'расход (бензина, энергии)', 'например 6 L pour 100 km');
-gloss('la densité de population', 'плотность населения', 'число жителей на 1 км²');
-gloss('un kilowattheure (kWh)', 'киловатт-час', 'энергия: мощность 1 kW в течение 1 h');

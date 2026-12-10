@@ -1373,20 +1373,3 @@ fiche({ ch: 'tb', id: 'tb.tableur', ru: 'Электронная таблица',
     'D\'après le tableau, $f(3)=14$ : l\'image de 3 par la fonction f est 14.',
     'D\'après le tableau, $f(2)=g(2)=5$, donc 2 est une solution de l\'équation $f(x)=g(x)$.',
     'D\'après la feuille de calcul, le programme donne 0 lorsque le nombre de départ est −3.'] });
-
-gloss('une feuille de calcul', 'лист электронной таблицы', 'сетка из ячеек; в вариантах так называют саму таблицу');
-gloss('une formule', 'формула', 'в таблице начинается со знака «=»: `=B2*C2`');
-gloss('une colonne', 'столбец', 'обозначается буквой: A, B, C…');
-gloss('une ligne', 'строка', 'обозначается числом: 1, 2, 3…');
-gloss('une plage de cellules', 'диапазон ячеек', '`B2:B7` — от B2 до B7');
-gloss('saisir une formule', 'ввести формулу', 'набрать её в ячейке');
-gloss('recopier vers le bas', 'скопировать (протянуть) вниз', 'номера строк в формуле растут: `=B2*C2` → `=B3*C3`');
-gloss('recopier vers la droite', 'скопировать (протянуть) вправо', 'буквы столбцов в формуле сдвигаются: `=3*B1` → `=3*C1`');
-gloss('la barre de formule', 'строка формул', 'слева — адрес выбранной ячейки, справа — то, что в ней записано');
-gloss('afficher', 'показывать (выводить)', 'ячейка «affiche» результат формулы');
-gloss('la fonction SOMME', 'функция SOMME (сумма)', '`=SOMME(B2:B7)` — сумма чисел от B2 до B7');
-gloss('la fonction MOYENNE', 'функция MOYENNE (среднее)', '`=MOYENNE(B2:B7)` — среднее чисел от B2 до B7');
-gloss('le prix HT, le prix TTC', 'цена без налога, цена с налогом', 'HT — hors taxes, TTC — toutes taxes comprises');
-gloss('la TVA', 'НДС, налог на добавленную стоимость', 'чаще всего 20 % цены без налога');
-gloss('les soldes', 'распродажа', 'время, когда магазины снижают цены');
-gloss('un taux', 'ставка (в процентах)', 'taux de TVA — ставка налога, taux de remise — размер скидки');

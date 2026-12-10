@@ -129,7 +129,7 @@ const textSizes = (page) => page.evaluate(() => {
       await page.goto(url); await page.waitForTimeout(400);
       const screens = [['login', null], ['today', '#/'], ['prog', '#/prog'], ['chapter', '#/ch/' + info.ch[0]], ['practice', '#/t/' + firstT], ['problem', '#/pb/' + firstP], ['fiche', '#/fiche/' + info.ch[0]], ['exams', '#/exam'],
         ['me', '#/me'], ['mots', '#/mots'], ['motsrev', '#/mots/rev'], ['print', '#/pr'], ['sheet', '#/pr/f:' + firstT + ',0,1;' + firstT + ',1,2' + (firstP ? ';' + firstP + ',3' : '')],
-        ['data', '#/data'], ['settings', '#/settings'], ['dico', '#/dico']].concat(info.autos ? [['officiel', '#/officiel']] : [],
+        ['data', '#/data'], ['settings', '#/settings']].concat(info.autos ? [['officiel', '#/officiel']] : [],
         [['chaptb', '#/ch/tb'], ['chapal', '#/ch/al'], ['labtb', '#/lab/tb'], ['labal', '#/lab/al']], firstLc ? [['lesson', '#/lc/' + firstLc]] : [],
         info.sheetQ ? [['sheetq', null]] : [], info.scrQ ? [['scrq', null]] : []);
       let badW = [], small = [];
