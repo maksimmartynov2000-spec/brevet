@@ -135,7 +135,22 @@ function scrBlockText(b) {
   return String(op.l).split(/(%\d|%F|%M)/).map(p => (p === '%F' ? 'drapeau' : p === '%M' ? 'racine' : /^%\d$/.test(p) ? arg((b.a || [])[+p[1] - 1], +p[1] - 1) : p)).join('').replace(/\s+/g, ' ').trim();
 }
 /* a block or a few, drawn small (options of a «which block?» blank) */
-function scrBlockSvg(bs) { const z = scrScrT(bs.map(b => scrTokB(b, {})), {}); return svgFig(Math.ceil(z.w + 4), Math.ceil(z.h), z.s, scrBlockText(bs[0])); }
+function scrBlockSvg(bs) { const z = scrScrT(bs.map(b => scrTokB(b, {})), {}); return scrSvgFig(z.w + 4, Math.ceil(z.h), z.s, scrBlockText(bs[0])); }   /* the same size as in the script above */
+
+/* a wide script scrolls sideways inside its frame (.scrx, see scrSvgFig): the right edge fades while there is more to the right */
+function scrxMark(root) {
+  (root || document).querySelectorAll('.scrx').forEach(x => {
+    const upd = () => x.classList.toggle('more', x.scrollWidth - x.clientWidth - x.scrollLeft > 2);
+    upd();
+    if (!x.dataset.sx) { x.dataset.sx = '1'; x.addEventListener('scroll', upd, { passive: true }); }
+  });
+}
+function scrxWatch() {
+  const app = $('#app'); if (!app || !window.MutationObserver) return;
+  let t = 0;
+  new MutationObserver(() => { if (!t) t = requestAnimationFrame(() => { t = 0; scrxMark(app); }); }).observe(app, { childList: true, subtree: true });
+  addEventListener('resize', () => scrxMark(app), { passive: true });
+}
 
 /* ---------- a script with blanks ①②③ and a field for each (the answer kind 'scratch', mode 'fill') ---------- */
 function scrFillHtml(sp, id, val, st) {

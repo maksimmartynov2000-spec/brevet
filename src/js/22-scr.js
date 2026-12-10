@@ -414,7 +414,13 @@ function scrScrT(bs, o) {
   const st = { s: '', n: o.n0 || 0, num: !!o.num, maxX: 0 }, y = scrDrawT(bs, o.num ? 26 : 2, (o.y || 0) + (bs[0] && bs[0].hat ? (bs[0].def ? 26 : 20) : 2), st);
   return { s: st.s, w: st.maxX, h: y + 6, n: st.n };
 }
-function scrFigT(bs, o) { const z = scrScrT(bs, o); return svgFig(Math.max(340, Math.ceil(z.w + 4)), Math.ceil(z.h), z.s, 'script Scratch'); }
+/* a script picture at its natural size (block text 14 px): never blown up to the whole width, shrunk at most to 12 px text —
+   a wider script scrolls sideways inside its frame (.scrx) */
+function scrSvgFig(w, h, s, label) {
+  const W = Math.ceil(w);
+  return '<div class="scrx">' + svgFig(W, h, s, label || 'script Scratch').replace('<svg ', '<svg style="width:' + W + 'px;max-width:100%;min-width:' + Math.ceil(W * 12 / 14) + 'px" ') + '</div>';
+}
+function scrFigT(bs, o) { const z = scrScrT(bs, o); return scrSvgFig(z.w + 4, Math.ceil(z.h), z.s); }
 
 /* ---------- model → tokens ---------- */
 const scrNumS = v => (typeof v === 'number' ? scrStr(v) : String(v));
@@ -473,7 +479,7 @@ function scrFig(prog, o) {
     const z = scrScrT(toks, { num: o.num, y, n0 });
     s += z.s; y = z.h + 14; w = Math.max(w, z.w); n0 = z.n;
   });
-  return svgFig(Math.max(340, Math.ceil(w + 4)), Math.ceil(y - 8), s, 'script Scratch');
+  return scrSvgFig(w + 4, Math.ceil(y - 8), s);
 }
 
 /* ---------- what the pen drew, on squared paper ----------

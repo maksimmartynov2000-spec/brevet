@@ -789,6 +789,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
   body.pr-tasks .paper.key,body.pr-key .paper.tasks{display:none!important}
   body:not(.pr-tasks):not(.pr-key) .paper.key{break-before:page}
   .paper.key{font-size:12.5pt}
+  .scrx{overflow:visible;-webkit-mask-image:none!important;mask-image:none!important}
 }
 
 /* ---------- v2: a computer and a tablet on its side — the sections move to a rail on the left ---------- */
@@ -998,12 +999,13 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 /* --- a script with blanks ①② --- */
 .sfill{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px}
 .sfrow{display:flex;align-items:center;gap:8px}
-.sfrow.blk{flex-basis:100%;align-items:flex-start}
+.sfrow.blk{flex-basis:100%;flex-direction:column;align-items:stretch;gap:6px}   /* ① above, the blocks to choose from below: the whole width for them */
 .sfl{font-size:20px;color:var(--warn);font-weight:600;min-width:1.2em}
 .sfin{width:120px}
-.sopts{flex:1 1 auto}
-.sopts .opt{align-items:center}
-.sopts .opt svg{max-width:100%;height:auto}
+.scrx{max-width:100%;min-width:0;overflow-x:auto}   /* a Scratch script: natural size; a wide one scrolls sideways (text never below 12 px) */
+.scrx.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+.sopts{flex:1 1 auto;min-width:0}
+.sopts .opt{align-items:center;padding:10px 12px}
 /* --- the sheet with a field of a block --- */
 .sheet.wide{max-width:980px!important}
 .shh{display:flex;align-items:center;justify-content:space-between;gap:10px}

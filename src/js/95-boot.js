@@ -85,6 +85,7 @@ function boot() {
   $$('.tab').forEach((t, i) => t.onclick = () => go(TABS[i][0]));
   addEventListener('scroll', () => $('#appbar').classList.toggle('sc', scrollY > 4), { passive: true });
   autoSignIn();
+  scrxWatch();
   route();
   const sp = $('#splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }
   if (UPD_ON) {
