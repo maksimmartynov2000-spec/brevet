@@ -926,7 +926,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .sbo{background:var(--c);border:1px solid var(--d);color:#fff;gap:5px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);padding:2px 14px;border:0}
 .sbo.empty{--c:color-mix(in srgb,var(--d) 70%,#000);min-width:44px;background:color-mix(in srgb,#000 22%,transparent)}
 .sdd{background:color-mix(in srgb,#000 16%,var(--c));border:1px solid var(--d);border-radius:6px;gap:6px}
-.sdd i,.sdd b{font-style:normal;font-size:10px;opacity:.85}
+.sdd i,.sdd b{font-style:normal;font-size:12px;opacity:.85}
 .scol{background:#fff;border:1px solid var(--d);padding:3px}
 .scol i{display:block;width:22px;height:18px;border-radius:9px}
 .sr .si,.sbo .si{min-height:22px;padding:1px 7px}
