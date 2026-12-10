@@ -588,6 +588,7 @@ details.rv summary{color:var(--accent-ink);font-weight:600;font-size:16px;paddin
 details.rv .sol{margin-top:8px}
 /* figures */
 .figw{max-width:460px;width:100%}
+.figw:has(.scrs){max-width:none}.figw:has(.scrs)>:not(.scrs){max-width:340px}   /* several Scratch scripts side by side; the other pictures keep their size */
 .figw table.pblk{max-width:100%}
 .fig{width:100%;height:auto;display:block;overflow:visible}
 .fig text,.fig .ftx{font-family:var(--f-body);font-size:15px;fill:var(--ink)}
@@ -760,6 +761,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .prline{display:flex;gap:8px;align-items:flex-end;margin:6px 0 0 1.9em}
 .prline i{flex:1;max-width:70mm;border-bottom:1px solid #16181d;height:1.3em}
 .propts{display:flex;flex-direction:column;gap:6px;margin:8px 0 0 1.9em}
+.propts.blk{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 24px}   /* the blocks to choose for a blank of a script: in a row */
 .propt{display:flex;gap:8px;align-items:flex-start}
 .propt .box{flex:0 0 auto;width:1.05em;height:1.05em;border:1.3px solid #16181d;border-radius:2px;margin-top:.22em}
 .propt .box.num{width:1.9em;height:1.35em;margin-top:.05em}
@@ -838,6 +840,9 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .pdfpg table.pblk th{font-size:13.5px;max-width:150px}
 .pdfpg table.pblk.tx{font-size:15.5px}
 .pdfpg table.pblk.nohead th{font-size:15.5px;max-width:150px}
+.pdfpg .xgrid{font-size:15px}
+.pdfpg .xgrid th:not(.xc):not(.xr),.pdfpg .xgrid td{padding:6px 8px}
+.pdfpg .xgrid td{max-width:150px}
 
 /* ===================== v4: the tableur and Scratch (src/js/46-sheet.js, 47-scr-ed.js) ===================== */
 /* --- a sheet: the picture of a question and the live sheet --- */
@@ -1003,6 +1008,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .sfl{font-size:20px;color:var(--warn);font-weight:600;min-width:1.2em}
 .sfin{width:120px}
 .scrx{max-width:100%;min-width:0;overflow-x:auto}   /* a Scratch script: natural size; a wide one scrolls sideways (text never below 12 px) */
+.scrs{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 24px;max-width:100%}   /* several scripts: side by side where there is room */
 .scrx.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
 .sopts{flex:1 1 auto;min-width:0}
 .sopts .opt{align-items:center;padding:10px 12px}

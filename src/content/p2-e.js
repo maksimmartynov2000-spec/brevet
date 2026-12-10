@@ -253,9 +253,10 @@ peProb({ id: 'p2.reseaux-sociaux', ch: 'tb', lvl: 2, pts: 4,
     const approxR = n => '$' + n + '/9≈' + (n / 9).toFixed(2) + '$, то есть примерно ' + pc(n) + ' %';
     const list = d.join(' ; '), plus = d.join(' + ');
     /* Partie 2: R answers in a college of T pupils (100·R/T has at most one decimal), the table levels × durations */
-    const R = r.pick([200, 400, 500]), Ts = [];
-    for (let T = R + 60; T <= R * 1.85; T++) { const q = 100 * R / T; if (q > 55 && q < 85 && (1000 * R) % T === 0) Ts.push(T); }
-    const T = r.pick(Ts), pT = 100 * R / T;
+    /* the share of the pupils who answered, rounded to the unit: between 56 % and 84 %, never a tie (…,5 %) */
+    const R = r.pick([200, 250, 400, 500]); let T;
+    do T = r.ri(Math.ceil(R / 0.84), Math.floor(R / 0.56)); while ((200 * R) % T === 0 && (200 * R / T) % 2 === 1);
+    const pT = 100 * R / T, pR = Math.round(pT), exact = (100 * R) % T === 0, d10 = Math.floor(pT * 10 + 1e-9) % 10;
     const hi = Math.round(2 * R / 16) - 2, vals = []; let tot;
     do { vals.length = 0; for (let i = 0; i < 16; i++) vals.push(r.ri(1, hi)); tot = vals.reduce((u, v) => u + v, 0); } while (Math.abs(tot - R) > 3 * hi);
     for (let g = 0; tot !== R && g < 5000; g++) { const i = r.ri(0, 15), st = tot < R ? 1 : -1; if (vals[i] + st >= 1 && vals[i] + st <= hi + 4) { vals[i] += st; tot += st; } }
@@ -304,12 +305,13 @@ peProb({ id: 'p2.reseaux-sociaux', ch: 'tb', lvl: 2, pts: 4,
           'Считаем такие значения в ряду: ' + d.filter(v => v >= 90).sort((u, v) => u - v).join(', ') + ' — ' + cnt + ' из 9.',
           'Больше 50 % от 9 учеников — это больше 4,5, то есть хотя бы 5 учеников. ' + (yes ? cnt + ' ≥ 5, утверждение верно.' : cnt + ' < 5, утверждение неверно.'),
           'Ни самое большое значение, ни среднее не говорят, сколько учеников проводят в соцсетях не меньше 90 мин: одно очень большое значение поднимает среднее.'] },
-      { q: L('Partie 2. Le collège compte ' + T + ' élèves, et ' + R + ' d\'entre eux ont répondu à l\'enquête. Calculer le pourcentage d\'élèves du collège qui ont répondu à l\'enquête.',
-          'Часть 2. В коллеже ' + T + ' учеников, из них ' + R + ' ответили на вопросы. Какой процент учеников коллежа ответил на опрос?'),
-        ans: N(fx(pT), { unit: '%' }), sol: [
-          ['Доля ответивших — ' + R + ' из ' + T + '. Переводим в проценты:', R + '/' + T + '*100=' + fx(pT)],
-          'Ответили ' + nf(pT) + ' % учеников коллежа — больше половины.'],
-        redac: ['$' + R + '/' + T + '*100=' + fx(pT) + '$', nf(pT) + ' % des élèves du collège ont répondu à l\'enquête.'] },
+      { q: L('Partie 2. Le collège compte ' + T + ' élèves, et ' + R + ' d\'entre eux ont répondu à l\'enquête. Calculer le pourcentage d\'élèves du collège qui ont répondu à l\'enquête. Arrondir à l\'unité.',
+          'Часть 2. В коллеже ' + T + ' учеников, из них ' + R + ' ответили на вопросы. Какой процент учеников коллежа ответил на опрос? Округли до единиц.'),
+        ans: N(String(pR), { dp: 0, unit: '%' }), sol: [
+          ['Доля ответивших — ' + R + ' из ' + T + '. Переводим в проценты:', R + '/' + T + '*100' + (exact ? '=' + pR : '≈' + fx(pT, 2))],
+          exact ? 'Получилось ровно ' + pR + ' %, округлять не нужно.' : 'До единиц: смотрим на первую цифру после запятой — ' + d10 + (d10 >= 5 ? '. Это 5 или больше, поэтому округляем вверх: ' : '. Это меньше 5, поэтому округляем вниз: ') + pR + ' %.',
+          'Ответили ' + (exact ? '' : 'примерно ') + pR + ' % учеников коллежа — больше половины.'],
+        redac: ['$' + R + '/' + T + '*100' + (exact ? '=' + pR : '≈' + fx(pT, 2)) + '$', (exact ? '' : 'Environ ') + pR + ' % des élèves du collège ont répondu à l\'enquête.'] },
       { q: L('Les réponses des ' + R + ' élèves sont rangées par niveau (6e, 5e, 4e et 3e) dans la feuille de calcul ci-dessous. Quelle formule peut-on saisir dans la cellule F2 afin de la recopier vers le bas jusqu\'à la cellule F5 ?',
           'Ответы ' + R + ' учеников разложены по параллелям (6e, 5e, 4e, 3e) в таблице ниже. Какую формулу можно ввести в ячейку F2, чтобы скопировать её вниз до F5?'),
         fig: tabFig(sh, { cols: 6, rows: 6 }), live: withF,
@@ -490,8 +492,8 @@ peProb({ id: 'p2.motifs-losanges', ch: 'al', lvl: 2, pts: 4,
         redac: ['Si le nombre n est égal à ' + w + ', le lutin trace ' + R + ' losanges espacés, puis il dit « Voici le dessin ! » : c\'est la capture n° ' + cw + '.',
           'Sinon, il ne trace rien et il dit « Perdu ! » : c\'est la capture n° ' + cl + '.',
           'Les captures possibles sont les captures n° ' + okP[0] + ' et n° ' + okP[1] + '.'] },
-      { q: L('On clique sur le drapeau vert. Quelle est la probabilité que le lutin dise « Voici le dessin ! » ? Donner le résultat sous la forme d\'une fraction.',
-          'Нажимают на зелёный флажок. Какова вероятность, что спрайт скажет «Voici le dessin !»? Запиши ответ дробью.'),
+      { q: L('On clique sur le drapeau vert. Quelle est la probabilité que le lutin dise « Voici le dessin ! » ? Donner le résultat sous la forme d\'une fraction irréductible.',
+          'Нажимают на зелёный флажок. Какова вероятность, что спрайт скажет «Voici le dessin !»? Запиши ответ несократимой дробью.'),
         ans: FRA(F(1, Nn)), run: main, sol: [
           'Число n выбирается случайно из ' + Nn + ' чисел (' + list + '), все они равновозможны.',
           ['Спрайт говорит «Voici le dessin !» только при n = ' + w + ' — это 1 исход из ' + Nn + '. Вероятность:', 'P=1/' + Nn]],
@@ -530,7 +532,7 @@ peProb({ id: 'p2.frises', ch: 'al', lvl: 2, pts: 3,
     /* squares of side c, rectangles Lr × c (Lr = 2c or 3c), n of each in the frieze; the lutin starts at the top left corner (x0 ; y0),
        looks to the right and turns to the right, so the figures hang under the line y = y0 */
     let c, Lr, n; do { c = r.pick([30, 40, 50]); Lr = c * r.pick([2, 3]); n = r.pick([2, 3]); } while (n * (c + Lr) > 450 || (c === 50 && Lr === 100 && n === 3));
-    const x0 = 10 * r.ri(-24, Math.min(-10, Math.floor((230 - n * (c + Lr)) / 10))), y0 = r.pick([-20, 0, 20, 40, 60, 80]), k = r.pick([10, 20]);
+    const x0 = 10 * r.ri(-23, Math.min(-10, Math.floor((230 - n * (c + Lr)) / 10))), y0 = r.pick([-20, 0, 20, 40, 60, 80]), k = r.pick([10, 20]);
     const init = SB.def('initialisation', [], [SB.clear(), SB.goto(x0, y0), SB.point(90)]);
     const carre = SB.def('carré', [], [SB.pd(), SB.repeat(4, [SB.move(c), SB.turnR(90)])]);
     const rect = SB.def('rectangle', [], [SB.pd(), SB.repeat(2, [SB.move(Lr), SB.turnR(90), SB.move(c), SB.turnR(90)])]);

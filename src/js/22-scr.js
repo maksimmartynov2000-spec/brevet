@@ -478,15 +478,16 @@ function scrFig(prog, o) {
   o = o || {};
   const ctx = { defs: {}, blankLab: o.blankLab };
   (prog.d || []).forEach(d => { ctx.defs[d.n] = d; });
-  let s = '', y = 0, w = 0, n0 = 0;
-  const parts = (o.mainFirst ? [prog.s] : []).concat((prog.d || []).map(d => ({ def: d }))).concat(o.mainFirst ? [] : [prog.s]);
+  let n0 = 0;
+  const parts = (o.mainFirst ? [prog.s] : []).concat((prog.d || []).map(d => ({ def: d }))).concat(o.mainFirst ? [] : [prog.s]), figs = [];
   parts.forEach(p => {
     const toks = p.def ? scrDefTok(p.def, ctx) : p.map(b => scrTokB(b, ctx));
     if (!toks.length) return;
-    const z = scrScrT(toks, { num: o.num, y, n0 });
-    s += z.s; y = z.h + 14; w = Math.max(w, z.w); n0 = z.n;
+    const z = scrScrT(toks, { num: o.num, y: 0, n0 });
+    figs.push(scrSvgFig(z.w + 4, Math.ceil(z.h + 6), z.s)); n0 = z.n;
   });
-  return scrSvgFig(w + 4, Math.ceil(y - 8), s);
+  /* several scripts (the main one and the blocks «définir»): side by side where there is room — on paper, a tablet, a computer — one under the other on a phone */
+  return figs.length > 1 ? '<div class="scrs">' + figs.join('') + '</div>' : figs[0] || scrSvgFig(40, 20, '');
 }
 
 /* ---------- what the pen drew, on squared paper ----------
