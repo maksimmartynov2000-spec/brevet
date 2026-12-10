@@ -14,7 +14,7 @@ const A = load(args.filter((a) => !a.startsWith('--')));
 
 const seen = new Map();          // word → { n, ctx, where }
 function scan(text, where) {
-  const plain = String(text).replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ' ').replace(/<[^>]+>/g, ' ')
+  const plain = String(text).replace(/`[^`\n]*`/g, ' ').replace(/\$\$[^$]*\$\$|\$[^$]*\$/g, ' ').replace(/<code[^>]*>.*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&[a-z]+;/g, ' ');
   const toks = A.lexTokens(plain);
   toks.forEach((t, i) => {

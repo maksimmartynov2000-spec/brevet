@@ -186,7 +186,6 @@ function viewProg() {
   }).join('') + '</div>';
   if (AUTOS.length) { const a = autosDone(); h += '<a class="card rcard" href="#/officiel"><span class="lic">' + ico('list') + '</span><span class="lt"><b>Автоматизмы: список министерства</b><span class="muted">' + AUTOS.length + ' умений для Partie 1 — освоено ' + a + '</span></span></a>'; }
   h += '<a class="card rcard" href="#/dico"><span class="lic">' + ico('dico') + '</span><span class="lt"><b>Словарик FR → RU</b><span class="muted">' + GLOSS.length + ' ' + plural(GLOSS.length, 'термин', 'термина', 'терминов') + ' из заданий бревета</span></span></a>';
-  h += '<a class="card rcard" href="' + APP.tableur + '" target="_blank" rel="noopener"><span class="lic">' + ico('grid') + '</span><span class="lt"><b>Tableur Brevet</b><span class="muted">Отдельный тренажёр по таблицам (tableur): формулы, растягивание, функции</span></span>' + ico('link') + '</a>';
   shell(h);
   const all = TOPICS.map(t => ({ k: plainKey(t.ru + ' ' + t.fr + ' ' + CH(t.ch).ru), html: topicRow(t) })).concat(PROBLEMS.map(p => ({ k: plainKey(p.ru + ' ' + p.fr + ' ' + p.src + ' задача'), html: probRow(p) })));
   $('#pq').addEventListener('input', e => {
@@ -204,7 +203,9 @@ function viewChapter(id) {
   chrome({ title: c.ru, back: '#/prog', tab: 1 });
   const [m, n] = chProgress(id);
   let h = '<section class="card hero"><div class="htx"><span class="chnum">Глава ' + chNum(id) + '</span><b class="h2">' + esc(c.ru) + '</b><span class="frn" lang="fr">' + esc(c.fr) + '</span></div><div class="bar"><i style="width:' + pct(m, n) + '%"></i></div>' +
-    '<div class="row"><a class="btn primary" href="#/t/mix:' + id + '">' + ico('play') + 'Вперемешку</a>' + (FICHES.some(f => f.ch === id) ? '<a class="btn" href="#/fiche/' + id + '">' + ico('book') + 'Шпаргалка</a>' : '') + '</div></section>';
+    '<div class="row"><a class="btn primary" href="#/t/mix:' + id + '">' + ico('play') + 'Вперемешку</a>' + (FICHES.some(f => f.ch === id) ? '<a class="btn" href="#/fiche/' + id + '">' + ico('book') + 'Шпаргалка</a>' : '') +
+    (LAB[id] ? '<a class="btn" href="#/lab/' + id + '">' + ico(LAB[id].ic) + 'Песочница</a>' : '') + '</div></section>';
+  h += lessonsHtml(id);
   [[1, 'База', 'то, на чём держится всё остальное'], [2, 'Уровень бревета', 'как на экзамене']].forEach(([l, nm, sub]) => {
     const ts = TOPICS.filter(t => t.ch === id && t.lvl === l); if (!ts.length) return;
     h += '<div class="sechead">' + nm + '<span class="secsub">' + sub + '</span></div><div class="skills">' + ts.map(topicRow).join('') + '</div>';

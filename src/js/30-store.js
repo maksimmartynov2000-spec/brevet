@@ -9,7 +9,6 @@
 const APP = {
   id: 'brevet', title: 'Brevet',
   exam: '2027-06-28', examLabel: 'понедельник, 28 июня 2027, 10:00–12:00',
-  tableur: 'https://maksimmartynov2000-spec.github.io/Knights/',
   tutorTo: 'Максиму Николаевичу',               /* to whom the progress code is sent (dative) */
   tutorBy: 'Максим Николаевич'
 };
@@ -47,6 +46,7 @@ function newDb(name) {
     rd: {},            /* 'YYYY-MM-DD' → readiness that day, % */
     wu: null,          /* today's warm-up (stays on the device) */
     tips: {},          /* one-time hints already shown */
+    ls: {},            /* lessons «с нуля» done: lesson id → when (the tableur, Scratch) */
     kbd: false, vib: true, pinAsk: true
   };
 }
@@ -61,7 +61,7 @@ function oldRuleMastery(sk) {
    2 → 3: a topic is mastered after MASTER_N right answers in a row (was 3) */
 function migrate(db) {
   const from = db.v || 1;
-  ['sk', 'pb', 'days', 'log', 'goalH', 'badges', 'vc', 'rd', 'tips'].forEach(k => { if (!isObj(db[k])) db[k] = {}; });
+  ['sk', 'pb', 'days', 'log', 'goalH', 'badges', 'vc', 'rd', 'tips', 'ls'].forEach(k => { if (!isObj(db[k])) db[k] = {}; });
   if (!Array.isArray(db.exams)) db.exams = [];
   if (!Array.isArray(db.hwh)) db.hwh = [];
   if (!isObj(db.bk)) db.bk = { at: 0, n: 0 };

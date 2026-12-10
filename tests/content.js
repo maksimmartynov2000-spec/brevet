@@ -20,7 +20,7 @@ const errs = [];
 const err = (where, msg) => { errs.push(where + ': ' + msg); };
 const BAD = /\b(undefined|NaN|Infinity)\b|\[object |\bnull\b/;
 const CYR = /[А-Яа-яЁё]/;
-const KINDS = new Set(['num', 'expr', 'sol', 'mcq', 'multi', 'list', 'ratio', 'dur', 'time', 'order', 'subj']);
+const KINDS = new Set(['num', 'expr', 'sol', 'mcq', 'multi', 'list', 'ratio', 'dur', 'time', 'order', 'subj', 'formula', 'sheet', 'scratch']);
 
 function katexOk(where, t) {
   try { A.katex.renderToString(t, { throwOnError: true, strict: false }); } catch (e) { err(where, 'KaTeX: ' + e.message.slice(0, 140) + ' in «' + t.slice(0, 80) + '»'); }
@@ -60,7 +60,15 @@ function specOk(where, sp) {
     const seen = new Set(); sp.opts.forEach((o, i) => { biOk(where + '.opt' + i, o, false); const k = o.fr.replace(/\s+/g, ''); if (seen.has(k)) err(where, 'two equal options «' + o.fr + '»'); seen.add(k); });
   }
   if (sp.k === 'order') { if (!Array.isArray(sp.items) || sp.items.length < 3) err(where, 'order needs ≥ 3 steps'); sp.items.forEach((o, i) => biOk(where + '.step' + i, o, true)); }
-  if (sp.k !== 'mcq' && sp.k !== 'order') {
+  if (sp.k === 'formula') { if (!sp.sh || !sp.at || typeof sp.key !== 'string' || sp.key[0] !== '=') err(where, 'formula: needs sh, at and a key that starts with «=»'); else { try { A.tabParse(A.tabNorm(sp.key)); } catch (e) { err(where, 'formula: the key does not parse: ' + sp.key); } } }
+  else if (sp.k === 'sheet') { if (!sp.sh || !sp.key || !Array.isArray(sp.tg)) err(where, 'sheet: needs sh, key and tg'); else [].concat(...sp.tg.map(A.tabCells)).forEach((a) => { if (sp.key[a] == null) err(where, 'sheet: no key for ' + a); }); }
+  else if (sp.k === 'scratch') {
+    if (!sp.ref || !Array.isArray(sp.ref.s)) err(where, 'scratch: needs ref (the right program)');
+    else { const S = A.scrRunAll(sp.ref, Object.assign({}, sp.start || {}, (sp.tests || [{}])[0])); if (S.err) err(where, 'scratch: the right program does not end: ' + S.err); }
+    if (sp.mode === 'fill' && (!sp.key || A.scrBlanks(sp.prog).some((b) => sp.key[b.q] == null))) err(where, 'scratch fill: a key for every blank');
+    if (sp.mode !== 'fill' && !(sp.prog && Array.isArray(sp.prog.s))) err(where, 'scratch: needs prog (what the editor starts with)');
+  }
+  else if (sp.k !== 'mcq' && sp.k !== 'order') {
     if (sp.key == null || BAD.test(String(sp.key))) err(where, 'bad key ' + sp.key);
   }
   let g;
@@ -87,13 +95,18 @@ function itemOk(where, it, needSol = true, lang = false) {
 }
 const sig = (it) => JSON.stringify([it.q && it.q.fr, it.m, it.tex, it.ans && (it.ans.key || it.ans.opts && it.ans.opts.map((o) => o.fr))]);
 
+global.__scrText = (p) => A.scrFig(p);
 const ids = new Set();
 const t0 = Date.now();
 let nItems = 0;
 A.CHAPTERS.forEach((c, i) => { if (!c.id || !c.ru || !c.fr) err('chapter ' + c.id, 'needs id, ru, fr'); if (A.CHAPTERS.findIndex((x) => x.id === c.id) !== i) err('chapter ' + c.id, 'declared twice (chapters live in 00-base.js only)'); });
 const chIds = new Set(A.CHAPTERS.map((c) => c.id));
+/* answers solved in the live sheet or the Scratch editor: never in mocks, the start test or print */
+const interKind = (sp) => !!sp && (sp.k === 'multi' ? sp.parts.some((p) => interKind(p.spec)) : sp.k === 'sheet' || (sp.k === 'scratch' && sp.mode !== 'fill'));
 for (const tp of A.TOPICS) {
   const W = 'topic ' + tp.id;
+  if (tp.inter.some((v) => !(v >= 0 && v < tp.variants))) err(W, 'inter lists a type that does not exist: ' + tp.inter.join(','));
+  if (!tp.paper.length) err(W, 'every type is in inter: a topic needs at least one type «as on the exam» (mocks, print)');
   if (ids.has(tp.id)) err(W, 'duplicate id'); ids.add(tp.id);
   if (!chIds.has(tp.ch)) err(W, 'unknown chapter ' + tp.ch);
   if (!tp.ru || !tp.fr) err(W, 'needs ru and fr names');
@@ -108,6 +121,7 @@ for (const tp of A.TOPICS) {
       try { it = tp.gen(A.mkRng(s * 7919 + vi), vi); } catch (e) { err(W + ' v' + vi + ' seed ' + s, 'generator crashed: ' + e.message); break; }
       slow = Math.max(slow, Date.now() - tt);
       itemOk(W + ' v' + vi + ' s' + s, it, true, tp.ch === 'lg'); seen.add(sig(it)); nItems++;
+      if (interKind(it.ans) !== tp.inter.includes(vi)) { err(W + ' v' + vi, interKind(it.ans) ? 'SHEET / SCRB / SCRX answers must be listed in inter' : 'inter lists a type with an answer «as on the exam» (inter is only for SHEET / SCRB / SCRX)'); break; }
       if (s <= 12) lexOk(tp.id, frTexts(it));
     }
     if (SEEDS >= 20 && seen.size < Math.min(6, SEEDS / 4)) err(W + ' v' + vi, 'too few different questions: ' + seen.size);
@@ -129,6 +143,7 @@ for (const pb of A.PROBLEMS) {
     p.qs.forEach((q, i) => {
       const Wq = W + ' s' + s + ' q' + (i + 1);
       itemOk(Wq, q); nItems++;
+      if (interKind(q.ans)) err(Wq, 'problems go to mocks and print: no SHEET / SCRB / SCRX (use FX, SCRF, MQF…)');
       /* how to write it on the exam, in French */
       if (!Array.isArray(q.redac) || !q.redac.length) err(W + ' q' + (i + 1), 'no redac (the model write-up in French)');
       else q.redac.forEach((l, j) => { textOk(Wq + '.redac' + j, l, 'fr'); if (typeof l === 'string' && l.length > 400) err(Wq + '.redac' + j, 'one line of the write-up is too long: split it'); });
@@ -137,6 +152,30 @@ for (const pb of A.PROBLEMS) {
     seen.add(JSON.stringify(p.qs.map(sig)));
   }
   if (seen.size < 3) err(W, 'numbers do not change between variants');
+}
+/* lessons «с нуля»: steps in order, easy tasks with solutions */
+for (const lc of A.LECONS) {
+  const W = 'lecon ' + lc.id;
+  if (ids.has(lc.id)) err(W, 'duplicate id'); ids.add(lc.id);
+  if (!/^lc\./.test(lc.id)) err(W, 'a lesson id starts with «lc.»');
+  if (!chIds.has(lc.ch)) err(W, 'unknown chapter ' + lc.ch);
+  if (!lc.ru || !lc.fr) err(W, 'needs ru and fr names');
+  if (!Array.isArray(lc.steps) || lc.steps.length < 3) err(W, 'a lesson needs ≥ 3 steps');
+  let tasks = 0;
+  (lc.steps || []).forEach((st, i) => {
+    const Ws = W + ' step' + (i + 1);
+    if (st.t != null) textOk(Ws + '.t', st.t, 'ru');
+    if (st.fig != null) figOk(Ws + '.fig', st.fig);
+    if (st.sheet) { if (!st.sheet.sh && !st.sheet.free) err(Ws, 'sheet: needs sh or free'); else lexOk(lc.id, Object.values(st.sheet.sh || {}).filter((v) => typeof v === 'string' && v.trim()[0] !== '=')); }
+    if (st.scr) { const S = A.scrRunAll(st.scr, st.start || {}); if (S.err) err(Ws, 'the script does not end: ' + S.err); lexOk(lc.id, [A.scrFig(st.scr)]); }
+    if (st.ed && !(st.ed.prog && Array.isArray(st.ed.prog.s))) err(Ws, 'ed: needs prog');
+    if (st.task) {
+      tasks++;
+      for (let s = 1; s <= 8; s++) { let it; try { it = st.task(A.mkRng(s * 31 + i)); } catch (e) { err(Ws, 'task crashed: ' + e.message); break; } itemOk(Ws + ' s' + s, A.ctx.fixQ ? A.ctx.fixQ(it) : it); lexOk(lc.id, frTexts(it)); }
+    }
+    if (st.t == null && !st.task) err(Ws, 'a step needs a text t (or is a task)');
+  });
+  if (tasks < 2 || tasks > 4) err(W, '2–4 easy tasks in a lesson (now ' + tasks + ')');
 }
 A.FICHES.forEach((f, i) => {
   const W = 'fiche ' + (f.id || i);

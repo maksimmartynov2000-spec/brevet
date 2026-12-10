@@ -37,6 +37,7 @@ function sanitizeDb(d) {
   out.hw = hwOk(d.hw);
   if (Array.isArray(d.hwh)) out.hwh = d.hwh.filter(h => isObj(h) && T(h.id)).slice(-10).map(h => ({ id: T(h.id), due: okDay(h.due) ? h.due : null, n: num(h.n, 0, 2000), done: num(h.done, 0, 2000), ok: num(h.ok, 0, 2000), doneAt: T(h.doneAt) }));
   if (isObj(d.rd)) Object.keys(d.rd).filter(okDay).sort().slice(-120).forEach(k => { out.rd[k] = num(d.rd[k], 0, 100); });
+  if (isObj(d.ls)) Object.keys(d.ls).filter(okId).slice(0, 200).forEach(k => { out.ls[k] = T(d.ls[k]) || 1; });
   return out;
 }
 
@@ -82,6 +83,7 @@ function mergeDb(a, b) {
   else if (ha && hb && hb.id < ha.id) pushHwh(o, hb);
   (b.hwh || []).forEach(h => pushHwh(o, h));
   o.rd = o.rd || {}; for (const k in b.rd || {}) o.rd[k] = Math.max(o.rd[k] || 0, b.rd[k]);
+  o.ls = o.ls || {}; for (const k in b.ls || {}) o.ls[k] = o.ls[k] ? Math.min(o.ls[k], b.ls[k]) : b.ls[k];      /* a lesson done on either device stays done */
   return o;
 }
 /* a homework that is over goes to the short history (the last 10) */
@@ -193,6 +195,9 @@ function packV3(d) {
   w.vu(pick.length); pick.forEach(k => { w.vu(Math.max(0, k2d(k))); w.u8(d.rd[k]); });
   /* added later (read only when present): the number of right answers in a row that made these topics mastered */
   w.u8(MASTER_N);
+  /* added in v4: lessons «с нуля» done — their numbers and days */
+  const ls = Object.keys(d.ls || {}).filter(k => idx.has(k) && d.ls[k]);
+  w.vu(ls.length); ls.forEach(k => { w.vu(idx.get(k)); w.vu(t2day(d.ls[k])); });
   let sum = 0; for (const b of w.a) sum = (sum + b) % 251;
   w.a.push(sum);
   return Uint8Array.from(w.a);
@@ -207,7 +212,7 @@ function unpackV3(u8) {
   if (u8.length < 8 || u8[0] !== 3) throw new Error(BAD);
   let sum = 0; for (let i = 0; i < u8.length - 1; i++) sum = (sum + u8[i]) % 251;
   if (sum !== u8[u8.length - 1]) throw new Error(BAD);
-  const r = BR(u8.subarray(0, u8.length - 1)), d = { sk: {}, pb: {}, days: {}, log: {}, goalH: {}, badges: {}, exams: [], vc: {}, hwh: [], rd: {} };
+  const r = BR(u8.subarray(0, u8.length - 1)), d = { sk: {}, pb: {}, days: {}, log: {}, goalH: {}, badges: {}, exams: [], vc: {}, hwh: [], rd: {}, ls: {} };
   try {
     r.u8(); d.id = r.str(); d.name = r.str(); d.created = m2t(r.vu()); d.goal = r.vu(); d.bs = r.vu(); d.bk = { at: m2t(r.vu()), n: 0 };
     for (let n = r.vu(); n > 0; n--) {
@@ -232,6 +237,7 @@ function unpackV3(u8) {
     for (let n = r.vu(); n > 0; n--) { const id = m2t(r.vu()), due = r.vu(), nn = r.vu(), done = r.vu(), ok = r.vu(), doneAt = m2t(r.vu()); d.hwh.push({ id, due: due ? d2k(due - 1) : null, n: nn, done, ok, doneAt }); }
     for (let n = r.vu(); n > 0; n--) { const k = d2k(r.vu()); d.rd[k] = r.u8(); }
     d.rule = r.left() > 0 ? r.u8() : 3;          /* a code of a version that mastered topics after 3 right answers */
+    if (r.left() > 0) for (let n = r.vu(); n > 0; n--) { const id = IDX[r.vu()], day = r.vu(); if (id) d.ls[id] = day2t(day) || 1; }      /* lessons (v4) */
   } catch (e) { throw new Error(BAD); }
   if (d.rule < MASTER_N) oldRuleMastery(d.sk);
   return d;

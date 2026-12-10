@@ -6,6 +6,9 @@ function specTexts(sp, out) {
   if (sp.k === 'multi') sp.parts.forEach((p) => { if (p.lab && p.lab.fr) out.push(p.lab.fr); specTexts(p.spec, out); });
   if (sp.k === 'mcq') sp.opts.forEach((o) => out.push(o.fr));
   if (sp.k === 'order') sp.items.forEach((o) => out.push(o.fr));
+  /* the cells of a sheet and the blocks of a script are French on the screen too */
+  if ((sp.k === 'sheet' || sp.k === 'formula') && sp.sh) Object.values(sp.sh).forEach((v) => { if (typeof v === 'string' && /[A-Za-zÀ-ÿ]{2,}/.test(v) && v.trim()[0] !== '=') out.push(v); });
+  if (sp.k === 'scratch' && sp.prog && global.__scrText) out.push(global.__scrText(sp.prog));
 }
 function frTexts(it, out = []) {
   if (it.q && it.q.fr) out.push(it.q.fr);

@@ -10,7 +10,7 @@ let WRUN = 0;
 function wrapWords(root) {
   $$('[lang="fr"]', root || $('#app')).forEach(el => {
     if (el.dataset.ww) return; el.dataset.ww = '1';
-    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement.closest('.katex, .w, svg') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement.closest('.katex, .w, svg, code') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
     const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
     nodes.forEach(n => {
       const text = n.nodeValue, toks = lexTokens(text).filter(t => !lexSkip(t.w)); if (!toks.length) return;

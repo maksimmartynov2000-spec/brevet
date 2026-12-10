@@ -19,8 +19,13 @@ function mi(s, strict) {
 }
 const unEsc = x => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 /* text with formulas: $$…$$ is TeX, $…$ is input syntax.
-   A bracket before a formula and the punctuation right after it stay on its line: a full stop must not start a new line alone. */
+   A bracket before a formula and the punctuation right after it stay on its line: a full stop must not start a new line alone.
+   A formula of the spreadsheet goes in backquotes: `=B2*$B$1` is shown as it is (its $ are not maths). */
 function rt(s) {
+  const p = String(s).split(/(`[^`\n]*`)/);
+  return p.length === 1 ? rtMath(s) : p.map((x, i) => (i % 2 ? '<code class="xcode">' + esc(x.slice(1, -1)) + '</code>' : rtMath(x))).join('');
+}
+function rtMath(s) {
   return esc(s).replace(/(\(?)(?:\$\$([^$]+)\$\$|\$([^$]+)\$)((?:[.,;:!?)]|&#39;)*)/g, (m, pre, t, x, post) => {
     const f = t != null ? K(unEsc(t)) : K(mi(unEsc(x)).replace(/\\dfrac/g, '\\frac'));
     return pre || post ? '<span class="nw">' + pre + f + post + '</span>' : f;
@@ -28,5 +33,5 @@ function rt(s) {
 }
 /* every formula of a text, as TeX — used by the automatic tests */
 function texOfText(s) {
-  const out = []; String(s).replace(/\$\$([^$]+)\$\$|\$([^$]+)\$/g, (m, t, x) => { out.push(t != null ? t : mi(x, true)); return m; }); return out;
+  const out = []; String(s).replace(/`[^`\n]*`/g, ' ').replace(/\$\$([^$]+)\$\$|\$([^$]+)\$/g, (m, t, x) => { out.push(t != null ? t : mi(x, true)); return m; }); return out;
 }

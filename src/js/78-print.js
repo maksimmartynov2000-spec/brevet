@@ -22,7 +22,7 @@ function prParse(spec) {
 /* a short mark printed on both documents, so that a key is never mixed up with another sheet */
 const prMark = spec => ('000' + (fnv32(spec) % 46656).toString(36)).slice(-3).toUpperCase();
 /* n tasks of a topic: its types in turn, new numbers each */
-const prTopicItems = (t, n) => Array.from({ length: n }, (_, i) => ({ tid: t.id, vi: i % t.variants, seed: rnd() }));
+const prTopicItems = (t, n) => { const vs = t.paper.length ? t.paper : [0]; return Array.from({ length: n }, (_, i) => ({ tid: t.id, vi: vs[i % vs.length], seed: rnd() })); };   /* only the types «as on the exam» */
 
 /* ---------- what goes on paper ---------- */
 const frOnly = o => (o == null ? '' : typeof o === 'object' ? rt(frTypo(o.fr)) : rt(o));
@@ -32,6 +32,13 @@ const prBlank = (h, lined) => '<div class="blank' + (lined ? ' lined' : '') + '"
 function prAnswer(spec, room) {
   if (spec.k === 'multi') return spec.parts.map(p => '<div class="prpart">' + (p.lab ? '<span class="prlab">' + frOnly(p.lab) + '</span>' : '') + prAnswer(p.spec, 0) + '</div>').join('') + (room ? prBlank(room) : '');
   if (spec.k === 'mcq') return '<div class="propts">' + spec.opts.map((o, k) => '<div class="propt"><span class="box"></span><b>' + 'ABCDEFGH'[k] + '.</b> <span>' + frOnly(o) + '</span></div>').join('') + '</div>';
+  if (spec.k === 'scratch' && spec.mode === 'fill') {           /* «compléter le script»: the script with its blanks ①②, a line or the choices for each */
+    const lab = scrBlankLab(spec.prog);
+    return '<div class="figw">' + scrFig(spec.prog, { blankLab: lab, num: spec.num }) + '</div>' + scrBlanks(spec.prog).map(b => b.t === 'b'
+      ? '<div class="prpart"><span class="prlab">' + lab(b) + '</span><div class="propts">' + b.opts.map((o, k) => '<div class="propt"><span class="box"></span><b>' + 'ABCD'[k] + '.</b> ' + scrBlockSvg([o]) + '</div>').join('') + '</div></div>'
+      : '<div class="prline"><span>' + lab(b) + '</span><i></i></div>').join('');
+  }
+  if (spec.k === 'formula') return (room ? prBlank(Math.min(room, 12)) : '') + '<div class="prline"><span>Formule :</span><i></i></div>';
   if (spec.k === 'order') return '<p class="prnote">Numéroter les étapes dans l’ordre.</p><div class="propts">' + spec.perm.map(k => '<div class="propt"><span class="box num"></span><span>' + frOnly(spec.items[k]) + '</span></div>').join('') + '</div>';
   return (room ? prBlank(room) : '') + '<div class="prline"><span>Réponse :</span>' + (spec.pre ? '<span>' + esc(spec.pre) + '</span>' : '') + '<i></i>' + (spec.unit ? '<span>' + esc(spec.unit) + '</span>' : '') + '</div>';
 }

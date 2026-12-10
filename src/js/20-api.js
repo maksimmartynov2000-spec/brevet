@@ -7,6 +7,8 @@
      gloss(fr, ru)       — an entry of the French–Russian maths dictionary (terms, with a note)
      lex / lexf / lexn   — the word lexicon behind «нажми на слово — увидишь перевод» (src/content/lex.js)
      automatisme({...})  — an item of the ministry's list of automatismes, linked to the topics that train it
+     lecon({...})        — a short lesson «с нуля» at the start of a chapter (the tableur, Scratch): explanation, a sheet or a
+                           script to touch, two or three easy tasks
 
    Languages
      L(fr, ru) — a text of the question: French as on the exam, Russian for «Перевод».
@@ -17,7 +19,7 @@
      $$…$$ — raw TeX for the rare cases input syntax cannot express.
    Numbers in plain text: nf(3.5) → «3,5», nf(45000) → «45 000», eur(12.5) → «12,50 €».
 */
-const CHAPTERS = [], TOPICS = [], PROBLEMS = [], FICHES = [], GLOSS = [], LEXI = [], AUTOS = [];
+const CHAPTERS = [], TOPICS = [], PROBLEMS = [], FICHES = [], GLOSS = [], LEXI = [], AUTOS = [], LECONS = [];
 const L = (fr, ru) => ({ fr, ru });
 /* a text that is the same in both languages (a formula, a number) */
 const bi = t => (t && typeof t === 'object' ? t : { fr: String(t), ru: String(t) });
@@ -57,9 +59,12 @@ function fixRedac(q) {
            calc: false,          — false: без калькулятора (Partie 1), true: с калькулятором
            variants: 3,          — сколько типов заданий, gen получает vi = 0 … variants−1
            hints: ['…', '…'],    — 1–3 подсказки по-русски, от идеи к почти решению
+           inter: [2],           — типы заданий, которые решают в живой таблице или в редакторе Scratch (SHEET, SCRB, SCRX):
+                                   их нет в пробниках, стартовой проверке и на печати — там только задания «как на экзамене»
            gen(r, vi) { return { q: L(fr, ru), m | tex | fig, ans, sol: [...] }; } }) */
 function topic(def) {
-  def.kind = 'topic'; def.hints = def.hints || []; def.lvl = def.lvl || 2; def.calc = !!def.calc;
+  def.kind = 'topic'; def.hints = def.hints || []; def.lvl = def.lvl || 2; def.calc = !!def.calc; def.inter = def.inter || [];
+  def.paper = [...Array(def.variants).keys()].filter(v => !def.inter.includes(v));     /* the variants that are «as on the exam» */
   const g = def.gen;
   def.gen = function (r, vi) { const it = fixQ(g.call(def, r, vi)); if (it.calc == null) it.calc = def.calc; return it; };
   TOPICS.push(def); return def;
@@ -106,6 +111,18 @@ function lexn(forms) { LEXI.push({ f: forms, ru: '', k: 2 }); }
    — the ministry's «liste indicative d'automatismes» (octobre 2025), item by item */
 function automatisme(def) { AUTOS.push(def); return def; }
 
+/* lecon({ id: 'lc.tb.cellules', ch: 'tb', ru: 'Ячейки и адреса', fr: 'Cellules et adresses',
+           steps: [                                   — шаги по порядку; ученик открывает их кнопкой «Дальше»
+             { t: 'объяснение по-русски, «французские слова» в кавычках, формулы в $…$' },
+             { t: '…', fig: tabFig(…) | scrFig(…) },                           — с картинкой
+             { t: 'Выбери B3 и…', sheet: { sh: {…}, tg: ['B2:B6'] | free: true, cols, rows } },   — живой лист: потрогать (не проверяется)
+             { t: '…', scr: программа, start: { x, y, d } },                   — скрипт на сцене: «Запустить», «Шаг»
+             { t: '…', ed: { prog, pal: [блоки], vars: [...] } },             — редактор: собрать самому (не проверяется)
+             { task: (r) => ({ q: L(fr, ru), fig?, ans, sol: [...] }) },        — лёгкое задание: проверяется, есть решение,
+           ] })                                                                    в темы не засчитывается
+   Урок пройден — у главы отметка; это едет в коде прогресса (номер урока — в src/content/00-ids.js). */
+function lecon(def) { def.kind = 'lecon'; LECONS.push(def); return def; }
+
 /* ===================== answers ===================== */
 const N = (key, o) => Object.assign({ k: 'num', key: String(key) }, o || {});                                   /* a number; o: { unit: 'cm²', forms: ['frac'], dec: true } */
 const FRA = (f, o) => N(Fr.str(f), Object.assign({ forms: ['frac'], show: tF(f) }, o || {}));                      /* a fraction in lowest terms */
@@ -119,6 +136,14 @@ const MQ = (r, opts, c = 0) => mcqSh(r, opts, c);                               
 const MQF = (opts, c) => ({ k: 'mcq', opts, c });                                                                /* multiple choice, fixed order (A, B, C, D as printed) */
 const TF = isTrue => ({ k: 'mcq', opts: [L('Vrai', 'Верно'), L('Faux', 'Неверно')], c: isTrue ? 0 : 1 });       /* vrai / faux */
 const multi = (...ps) => ({ k: 'multi', parts: ps.map(p => ({ lab: p[0], spec: p[1] })) });                      /* several fields: multi(['$a$ =', N(3)], ['$b$ =', N(5)]) */
+/* the tableur (src/js/21-tab.js) — checked by what the formula computes, with the numbers of the sheet AND with other numbers:
+   any right form passes (=5+3*A2, =A2*3+5), a number instead of an address does not */
+const FX = (sh, at, key, o) => Object.assign({ k: 'formula', sh, at, key }, o || {});      /* type the formula of the cell at; o: { fill: 'B9' — it is then copied down to B9, fixed: [cells that are not data] } */
+const SHEET = (sh, key, tg, o) => Object.assign({ k: 'sheet', sh, key, tg }, o || {});    /* a live sheet: fill the cells tg ['B2:B9'] (key: { B2: '=…', …, B9: '=…' }); o: { cols, rows, edit, fixed } */
+/* Scratch (src/js/22-scr.js): checked by what the script does — the same drawing / the same words / the same place */
+const SCRF = (prog, key, o) => Object.assign({ k: 'scratch', mode: 'fill', prog, key, what: ['draw'] }, o || {}, { ref: (o && o.ref) || scrFill(prog, key) });   /* blanks ①②: SB.q('a'); key { a: 6 } */
+const SCRB = (start, ref, o) => Object.assign({ k: 'scratch', mode: 'build', prog: start, ref, what: ['draw'] }, o || {});    /* build the script in the editor; o: { pal: [blocks], vars, what, tests, start } */
+const SCRX = (buggy, ref, o) => Object.assign({ k: 'scratch', mode: 'fix', prog: buggy, ref, what: ['draw'] }, o || {});      /* find and fix the mistake in the editor */
 /* steps of a solution (in the right order) that the student puts in order; shown shuffled */
 function ORD(r, steps) { let perm; do perm = r.sh(steps.map((_, i) => i)); while (steps.length > 1 && perm.every((v, i) => v === i)); return { k: 'order', items: steps, perm }; }
 

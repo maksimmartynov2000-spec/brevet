@@ -1010,7 +1010,7 @@ paProb({ id: 'p2.photos', ch: 'al', lvl: 2, pts: 5,
   } });
 
 /* ---------- p2.tableur-prog : programme à deux branches, formule de tableur, forme factorisée, équation produit ---------- */
-paProb({ id: 'p2.tableur-prog', ch: 'al', lvl: 2, pts: 4,
+paProb({ id: 'p2.tableur-prog', ch: 'tb', lvl: 2, pts: 4,
   ru: 'Программа и электронная таблица', fr: 'Un programme et un tableur',
   src: 'Asie 2026 · exercice 3',
   gen(r) {

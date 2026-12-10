@@ -50,7 +50,7 @@ const ico = (k, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox=
 /* French typography, so a line never starts with « : » or « € »: no-break spaces before : ; ? ! » and after «,
    and between a number and its unit (formulas in $…$ are left as they are) */
 const FR_UNIT = /(\d) (?=(?:mm|cm|dm|km|m|g|kg|mg|t|L|mL|cL|dL|h|min|s|ms|€|%|°|ha|ans?|jours?|élèves|personnes|euros)(?![\wÀ-ÿ]))/g;
-function frTypo(s) { return String(s).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([:;?!»])/g, ' $1').replace(/« /g, '« ').replace(FR_UNIT, '$1 ')).join(''); }
+function frTypo(s) { return String(s).split(/(`[^`\n]*`|\$\$[^$]*\$\$|\$[^$]*\$)/).map((p, i) => i % 2 ? p : p.replace(/ ([:;?!»])/g, ' $1').replace(/« /g, '« ').replace(FR_UNIT, '$1 ')).join(''); }
 function bt(o, cls) {
   if (o == null) return '';
   if (typeof o === 'object' && o.fr !== o.ru) o = { fr: frTypo(o.fr), ru: o.ru };
