@@ -5,8 +5,9 @@
    step by step, arrows are «drawn by hand». The colour tells where a term came from: amber (c1) and blue (c2) —
    the arrow and the terms that came out of it. Every start — one of six scenes, at random, but not the last one
    (LS 'splash'); for checks — ?scene=1…6. Reduced motion — the last frame at once, without animation.
+   From the 5th second (and once loaded) — «Коснитесь, чтобы начать»: a touch opens the app at once.
    The automatic checks (tools/check.js, tests/pdf.js) open the app with window.__noSplash: no splash, as before. */
-const SPLASH_MS = 10000;
+const SPLASH_MS = 10000, SPLASH_TAP_MS = 5000;
 /* the scenes are timed in seconds of a 6-second plan; the real time is stretched to the 10 seconds (splashRun) */
 
 /* A row — signs separated by spaces; «sign/c1», «sign/c2» — amber, blue.
@@ -14,8 +15,10 @@ const SPLASH_MS = 10000;
    {a_b|c_d} — a fraction: numerator «a b» over denominator «c d» (signs separated by «_»).
    A point: [row, sign (or [from, to] — the middle of several), side 't' top | 'b' bottom | 'l' left | 'r' right, part of a fraction
    'n0', 'd2' (numerator / denominator, sign number)].
-   arrows: [from, to, bend, colour, start (s), duration (s), own curve { c1: [dx, dy] from the start, c2: [dx, dy] from the end }]; steps: [row, from sign, to sign (or 'n', 'bar', 'd0:1' — a part of a
-   fraction), time (s)]; gaps: space above each row; center: rows centred instead of aligned on «=»; title: when the name appears. */
+   arrows: [from, to, bend, colour, start (s), duration (s), own: a curve { c1: [dx, dy] from the start, c2: [dx, dy] from the end } and/or { out: time } — the arrow goes out at that time
+   (so that two arrows never cross on the screen)]; steps: [row, from sign, to sign (or 'n', 'bar', 'd0:1' — a part of a
+   fraction), time (s)]; gaps: space above each row; center: rows centred instead of aligned on «=»; title: when the name appears;
+   cross: arrows may cross (only Thalès; tools/check.js checks that nowhere else two arrows on the screen cross or strike a sign). */
 const SCENES = [
   { name: 'pythagore', // BC² = AB² + AC² = 3² + 4² = 25, BC = √25 = 5
     rows: ['BC ² = AB ² + AC ²', '= 3/c1 ²/c1 + 4/c2 ²/c2', '= 25', 'BC = √ 25 = 5'],
@@ -27,6 +30,7 @@ const SCENES = [
     gaps: [0, 30, 34, 30],
     arrows: [[[1, 0, 'r', 'd0'], [1, 2, 'l', 'n0'], 0, 'c1', 1.5, 0.8, { c1: [64, 10], c2: [-6, 40] }],   /* under the «=», up on its right: */
       [[1, 0, 'r', 'n0'], [1, 2, 'l', 'd0'], 0, 'c2', 2.6, 0.8, { c1: [64, -10], c2: [-6, -40] }]],  /* a line across «=» would read «≠» */
+    cross: true,   /* the only scene where two arrows cross: the cross IS the «produit en croix» (owner, 17.12.2026) */
     steps: [[0, 0, 2, 0], [1, 0, 0, 0.5], [1, 1, 2, 0.8], [2, 0, 1, 1.2], [2, 2, 'bar', 1.2], [2, 2, 'n', 2.3], [2, 2, 'd0', 3.4], [3, 0, 2, 4.1]], title: 4.9 },
   { name: 'pourcentages', // −25 %: 80 × (1 − 25/100) = 80 × (1 − 0,25) = 80 × 0,75 = 60
     rows: ['80 × ( 1 − {25|100} )', '= 80 × ( 1 − 0,25/c1 )', '= 80 × 0,75/c2', '= 60'],
@@ -37,13 +41,14 @@ const SCENES = [
     rows: ['( x + 3 ) ( 2 x − 1 )', '= 2/c1 x/c1 ²/c1 −/c1 x/c1 + 6/c2 x/c2 −/c2 3/c2', '= 2 x ² + 5 x − 3'],
     gaps: [0, 50, 28],
     arrows: [[[0, 1, 't'], [0, [6, 7], 't'], 40, 'c1', 0.6, 0.7], [[0, 1, 't'], [0, [8, 9], 't'], 64, 'c1', 1.5, 0.7],
-      [[0, 3, 'b'], [0, [6, 7], 'b'], 18, 'c2', 2.4, 0.7], [[0, 3, 'b'], [0, [8, 9], 'b'], 28, 'c2', 3.3, 0.7]],
+      [[0, 3, 'b'], [0, [6, 7], 'b'], 16, 'c2', 2.4, 0.7], [[0, 3, 'b'], [0, [8, 9], 'b'], 38, 'c2', 3.3, 0.7]],
     steps: [[0, 0, 10, 0], [1, 0, 3, 1.3], [1, 4, 5, 2.2], [1, 6, 8, 3.1], [1, 9, 10, 4.0], [2, 0, 8, 4.5]], title: 5.1 },
   { name: 'equation', // 5x − 3 = 2x + 9; 5x − 2x = 9 + 3; 3x = 12; x = 12/3 = 4
     rows: ['5 x − 3 = 2 x + 9', '5 x −/c1 2/c1 x/c1 = 9 +/c2 3/c2', '3 x = 12', 'x = {12|3} = 4'],
     gaps: [0, 56, 26, 28],
-    arrows: [[[0, [5, 6], 'b'], [1, [3, 4], 't'], 22, 'c1', 0.9, 0.8], [[0, 3, 'b'], [1, 8, 't'], 22, 'c2', 2.2, 0.8]],
-    steps: [[0, 0, 8, 0], [1, 0, 1, 0.5], [1, 2, 4, 1.7], [1, 5, 6, 1.9], [1, 7, 8, 3.0], [2, 0, 3, 3.5], [3, 0, 2, 4.0], [3, 3, 4, 4.4]], title: 4.9 },
+    /* the two arrows would cross (−2x goes to the left, +3 to the right): the amber one goes out before the blue one (owner, 17.12.2026) */
+    arrows: [[[0, [5, 6], 'b'], [1, [3, 4], 't'], 22, 'c1', 0.9, 0.8, { out: 2.0 }], [[0, 3, 'b'], [1, 8, 't'], 22, 'c2', 2.4, 0.8]],
+    steps: [[0, 0, 8, 0], [1, 0, 1, 0.5], [1, 2, 4, 1.7], [1, 5, 6, 1.9], [1, 7, 8, 3.2], [2, 0, 3, 3.6], [3, 0, 2, 4.0], [3, 3, 4, 4.4]], title: 4.9 },
   { name: 'probabilites', // 3 yellow balls and 5 blue ones: P(J) = 3/(3 + 5) = 3/8
     rows: ['●/c1 ●/c1 ●/c1 ●/c2 ●/c2 ●/c2 ●/c2 ●/c2', 'P ( J ) = {3/c1|3/c1_+_5/c2}', '= {3|8}'],
     gaps: [0, 60, 30], center: [0],
@@ -51,7 +56,7 @@ const SCENES = [
     steps: [[0, 0, 2, 0], [0, 3, 7, 0.3], [1, 0, 4, 0.7], [1, 5, 'bar', 1.0], [1, 5, 'n', 2.3], [1, 5, 'd0:1', 2.3], [1, 5, 'd2', 3.7], [2, 0, 1, 4.2]], title: 4.9 }
 ];
 
-let splashGone = false, splashScene = '';
+let splashGone = false, splashScene = '', splashFit = () => {};
 const splashWaiters = [];
 const afterSplash = fn => { if (splashGone) fn(); else splashWaiters.push(fn); };
 const splashReduce = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -158,7 +163,7 @@ function splashRun() {
   const arrows = sc.arrows.map(([a, b, h, cls, at, dur, own]) => {
     const p = pt(a), q = pt(b);
     let c1, c2;
-    if (own) { c1 = { x: p.x + own.c1[0], y: p.y + own.c1[1] }; c2 = { x: q.x + own.c2[0], y: q.y + own.c2[1] }; }   /* a curve of its own: control points from both ends */
+    if (own && own.c1) { c1 = { x: p.x + own.c1[0], y: p.y + own.c1[1] }; c2 = { x: q.x + own.c2[0], y: q.y + own.c2[1] }; }   /* a curve of its own: control points from both ends */
     else if (/[tb]/.test(p.side) && /[tb]/.test(q.side)) {
       const dy1 = p.side === 't' ? -h : h, dy2 = q.side === 't' ? -h : h;
       c1 = { x: p.x + (q.x - p.x) * 0.12, y: p.y + dy1 }; c2 = { x: q.x - (q.x - p.x) * 0.12, y: q.y + dy2 };
@@ -172,15 +177,27 @@ function splashRun() {
     const ang = Math.atan2(q.y - c2.y, q.x - c2.x), Lh = 11, sp = 0.5;
     const e = k => `${f1(q.x - Lh * Math.cos(ang + k))} ${f1(q.y - Lh * Math.sin(ang + k))}`;
     const head = mk('path', { class: 'arr ' + cls, d: `M${e(-sp)} L${f1(q.x)} ${f1(q.y)} L${e(sp)}` });
-    return { line, head, at, dur };
+    return { line, head, at, dur, out: own && own.out };
   });
   /* the frame: what was drawn, with a margin; the unit is the same in every scene (340 units = the width of the splash) */
   const bb = g.getBBox(), pad = 10;
   const vb = [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad];
   svg.setAttribute('viewBox', vb.map(f1).join(' '));
-  svg.style.width = Math.min(108, vb[2] / 340 * 100).toFixed(1) + '%';
+  splashFit = () => {
+    /* as large as the screen allows: the width of the screen, the height without the title, the bar and the hint;
+       a sign of 50 units — not larger than ~52 px on a phone and ~80 px on a tablet */
+    const sp = document.getElementById('splash'), cs = getComputedStyle(sp);
+    const W = sp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = sp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.max(0.25, Math.min(W * 0.92 / vb[2], (H - (H < 500 ? 200 : 230)) / vb[3], Math.max(1, Math.min(1.6, W / 380))));
+    svg.style.width = (vb[2] * k).toFixed(0) + 'px'; svg.style.height = (vb[3] * k).toFixed(0) + 'px'; svg.style.maxHeight = 'none';
+  };
+  splashFit(); addEventListener('resize', splashFit);
   const title = document.getElementById('spTitle'), sub = document.getElementById('spSub');
-  if (splashReduce() || typeof svg.animate !== 'function') return;
+  if (splashReduce() || typeof svg.animate !== 'function') {
+    /* the last frame: an arrow that goes out is not there */
+    for (const a of arrows) if (a.out) a.line.style.opacity = a.head.style.opacity = '0';
+    return;
+  }
   /* the plan is 6 seconds long; it is stretched to what is left of the 10 seconds (the scripts take a moment to load) */
   const TS = Math.max(1.2, Math.min(SPLASH_MS / 6000, (SPLASH_MS - performance.now() - 300) / 6000));
   const T = s => s * TS * 1000;
@@ -194,6 +211,7 @@ function splashRun() {
     a.line.style.opacity = a.head.style.opacity = '0';
     a.line.animate([{ strokeDashoffset: Ll, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: T(a.dur), delay: T(a.at), easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' });
     a.head.animate([{ strokeDashoffset: H, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 300, delay: T(a.at + a.dur), easing: 'ease-out', fill: 'forwards' });
+    if (a.out) for (const el of [a.line, a.head]) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: T(a.out), easing: 'ease-in', fill: 'forwards' });
   }
   for (const [ri, i, j, at] of sc.steps) {
     const r = rows[ri];
@@ -216,13 +234,14 @@ function splashStart() {
 }
 function splashHide() {
   const el = document.getElementById('splash');
-  const finish = () => {
+  const finish = (now) => {
     if (splashGone) return;
     splashGone = true;
+    removeEventListener('resize', splashFit);
     if (el) {
       const reduce = splashReduce();
       el.classList.add('loaded');
-      setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce ? 0 : 200);
+      setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), reduce ? 0 : 500); }, reduce || now === true ? 0 : 200);
     }
     splashWaiters.splice(0).forEach(fn => { try { fn(); } catch (e) { /* not important */ } });
   };
@@ -231,7 +250,19 @@ function splashHide() {
   const loaded = new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
   const icon = new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = 'icon-192.png'; });   /* the icon — into the browser's cache */
-  const minTime = new Promise(r => setTimeout(r, Math.max(0, SPLASH_MS - performance.now())));
-  Promise.all([loaded, fonts, icon, minTime]).then(finish, finish);
+  const after = ms => new Promise(r => setTimeout(r, Math.max(0, ms - performance.now())));
+  const ready = Promise.all([loaded, fonts, icon]);
+  ready.then(() => after(SPLASH_MS)).then(finish, finish);
   setTimeout(finish, 15000);   /* whatever happens, the splash does not stay for ever */
+  /* «Коснитесь, чтобы начать» (owner, 17.12.2026): once everything has loaded and not before the 5th second; a touch opens the app
+     at once. Before that a touch does nothing. Without a touch the splash goes by itself at 10 seconds. */
+  ready.then(() => after(SPLASH_TAP_MS)).then(() => {
+    if (splashGone || !el) return;
+    el.classList.add('tap');
+    /* «click», not «pointerup»: the click of this very touch lands on the splash, not on a button of the app under it */
+    const go = e => { if (e.type === 'keydown' && !/^(Enter| |Escape)$/.test(e.key)) return; e.preventDefault(); finish(true); };
+    el.addEventListener('click', go);
+    addEventListener('keydown', go);
+    afterSplash(() => removeEventListener('keydown', go));
+  });
 }

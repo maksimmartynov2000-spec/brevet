@@ -589,10 +589,15 @@ const textSizes = (page) => page.evaluate(() => {
       const sp = document.getElementById('splash'); if (!sp) return null;
       const r = sp.getBoundingClientRect(), g = document.querySelector('#spEx g'), svg = document.getElementById('spEx');
       const sr = svg.getBoundingClientRect(), t = document.getElementById('spTitle').getBoundingClientRect(), b = document.querySelector('#splash .sp-bar').getBoundingClientRect();
-      const bg = getComputedStyle(sp).backgroundColor;
+      const bg = getComputedStyle(sp).backgroundColor, tap = document.getElementById('spTap').getBoundingClientRect(), inn = sp.querySelector('.sp-in').getBoundingClientRect();
+      const subEl = document.getElementById('spSub'), sub = getComputedStyle(subEl), titleEl = document.getElementById('spTitle');
+      const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const l1 = lum(sub.color), l2 = lum(bg), contrast = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       return { full: r.top <= 0 && r.left <= 0 && r.bottom >= innerHeight && r.right >= innerWidth, solid: !/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) && bg !== 'transparent',
         scene: svg.dataset.scene, rows: g ? g.querySelectorAll('text').length : 0,
-        inside: sr.width > 120 && sr.left >= 0 && sr.right <= innerWidth && sr.top >= 0 && b.bottom <= innerHeight && sr.bottom <= t.top + 1 && t.bottom <= b.top,
+        inside: sr.width > 80 && sr.left >= 0 && sr.right <= innerWidth && sr.top >= 0 && b.bottom <= innerHeight && sr.bottom <= t.top + 1 && t.bottom <= b.top && tap.bottom <= innerHeight - 8,
+        centre: Math.abs((inn.top + inn.bottom) / 2 - innerHeight / 2) <= innerHeight * 0.06, share: inn.height / innerHeight, wide: sr.width / innerWidth,
+        sub: parseFloat(sub.fontSize) >= 13 && contrast >= 4.5, oneLine: titleEl.getBoundingClientRect().height < parseFloat(getComputedStyle(titleEl).fontSize) * 1.6,
         anims: document.getAnimations().filter((a) => a.playState === 'running' && sp.contains(a.effect && a.effect.target)).length };
     };
     /* every scene on every size, light and dark, final frame (reduced motion) */
@@ -609,6 +614,9 @@ const textSizes = (page) => page.evaluate(() => {
           if (!f.full || !f.solid) bad.push(n + ': фон не на весь экран');
           if (!f.inside) bad.push(n + ': не помещается');
           if (f.anims) bad.push(n + ': есть анимация при уменьшении движения');
+          if (!f.centre) bad.push(n + ': не по центру по вертикали');
+          if (!f.sub || !f.oneLine) bad.push(n + ': подпись мелкая или бледная / название не в одну строку');
+          if (h > w && h >= 800 && f.share < 0.5 && f.wide < 0.85) bad.push(n + ': сцена мелкая (' + Math.round(f.share * 100) + '% высоты)');
           if ((w === 393 || w === 834) && h > w) await page.screenshot({ path: path.join(WORK, `splash-${n}-${w}x${h}-${scheme}.png`) });
           else if (n === 1 || n === 6) await page.screenshot({ path: path.join(WORK, `splash-${n}-${w}x${h}-${scheme}.png`) });
         }
@@ -645,6 +653,18 @@ const textSizes = (page) => page.evaluate(() => {
           const first = []; sc.steps.forEach(([ri, , , t]) => { first[ri] = Math.min(first[ri] === undefined ? 99 : first[ri], t); });
           first.forEach((t, ri) => { if (ri && t < first[ri - 1]) bad.push('строка ' + (ri + 1) + ' раньше строки ' + ri); });
           if (sc.steps.some((s) => s[3] >= sc.title)) bad.push('шаг после названия');
+          /* geometry: arrows visible at the same time do not cross; an arrow does not go through a sign */
+          const lines = [...g.querySelectorAll('path.arr')].filter((_, k) => k % 2 === 0);
+          const pts = lines.map((p) => { const L = p.getTotalLength(); return Array.from({ length: 81 }, (_, k) => p.getPointAtLength(L * k / 80)); });
+          const crossSeg = (a, b, c, d) => { const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+          const live = sc.arrows.map((a) => [a[4], a[6] && a[6].out !== undefined ? a[6].out : 99]);
+          for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+            if (sc.cross || live[i][1] <= live[j][0] || live[j][1] <= live[i][0]) continue;
+            let x = false; for (let a = 0; a < 80 && !x; a++) for (let b = 0; b < 80 && !x; b++) x = crossSeg(pts[i][a], pts[i][a + 1], pts[j][b], pts[j][b + 1]);
+            if (x) bad.push('стрелки ' + (i + 1) + ' и ' + (j + 1) + ' пересекаются');
+          }
+          const signs = [...g.querySelectorAll('text, circle')].map((el) => { const b = el.getBBox(), m = el.tagName === 'circle' ? 1 : 0.22; return { x1: b.x + 2, x2: b.x + b.width - 2, y1: b.y + b.height * m * (el.tagName === 'circle' ? 0 : 1), y2: b.y + b.height * (1 - m * (el.tagName === 'circle' ? 0 : 1)), t: el.textContent || '●' }; });
+          pts.forEach((P, i) => { const hit = new Set(); P.slice(8, 73).forEach((p) => signs.forEach((q) => { if (p.x > q.x1 && p.x < q.x2 && p.y > q.y1 && p.y < q.y2) hit.add(q.t); })); if (hit.size) bad.push('стрелка ' + (i + 1) + ' перечёркивает «' + [...hit].join(' ') + '»'); });
           return bad;
         }, n);
         ok(!r.length, `сцена ${n}: все знаки по шагам, термы — в момент прихода стрелки ${r.join('; ')}`);
@@ -657,6 +677,30 @@ const textSizes = (page) => page.evaluate(() => {
           await page.locator('#splash .sp-in').screenshot({ path: path.join(WORK, `splash-steps-${n}-${String(t).replace('.', '_')}.png`) });
         }
       }
+      ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+      await ctx.close();
+    }
+    /* «Коснитесь, чтобы начать»: not before the 5th second; before — a touch does nothing; after — opens the app at once */
+    {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+      const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+      await page.goto(url + '?scene=5'); await page.waitForTimeout(3000);
+      const hint = () => page.evaluate(() => { const s = document.getElementById('splash'); return s ? +getComputedStyle(document.getElementById('spTap')).opacity : -1; });
+      ok(await hint() === 0, '3 с — надписи «Коснитесь, чтобы начать» нет');
+      await page.tap('#splash', { position: { x: 196, y: 600 } }); await page.waitForTimeout(400);
+      ok(await page.evaluate(() => !!document.getElementById('splash') && !window.__upd.splashGone()), 'касание до 5-й секунды ничего не делает');
+      await page.waitForFunction(() => document.getElementById('splash') && document.getElementById('splash').classList.contains('tap'), null, { timeout: 4000 }).catch(() => {});
+      const tAt = await page.evaluate(() => performance.now());
+      await page.waitForTimeout(700);
+      ok(tAt >= 5000 && await hint() > 0.9, 'надпись появилась на ' + (tAt / 1000).toFixed(1) + ' с (не раньше 5-й)');
+      await page.screenshot({ path: path.join(WORK, 'splash-tap.png') });
+      const before = await page.evaluate(() => location.hash);
+      await page.tap('#splash', { position: { x: 196, y: 600 } });
+      await page.waitForTimeout(150);
+      ok(await page.evaluate(() => window.__upd.splashGone() && document.getElementById('splash').classList.contains('done')), 'касание — заставка сразу уходит');
+      await page.waitForTimeout(700);
+      ok(await page.evaluate(() => !document.getElementById('splash')) && await page.evaluate(() => location.hash) === before, 'приложение открыто, касание не нажало ничего под заставкой');
+      ok(await page.evaluate(() => performance.now()) < 9000, 'и раньше 10 секунд');
       ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
       await ctx.close();
     }
