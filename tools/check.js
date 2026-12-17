@@ -625,6 +625,41 @@ const textSizes = (page) => page.evaluate(() => {
       ok(new Set(seen).size >= 4, 'за 14 запусков — разные сцены (' + new Set(seen).size + ' из 6)');
       await ctx.close();
     }
+    /* every sign of a scene appears by its own step (none is there from the start); each arrow brings its terms
+       exactly when it lands; arrows one after another; rows top to bottom. Frames of each scene — splash-steps-N-T.png */
+    {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+      const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+      for (let n = 1; n <= 6; n++) {
+        await page.goto(url + '?scene=' + n); await page.waitForFunction(() => document.getAnimations().length > 3, null, { timeout: 3000 }).catch(() => {});
+        const r = await page.evaluate((n) => {
+          const sc = SCENES[n - 1], bad = [], g = document.querySelector('#spEx g');
+          const still = [...g.children].filter((el) => !el.getAnimations().length);
+          if (still.length) bad.push('без шага: ' + still.map((el) => el.textContent || el.tagName).join(' '));
+          const ts = sc.steps.map((s) => s[3]);
+          sc.arrows.forEach((a, k) => {
+            const end = +(a[4] + a[5]).toFixed(3);
+            if (!ts.some((t) => Math.abs(t - end) < 1e-6)) bad.push('стрелка ' + (k + 1) + ' пришла в ' + end + ', а терм — нет');
+            if (k && a[4] < sc.arrows[k - 1][4] + sc.arrows[k - 1][5] - 1e-6) bad.push('стрелки ' + k + ' и ' + (k + 1) + ' рисуются одновременно');
+          });
+          const first = []; sc.steps.forEach(([ri, , , t]) => { first[ri] = Math.min(first[ri] === undefined ? 99 : first[ri], t); });
+          first.forEach((t, ri) => { if (ri && t < first[ri - 1]) bad.push('строка ' + (ri + 1) + ' раньше строки ' + ri); });
+          if (sc.steps.some((s) => s[3] >= sc.title)) bad.push('шаг после названия');
+          return bad;
+        }, n);
+        ok(!r.length, `сцена ${n}: все знаки по шагам, термы — в момент прихода стрелки ${r.join('; ')}`);
+        /* frames: the animations stopped at given moments of the plan */
+        for (const t of [0.3, 1.0, 1.8, 2.5, 3.2, 3.9, 4.6, 6]) {
+          await page.evaluate((t) => {
+            const title = document.getElementById('spTitle').getAnimations()[0], TS = title.effect.getTiming().delay / (SCENES.find((s) => s.name === document.getElementById('spEx').dataset.scene).title * 1000);
+            document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t * TS * 1000; });
+          }, t);
+          await page.locator('#splash .sp-in').screenshot({ path: path.join(WORK, `splash-steps-${n}-${String(t).replace('.', '_')}.png`) });
+        }
+      }
+      ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+      await ctx.close();
+    }
     /* with motion: steps by time, 10 seconds, then the app */
     {
       const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
