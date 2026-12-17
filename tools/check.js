@@ -180,6 +180,27 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
+  /* a small phone (360 px): no question is wider than the screen; a table that does not fit whole scrolls inside its frame
+     and has the hint under it (a cut exactly at a column border looks complete) */
+  if (!QUICK && want('narrow')) {
+    console.log('Все темы на маленьком телефоне (360 px):');
+    const [ctx, page, errs] = await open(Object.assign({}, PHONE, { viewport: { width: 360, height: 640 } })); await signIn(page, 'Тест');
+    const wide = [], noHint = []; let cut = 0;
+    for (const [id] of info.t) {
+      for (let k = 0; k < 6; k++) {
+        if (k === 0) await nav(page, '#/t/' + id, 80); else { await page.evaluate(() => newQuestion(true)); await page.waitForTimeout(40); }
+        const r = await page.evaluate(() => { const t = [...document.querySelectorAll('#app .xls, #app .figw table.pblk')], hint = (e) => !!(e.nextElementSibling && e.nextElementSibling.classList.contains('cuth')), c = (e) => e.scrollWidth > e.clientWidth + 1;
+          return { sw: document.documentElement.scrollWidth, cut: t.filter(c).length, bad: t.filter((e) => c(e) !== hint(e)).length }; });
+        if (r.sw > 360) wide.push(id + ' ' + r.sw); if (r.bad) noHint.push(id); cut += r.cut;
+      }
+    }
+    for (const id of info.p) { await nav(page, '#/pb/' + id, 120); const sw = await page.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) wide.push(id + ' ' + sw); }
+    ok(!wide.length, `темы и задачи не шире экрана (${info.t.length} тем × 6, ${info.p.length} задач) ${wide.slice(0, 6).join('; ')}`);
+    ok(!noHint.length, `таблица не помещается целиком — под ней подсказка «сдвиньте влево» (таких было ${cut}) ${[...new Set(noHint)].slice(0, 6).join(', ')}`);
+    ok(!errs.length, `без ошибок JS ${errs.slice(0, 3).join('; ')}`);
+    await ctx.close();
+  }
+
   if (want('login')) {
     console.log('Вход, ответы, пробник:');
     const [ctx, page, errs] = await open();

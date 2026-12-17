@@ -151,6 +151,22 @@ function shell(html, cls) {
   hideKb(); window.scrollTo(0, 0);
 }
 
+/* ---------- a table of the question wider than the screen (a small phone) ----------
+   It scrolls inside its frame (style.css), and a cut exactly at a column border looks complete — a student would miss columns.
+   So under such a table — a hint. Watches every screen (training, problems, mock exams, lessons) and the turn of the device. */
+function markCut() {
+  $$('#app .xls, #app .figw table.pblk').forEach(el => {
+    if (el.closest('.pdfpg')) return;   /* a PDF page has no hints */
+    const cut = el.scrollWidth > el.clientWidth + 1, nx = el.nextElementSibling, has = !!(nx && nx.classList.contains('cuth'));
+    if (cut && !has) el.insertAdjacentHTML('afterend', '<div class="cuth" aria-hidden="true">Таблица шире экрана — сдвиньте её влево, там ещё столбцы →</div>');
+    else if (!cut && has) nx.parentNode.removeChild(nx);
+  });
+}
+let cutQ = 0;
+const cutSoon = () => { if (!cutQ) cutQ = requestAnimationFrame(() => { cutQ = 0; markCut(); }); };
+if (window.MutationObserver) new MutationObserver(cutSoon).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+addEventListener('resize', cutSoon);
+
 /* ---------- router ---------- */
 const ROUTES = [];   /* [regexp, view(match)] — filled by the screens */
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
