@@ -90,6 +90,9 @@ const textSizes = (page) => page.evaluate(() => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
+  /* the splash (src/js/93-splash.js) is skipped in the checks; the «splash» section opens it on purpose ({ splash: true }) */
+  const newCtx = browser.newContext.bind(browser);
+  browser.newContext = async (o) => { const { splash, ...rest } = o || {}; const c = await newCtx(rest); if (!splash) await c.addInitScript(() => { window.__noSplash = true; }); return c; };
   put('2026-01-01·aaaaaaaa');
   const open = async (opts) => { const c = await browser.newContext(opts || PHONE); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e))); await p.goto(url); await p.waitForTimeout(300); return [c, p, errs]; };
   const nav = async (page, hash, ms) => { await page.goto(url + hash); await page.waitForTimeout(ms || 220); };
@@ -576,6 +579,73 @@ const textSizes = (page) => page.evaluate(() => {
     }
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
     await ctx.close();
+  }
+
+  if (want('splash')) {
+    console.log('Заставка:');
+    const NAMES = ['pythagore', 'thales', 'pourcentages', 'developper', 'equation', 'probabilites'];
+    const SIZES = QUICK ? [[393, 852], [834, 1194]] : [[393, 852], [834, 1194], [1194, 834], [744, 1133], [360, 640], [852, 393], [1440, 900]];
+    const frame = () => {
+      const sp = document.getElementById('splash'); if (!sp) return null;
+      const r = sp.getBoundingClientRect(), g = document.querySelector('#spEx g'), svg = document.getElementById('spEx');
+      const sr = svg.getBoundingClientRect(), t = document.getElementById('spTitle').getBoundingClientRect(), b = document.querySelector('#splash .sp-bar').getBoundingClientRect();
+      const bg = getComputedStyle(sp).backgroundColor;
+      return { full: r.top <= 0 && r.left <= 0 && r.bottom >= innerHeight && r.right >= innerWidth, solid: !/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) && bg !== 'transparent',
+        scene: svg.dataset.scene, rows: g ? g.querySelectorAll('text').length : 0,
+        inside: sr.width > 120 && sr.left >= 0 && sr.right <= innerWidth && sr.top >= 0 && b.bottom <= innerHeight && sr.bottom <= t.top + 1 && t.bottom <= b.top,
+        anims: document.getAnimations().filter((a) => a.playState === 'running' && sp.contains(a.effect && a.effect.target)).length };
+    };
+    /* every scene on every size, light and dark, final frame (reduced motion) */
+    for (const scheme of ['light', 'dark']) {
+      for (const [w, h] of SIZES) {
+        const ctx = await browser.newContext({ splash: true, viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+        const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+        const bad = [];
+        for (let n = 1; n <= 6; n++) {
+          await page.goto(url + '?scene=' + n); await page.waitForTimeout(250);
+          const f = await page.evaluate(frame);
+          if (!f) { bad.push(n + ': нет заставки'); continue; }
+          if (f.scene !== NAMES[n - 1] || !f.rows) bad.push(n + ': сцена ' + f.scene);
+          if (!f.full || !f.solid) bad.push(n + ': фон не на весь экран');
+          if (!f.inside) bad.push(n + ': не помещается');
+          if (f.anims) bad.push(n + ': есть анимация при уменьшении движения');
+          if ((w === 393 || w === 834) && h > w) await page.screenshot({ path: path.join(WORK, `splash-${n}-${w}x${h}-${scheme}.png`) });
+          else if (n === 1 || n === 6) await page.screenshot({ path: path.join(WORK, `splash-${n}-${w}x${h}-${scheme}.png`) });
+        }
+        ok(!bad.length && !errs.length, `${w}×${h} ${scheme === 'dark' ? 'тёмная' : 'светлая'}: 6 сцен на месте, на весь экран, без анимации ${bad.concat(errs).slice(0, 3).join('; ')}`);
+        await ctx.close();
+      }
+    }
+    /* a new scene each time, never the same twice in a row */
+    {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      const page = await ctx.newPage(); const seen = [];
+      for (let k = 0; k < 14; k++) { await page.goto(url); await page.waitForTimeout(150); seen.push(await page.evaluate(() => document.getElementById('spEx').dataset.scene)); }
+      ok(seen.every((s, i) => s && (!i || s !== seen[i - 1])), 'сцена каждый раз другая (не та же, что в прошлый раз): ' + seen.join(' '));
+      ok(new Set(seen).size >= 4, 'за 14 запусков — разные сцены (' + new Set(seen).size + ' из 6)');
+      await ctx.close();
+    }
+    /* with motion: steps by time, 10 seconds, then the app */
+    {
+      const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+      const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+      await page.goto(url + '?scene=1');
+      await page.waitForTimeout(1500);
+      const early = await page.evaluate(() => ({ anims: document.getAnimations().length, title: +getComputedStyle(document.getElementById('spTitle')).opacity }));
+      ok(early.anims > 5 && early.title < 0.5, 'анимация идёт, название ещё не показано');
+      await page.screenshot({ path: path.join(WORK, 'splash-anim-1.5s.png') });
+      await page.waitForTimeout(7300);
+      ok(await page.evaluate(() => !!document.getElementById('splash') && !window.__upd.splashGone()), '8,8 с — заставка ещё на экране');
+      ok(await page.evaluate(() => +getComputedStyle(document.getElementById('spTitle')).opacity > 0.9), 'к концу — название приложения на экране');
+      await page.screenshot({ path: path.join(WORK, 'splash-anim-8.8s.png') });
+      await page.waitForFunction(() => !document.getElementById('splash'), null, { timeout: 7000 }).catch(() => {});
+      const t = await page.evaluate(() => performance.now());
+      ok(await page.evaluate(() => !document.getElementById('splash') && window.__upd.splashGone()), 'заставка ушла (' + (t / 1000).toFixed(1) + ' с)');
+      ok(t >= 10000 && t < 13000, 'держится 10 секунд, не дольше нужного');
+      ok(await page.evaluate(() => document.querySelector('#app').children.length > 0), 'под ней загрузился первый экран');
+      ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+      await ctx.close();
+    }
   }
 
   if (want('upd')) {

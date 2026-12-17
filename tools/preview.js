@@ -19,7 +19,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: W, height: 852 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce', colorScheme: DARK ? 'dark' : 'light' });
+  const ctx = await b.newContext({ viewport: { width: W, height: 852 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce', colorScheme: DARK ? 'dark' : 'light' }); await ctx.addInitScript(() => { window.__noSplash = true; });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto('file://' + HTML); await p.waitForTimeout(300);
