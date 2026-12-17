@@ -132,6 +132,9 @@ const layoutCheck = (page, key) => page.evaluate((k) => {
   const url = 'http://127.0.0.1:' + server.address().port + '/';
   /* without a UTF-8 locale Chromium on Linux names a download with Cyrillic letters «download» */
   const browser = await chromium.launch({ env: Object.assign({}, process.env, { LANG: process.env.LANG || 'C.UTF-8' }) });
+  /* the splash (src/js/93-splash.js) is skipped in the checks; the «splash» section opens it on purpose ({ splash: true }) */
+  const newCtx = browser.newContext.bind(browser);
+  browser.newContext = async (o) => { const { splash, ...rest } = o || {}; const c = await newCtx(rest); if (!splash) await c.addInitScript(() => { window.__noSplash = true; }); return c; };
   const IPHONE = { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce', acceptDownloads: true };
   const topic = 'f:' + [0, 1, 2, 0, 1, 2, 0, 1].map((v, i) => 'nc.frac-addsub,' + v + ',' + (i + 1).toString(36)).join(';');
   /* a mixed sheet with what is hard to draw: roots, powers, scientific notation, figures, graphs, tables, spreadsheets, Scratch scripts */

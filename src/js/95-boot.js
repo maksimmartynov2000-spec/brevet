@@ -76,6 +76,7 @@ function autoSignIn() {
   return ask ? null : openProfile(p.id);
 }
 function boot() {
+  splashHide();
   applyTheme();
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   $('#abBack').onclick = goBack;
@@ -87,10 +88,9 @@ function boot() {
   autoSignIn();
   scrxWatch();
   route();
-  const sp = $('#splash'); if (sp) { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }
   if (UPD_ON) {
     const was = updGet();
-    if (was && was.to === BUILD) { updPut(null); setTimeout(() => toast('Приложение обновлено'), 500); }
+    if (was && was.to === BUILD) { updPut(null); afterSplash(() => setTimeout(() => toast('Приложение обновлено'), 300)); }
     if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine */ } }
     setTimeout(() => updCheck(true), 1500);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
@@ -104,7 +104,7 @@ function boot() {
 boot();
 
 /* for the automatic checks (tools/check.js, tests/) */
-window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy };
+window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy, splashGone: () => splashGone, get scene() { return splashScene; } };
 window.__brevet = { TOPICS, PROBLEMS, CHAPTERS, get DB() { return DB; }, go, route, newExam, handIn, record, mkRng, grade, keyInput, gradeField,
   quiet() { QUIET = true; CELE.length = 0; $$('.cele').forEach(e => e.remove()); },
   /* a given question on screen: topic id, type number, seed — for tools/preview.js and for finding a reported task */
