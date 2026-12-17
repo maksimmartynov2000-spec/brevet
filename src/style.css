@@ -621,6 +621,9 @@ details.rv .sol{margin-top:8px}
 .figw{max-width:460px;width:100%}
 .figw:has(.scrs){max-width:none}.figw:has(.scrs)>:not(.scrs){max-width:340px}   /* several Scratch scripts side by side; the other pictures keep their size */
 .figw table.pblk{max-width:100%}
+/* a table of values wider than a small phone scrolls inside its frame (the page does not move sideways) — and a hint under it (markCut, 40-ui.js) */
+.figw table.pblk{display:block;width:max-content;overflow-x:auto;overscroll-behavior-x:contain}
+.cuth{font-size:13px;color:var(--muted);margin:4px 0 2px;line-height:1.35}
 .fig{width:100%;height:auto;display:block;overflow:visible}
 .fig text,.fig .ftx{font-family:var(--f-body);font-size:15px;fill:var(--ink)}
 .fig .ftm{font-size:13px;fill:var(--muted)}
@@ -644,6 +647,8 @@ details.rv .sol{margin-top:8px}
 .ordpool{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}
 .ordit{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16.5px;cursor:pointer;min-height:48px}
 .ordit .l{flex:0 0 26px;height:26px;border-radius:6px;display:grid;place-items:center;font-size:13.5px;font-weight:600;background:var(--accent);color:var(--on-accent)}
+/* a long formula in a step may break after «=» or a sign (on a small phone it would be wider than the screen) */
+.ordit .nw{white-space:normal}
 .ordit.on{border-color:var(--accent-ink);background:var(--accent-soft)}
 .ordit.right{border-color:var(--ok);background:var(--ok-soft)}.ordit.right .l{background:var(--ok)}
 .ordit.wrong{border-color:var(--bad);background:var(--bad-soft)}.ordit.wrong .l{background:var(--bad)}
@@ -811,6 +816,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .prfoot{display:flex;justify-content:space-between;font-size:.78em;color:#7b8290;margin-top:14px;border-top:1px solid #c9ccd2;padding-top:4px}
 .prbreak{break-after:page;page-break-after:always;height:0}
 @media print{
+  .xls,.figw table.pblk{overflow:visible!important}.cuth{display:none!important}
   @page{size:A4;margin:14mm 14mm 15mm}
   :root,:root[data-theme="dark"],:root:not([data-theme="light"]){--paper:#fff;--card:#fff;--ink:#16181d;color-scheme:light}
   html,body{background:#fff!important;color:#16181d!important}
@@ -871,13 +877,15 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .pdfpg table.pblk th{font-size:13.5px;max-width:150px}
 .pdfpg table.pblk.tx{font-size:15.5px}
 .pdfpg table.pblk.nohead th{font-size:15.5px;max-width:150px}
+.pdfpg .xls,.pdfpg .figw table.pblk{overflow:visible}
 .pdfpg .xgrid{font-size:15px}
 .pdfpg .xgrid th:not(.xc):not(.xr),.pdfpg .xgrid td{padding:6px 8px}
 .pdfpg .xgrid td{max-width:150px}
 
 /* ===================== v4: the tableur and Scratch (src/js/46-sheet.js, 47-scr-ed.js) ===================== */
 /* --- a sheet: the picture of a question and the live sheet --- */
-.xls{display:inline-block;max-width:100%;font-variant-numeric:tabular-nums}
+/* a sheet wider than the screen (many columns on a phone) scrolls inside its frame, the page does not move sideways */
+.xls{display:inline-block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;vertical-align:top;font-variant-numeric:tabular-nums}
 .xbar{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--chip);padding:4px 6px;font-size:15px;min-width:0}
 .xnm{font-family:var(--f-mono);font-weight:600;min-width:2.6em;text-align:center;padding:2px 6px;border-radius:5px;background:var(--card);border:1px solid var(--line);font-size:14.5px}
 .xfx{font-style:italic;font-family:var(--f-display);color:var(--muted);padding:0 2px}
@@ -899,6 +907,11 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .xgrid td.sel{box-shadow:inset 0 0 0 2px var(--accent-ink)}
 .xgrid td.er{color:var(--bad);font-weight:600}
 .xls.xf .xgrid td{white-space:nowrap}
+/* on a phone a picture of a sheet must fit whole (a cut exactly at a column border looks complete — a student would miss columns):
+   smaller padding and 14 px, as table.pblk; scrolling inside the frame stays only as the last resort */
+@media (max-width:430px){.xls .xgrid th:not(.xc):not(.xr),.xls .xgrid td{padding:5px 4px;min-width:0}.xls .xgrid th.xr{padding:4px 3px;min-width:22px}.xls .xgrid td{font-size:14px}.xls .xgrid td.fm{font-size:12.5px}
+  /* a PDF page is the same on every device: the sizes of a wide screen */
+  .pdfpg .xls .xgrid th:not(.xc):not(.xr),.pdfpg .xls .xgrid td{padding:6px 8px;min-width:30px}.pdfpg .xls .xgrid th.xr{padding:4px 6px;min-width:28px}.pdfpg .xls .xgrid td{font-size:15px}.pdfpg .xls .xgrid td.fm{font-size:13.5px}}
 @media (max-width:430px){.xgrid{font-size:14px}.xgrid th,.xgrid td{padding:5px 6px}.xgrid td{max-width:118px}}
 .xlive{display:flex;flex-direction:column;gap:0;max-width:100%;min-width:min(100%,330px);width:fit-content}
 .xlive.wide{width:auto}
