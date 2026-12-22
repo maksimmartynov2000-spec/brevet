@@ -1,14 +1,16 @@
-/* ===================== THE SPLASH (owner's decision of 17.12.2026, as in «Algebra Basics») =====================
-   Shown at every start: it is in the markup (src/page.html), before any script. It stays 10 seconds from the start of
-   loading and until everything has loaded (fonts, icons, the first screen under it), then fades out.
+/* ===================== THE SPLASH (owner's decisions of 17.12.2026 and 22.12.2026) =====================
+   Shown at the first start of the day: it is in the markup (src/page.html), before any script; at the next starts of the same day
+   a small script in <head> hides it (LS 'splashday'), and the app opens at once — also after a self-update.
+   It lies on a French copybook ruling (Seyès), stays 6 seconds from the start of loading and until everything has loaded
+   (fonts, icons, the first screen under it), then fades out. A touch skips it at any moment, from the very start.
    A scene is a short solution «как в тетради»: rows one under another, the «=» signs in one column, signs appear
    step by step, arrows are «drawn by hand». The colour tells where a term came from: amber (c1) and blue (c2) —
-   the arrow and the terms that came out of it. Every start — one of six scenes, at random, but not the last one
-   (LS 'splash'); for checks — ?scene=1…6. Reduced motion — the last frame at once, without animation.
-   From the 5th second (and once loaded) — «Коснитесь, чтобы начать»: a touch opens the app at once.
-   The automatic checks (tools/check.js, tests/pdf.js) open the app with window.__noSplash: no splash, as before. */
-const SPLASH_MS = 10000, SPLASH_TAP_MS = 5000;
-/* the scenes are timed in seconds of a 6-second plan; the real time is stretched to the 10 seconds (splashRun) */
+   the arrow and the terms that came out of it. One of six scenes, at random, but not the last one
+   (LS 'splash'); for checks — ?scene=1…6 (shown at any time). Reduced motion — the last frame at once, without animation.
+   The automatic checks (tools/check.js, tests/pdf.js) open the app with window.__noSplash: no splash. */
+const SPLASH_MS = 6000;
+const splashDay = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-'); };   /* the same as in <head> of page.html */
+/* the scenes are timed in seconds of a 6-second plan; the real time is fitted to what is left of the 6 seconds after loading (splashRun) */
 
 /* A row — signs separated by spaces; «sign/c1», «sign/c2» — amber, blue.
    x — the unknown (italic); + − = × — operators; ( ) — brackets; ² — a square; √ — a root over the next sign; ● — a ball;
@@ -198,8 +200,8 @@ function splashRun() {
     for (const a of arrows) if (a.out) a.line.style.opacity = a.head.style.opacity = '0';
     return;
   }
-  /* the plan is 6 seconds long; it is stretched to what is left of the 10 seconds (the scripts take a moment to load) */
-  const TS = Math.max(1.2, Math.min(SPLASH_MS / 6000, (SPLASH_MS - performance.now() - 300) / 6000));
+  /* the plan is 6 seconds long; the scripts take a moment to load, so it goes a little faster */
+  const TS = Math.max(.7, Math.min(1, (SPLASH_MS - performance.now() - 250) / 6000));
   const T = s => s * TS * 1000;
   const fade = (els, at, dy) => els.forEach((el, k) => el.animate([{ opacity: 0, transform: `translateY(${dy === undefined ? 8 : dy}px)` }, { opacity: 1, transform: 'none' }],
     { duration: 600, delay: T(at + k * 0.06), easing: 'ease-out', fill: 'both' }));
@@ -245,7 +247,8 @@ function splashHide() {
     }
     splashWaiters.splice(0).forEach(fn => { try { fn(); } catch (e) { /* not important */ } });
   };
-  if (window.__noSplash) { if (el) el.remove(); splashGone = true; splashWaiters.splice(0).forEach(fn => fn()); return; }
+  if (window.__noSplash || document.documentElement.classList.contains('nosplash')) { if (el) el.remove(); splashGone = true; splashWaiters.splice(0).forEach(fn => fn()); return; }
+  LS.set('splashday', splashDay());
   splashStart();
   const loaded = new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
@@ -254,15 +257,11 @@ function splashHide() {
   const ready = Promise.all([loaded, fonts, icon]);
   ready.then(() => after(SPLASH_MS)).then(finish, finish);
   setTimeout(finish, 15000);   /* whatever happens, the splash does not stay for ever */
-  /* «Коснитесь, чтобы начать» (owner, 17.12.2026): once everything has loaded and not before the 5th second; a touch opens the app
-     at once. Before that a touch does nothing. Without a touch the splash goes by itself at 10 seconds. */
-  ready.then(() => after(SPLASH_TAP_MS)).then(() => {
-    if (splashGone || !el) return;
-    el.classList.add('tap');
-    /* «click», not «pointerup»: the click of this very touch lands on the splash, not on a button of the app under it */
-    const go = e => { if (e.type === 'keydown' && !/^(Enter| |Escape)$/.test(e.key)) return; e.preventDefault(); finish(true); };
-    el.addEventListener('click', go);
-    addEventListener('keydown', go);
-    afterSplash(() => removeEventListener('keydown', go));
-  });
+  /* a touch at any moment opens the app at once (also a touch made while the page was still loading: __spTap, page.html).
+     «click», not «pointerup»: the click of this very touch lands on the splash, not on a button of the app under it */
+  if (!el) return;
+  if (window.__spTap) return void finish(true);
+  const go = e => { if (e.type === 'keydown' && !/^(Enter| |Escape)$/.test(e.key)) return; e.preventDefault(); finish(true); };
+  el.addEventListener('click', go); addEventListener('keydown', go);
+  afterSplash(() => removeEventListener('keydown', go));
 }

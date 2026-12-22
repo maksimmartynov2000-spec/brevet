@@ -67,7 +67,7 @@ function geoHit(a, b, x0, y0, x1, y1) {
 }
 const GEO_SOLID = /^(fl|fl2|fhl|fdash|fang|fax|fcurve)$/;   /* lines that labels must not cross */
 function geoScene() {
-  const S = { el: [], x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, lines: [], boxes: [], tb: [] };
+  const S = { el: [], pn: {}, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, lines: [], boxes: [], tb: [] };
   S.box = (x0, y0, x1, y1) => { S.x0 = Math.min(S.x0, x0, x1); S.y0 = Math.min(S.y0, y0, y1); S.x1 = Math.max(S.x1, x0, x1); S.y1 = Math.max(S.y1, y0, y1); };
   S.pts = ps => ps.forEach(p => S.box(p.x, p.y, p.x, p.y));
   S.raw = s => S.el.push(s);
@@ -97,7 +97,7 @@ function geoScene() {
     if (S.tb.some(b => S.lines.some(([p, q]) => geoHit(p, q, b[0], b[1], b[2], b[3])))) GEO_BAD++;
     const m = 5; let x0 = S.x0 - m, w = S.x1 - S.x0 + 2 * m; const y0 = S.y0 - m, h = S.y1 - S.y0 + 2 * m;
     const W = minW || 340; if (w < W) { x0 -= (W - w) / 2; w = W; }
-    return svgFig(geoC(w), geoC(h), '<g transform="translate(' + geoC(-x0) + ' ' + geoC(-y0) + ')">' + S.el.join('') + '</g>', label);
+    return svgFig(geoC(w), geoC(h), '<g transform="translate(' + geoC(-x0) + ' ' + geoC(-y0) + ')"' + (Object.keys(S.pn).length ? ' data-pn="' + Object.keys(S.pn).map(n => n + ',' + geoC(S.pn[n].x) + ',' + geoC(S.pn[n].y)).join(' ') + '"' : '') + '>' + S.el.join('') + '</g>', label);
   };
   return S;
 }
@@ -122,6 +122,7 @@ function geoSegLab(S, a, b, txt, away, o) {
 /* label of point p, pushed in direction dir (turns around p if that place is taken) */
 function geoPtLab(S, p, dir, txt, o) {
   o = o || {};
+  if (/^[A-Z]$/.test(txt)) S.pn[txt] = p;   /* named points: the solution can light up segments between them (js/26-marks.js) */
   const fs = geoFs(o), hw = geoTW(txt, fs) / 2, hh = fs * 0.42, u0 = geoUnit(dir), gap = o.gap == null ? 4 : o.gap;
   const at = (u, e) => { const d = Math.abs(u.x) * hw + Math.abs(u.y) * hh + gap + e; return geoAdd(p, geoMul(u, d)); };
   /* o.near: the label stays close to its point (crowded figures) — otherwise it may move away a little */
@@ -555,6 +556,8 @@ function geoPyData(r, list, keep) {
   const v1 = (ri + 1) % 3, v2 = (ri + 2) % 3;
   return { nm, ri, l1, l2, h, s1: geoSide(nm, ri, v1), s2: geoSide(nm, ri, v2), sh: geoSide(nm, v1, v2), P: geoRT(r, ri, l1, l2) };
 }
+/* the solution lights up the figure: hypotenuse amber, legs blue and green (js/26-marks.js) */
+const geoPyHl = (h, a, b) => h + ':1 ' + a + ':2 ' + b + ':3';
 geoTopic({ id: 'ge.pythagore', ch: 'ge', lvl: 1, calc: false, variants: 5,
   ru: 'Теорема Пифагора', fr: 'Théorème de Pythagore',
   hints: [
@@ -575,14 +578,14 @@ geoTopic({ id: 'ge.pythagore', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const sol = ['Прямой угол при вершине ' + nm[ri] + ', значит, гипотенуза — сторона [' + sh + '] напротив него. По теореме Пифагора квадрат гипотенузы равен сумме квадратов катетов:', ['', sh + '^2=' + s1 + '^2+' + s2 + '^2']];
       if (!legAsk) sol.push(['Подставляем длины:', sh + '^2=' + d.l1 + '^2+' + d.l2 + '^2=' + geoSq(d.l1) + '+' + geoSq(d.l2) + '=' + geoSq(d.h)], ['Длина — положительное число, квадрат которого равен ' + nf(geoSq(d.h)) + ':', sh + '=√' + geoSq(d.h) + '=' + d.h, u]);
       else sol.push(['Квадрат катета — это то, что остаётся от квадрата гипотенузы:', s2 + '^2=' + sh + '^2-' + s1 + '^2=' + d.h + '^2-' + d.l1 + '^2=' + geoSq(d.h) + '-' + geoSq(d.l1) + '=' + geoSq(d.l2)], ['Извлекаем корень:', s2 + '=√' + geoSq(d.l2) + '=' + d.l2, u], 'Проверка: катет получился короче гипотенузы, как и должно быть.');
-      return { q, fig, ans: N(legAsk ? d.l2 : d.h, { unit: u }), sol };
+      return { q, fig, hl: geoPyHl(sh, s1, s2), ans: N(legAsk ? d.l2 : d.h, { unit: u }), sol };
     }
     if (vi === 2) {   /* which equality */
       const d = geoPyData(r, [3, 4, 5]), { nm, ri, s1, s2, sh } = d;
       const fig = geoTri(d.P, nm, { right: nm[ri] });
       const opts = [L('$' + sh + '^2=' + s1 + '^2+' + s2 + '^2$', '$' + sh + '^2=' + s1 + '^2+' + s2 + '^2$'), L('$' + s1 + '^2=' + sh + '^2+' + s2 + '^2$', '$' + s1 + '^2=' + sh + '^2+' + s2 + '^2$'),
         L('$' + s2 + '^2=' + s1 + '^2+' + sh + '^2$', '$' + s2 + '^2=' + s1 + '^2+' + sh + '^2$'), L('$' + sh + '=' + s1 + '+' + s2 + '$', '$' + sh + '=' + s1 + '+' + s2 + '$')];
-      return { q: L('Le triangle ' + nm.join('') + ' est rectangle en ' + nm[ri] + '. Quelle égalité est vraie ?', 'Треугольник ' + nm.join('') + ' прямоугольный, прямой угол при вершине ' + nm[ri] + '. Какое равенство верно?'), fig, ans: MQ(r, opts, 0),
+      return { q: L('Le triangle ' + nm.join('') + ' est rectangle en ' + nm[ri] + '. Quelle égalité est vraie ?', 'Треугольник ' + nm.join('') + ' прямоугольный, прямой угол при вершине ' + nm[ri] + '. Какое равенство верно?'), fig, hl: geoPyHl(sh, s1, s2), ans: MQ(r, opts, 0),
         sol: ['Гипотенуза лежит напротив прямого угла. Прямой угол при ' + nm[ri] + ', значит, гипотенуза — [' + sh + '], а [' + s1 + '] и [' + s2 + '] — катеты.', 'Теорема Пифагора: квадрат гипотенузы равен сумме квадратов катетов. Слева в равенстве одна гипотенуза.',
           'Вариант без квадратов неверен: для сторон 3, 4 и 5 он дал бы 5 = 3 + 4 = 7. Складывать можно только квадраты — это площади квадратов, построенных на сторонах.'] };
     }
@@ -590,7 +593,7 @@ geoTopic({ id: 'ge.pythagore', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const nm = r.pick(GEO_TRI), [A, B, C] = nm;
       if (r() < 0.35) {
         return { q: L('Vrai ou faux : dans n’importe quel triangle ' + A + B + C + ', on a ' + '$' + B + C + '^2=' + A + B + '^2+' + A + C + '^2$.', 'Верно или неверно: в любом треугольнике ' + A + B + C + ' выполняется $' + B + C + '^2=' + A + B + '^2+' + A + C + '^2$.'),
-          fig: geoTri([geoV(0, 0), geoV(2, 0), geoV(1, Math.sqrt(3))], nm, { tick: { [A + B]: 1, [B + C]: 1, [A + C]: 1 } }), ans: TF(false),
+          fig: geoTri([geoV(0, 0), geoV(2, 0), geoV(1, Math.sqrt(3))], nm, { tick: { [A + B]: 1, [B + C]: 1, [A + C]: 1 } }), ans: TF(false), hl: B + C + ':1 ^' + B + A + C + ':1',
           sol: ['Неверно. Теорема Пифагора верна только для треугольника с прямым углом при вершине ' + A + '.', 'Контрпример — равносторонний треугольник со стороной 2: $' + B + C + '^2=4$, а $' + A + B + '^2+' + A + C + '^2=4+4=8$.',
             'Чем шире угол ' + A + ', тем длиннее сторона ' + B + C + ': при остром угле $' + B + C + '^2$ меньше суммы, при тупом — больше, и только при прямом угле они равны.'] };
       }
@@ -603,7 +606,7 @@ geoTopic({ id: 'ge.pythagore', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const opts = [L('Non : le triangle n’est pas rectangle, on ne peut pas utiliser le théorème de Pythagore.', 'Нет: треугольник не прямоугольный, теорему Пифагора применять нельзя.'), L('Oui, car $' + a + '^2+' + b + '^2=' + T[2] + '^2$.', 'Да, ведь $' + a + '^2+' + b + '^2=' + T[2] + '^2$.'),
         L('Non, car ' + B + C + ' = ' + a + ' + ' + b + ' = ' + (a + b) + ' cm.', 'Нет, ведь ' + B + C + ' = ' + a + ' + ' + b + ' = ' + (a + b) + ' см.'), L('Oui, car [' + B + C + '] est le plus grand côté.', 'Да, ведь [' + B + C + '] — самая длинная сторона.')];
       return { q: L('Dans le triangle ' + A + B + C + ' ci-dessous, ' + A + B + ' = ' + a + ' cm, ' + A + C + ' = ' + b + ' cm et ' + geoHat(B + A + C) + ' = ' + th + '°. ' + name + ' affirme : « D’après le théorème de Pythagore, ' + B + C + ' = ' + T[2] + ' cm. » A-t-' + (PRENOMS_F.includes(name) ? 'elle' : 'il') + ' raison ?',
-        'В треугольнике ' + A + B + C + ' на рисунке ' + A + B + ' = ' + a + ' см, ' + A + C + ' = ' + b + ' см и ' + geoHat(B + A + C) + ' = ' + th + '°. ' + name + ' утверждает: «По теореме Пифагора ' + B + C + ' = ' + T[2] + ' см». Прав' + (PRENOMS_F.includes(name) ? 'а' : '') + ' ли ' + (PRENOMS_F.includes(name) ? 'она' : 'он') + '?'), fig, ans: MQ(r, opts, 0),
+        'В треугольнике ' + A + B + C + ' на рисунке ' + A + B + ' = ' + a + ' см, ' + A + C + ' = ' + b + ' см и ' + geoHat(B + A + C) + ' = ' + th + '°. ' + name + ' утверждает: «По теореме Пифагора ' + B + C + ' = ' + T[2] + ' см». Прав' + (PRENOMS_F.includes(name) ? 'а' : '') + ' ли ' + (PRENOMS_F.includes(name) ? 'она' : 'он') + '?'), fig, ans: MQ(r, opts, 0), hl: B + C + ':1 ^' + B + A + C + ':1',
         sol: ['Теорема Пифагора верна только для прямоугольного треугольника: только при прямом угле площадь квадрата на гипотенузе равна сумме площадей квадратов на катетах.',
           'Здесь угол ' + A + ' равен ' + th + '°, а не 90°. ' + (th > 90 ? 'Он тупой: стороны раскрыты шире прямого угла, поэтому ' + B + C + ' длиннее ' + T[2] + ' см' : 'Он острый: стороны сведены уже прямого угла, поэтому ' + B + C + ' короче ' + T[2] + ' см') + ' — на самом деле ' + B + C + ' ≈ ' + nf(geoRound(real, 1)) + ' см.',
           'Вывод: сначала убедись, что треугольник прямоугольный (это дано или доказано), и только потом применяй теорему Пифагора.'] };
@@ -616,7 +619,7 @@ geoTopic({ id: 'ge.pythagore', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const k = d.l1 * d.l1 + d.l2 * d.l2;
       const fig = geoTri(d.P, nm, { right: nm[ri], side: { [s1]: d.l1 + ' ' + u, [s2]: d.l2 + ' ' + u, [sh]: '?' }, hl: [sh] });
       return { q: L('Le triangle ' + nm.join('') + ' est rectangle en ' + nm[ri] + ', ' + s1 + ' = ' + d.l1 + ' ' + u + ' et ' + s2 + ' = ' + d.l2 + ' ' + u + '. Donner la valeur exacte de ' + sh + '.', 'Треугольник ' + nm.join('') + ' прямоугольный, прямой угол при ' + nm[ri] + ', ' + s1 + ' = ' + d.l1 + ' ' + GEO_U[u] + ' и ' + s2 + ' = ' + d.l2 + ' ' + GEO_U[u] + '. Запиши точное значение ' + sh + '.'), fig,
-        ans: N('sqrt(' + k + ')', { forms: ['any'], unit: u }),
+        hl: geoPyHl(sh, s1, s2), ans: N('sqrt(' + k + ')', { forms: ['any'], unit: u }),
         sol: ['Гипотенуза — [' + sh + '], напротив прямого угла. По теореме Пифагора:', ['', sh + '^2=' + d.l1 + '^2+' + d.l2 + '^2=' + (d.l1 * d.l1) + '+' + (d.l2 * d.l2) + '=' + k],
           [k + ' — не квадрат целого числа, поэтому точное значение записывают с корнем:', sh + '=√' + k, u], 'Десятичная запись (≈ ' + nf(geoRound(Math.sqrt(k), 2)) + ') была бы уже округлением, а просят точное значение.'] };
     }
@@ -626,7 +629,7 @@ geoTopic({ id: 'ge.pythagore', ch: 'ge', lvl: 1, calc: false, variants: 5,
     const S1 = geoSide(nm2, ri2, v1), S2 = geoSide(nm2, ri2, v2), SH = geoSide(nm2, v1, v2);
     const fig = geoTri(geoRT(r, ri2, leg, Math.sqrt(k)), nm2, { right: nm2[ri2], side: { [S1]: leg + ' ' + u, [SH]: hyp + ' ' + u, [S2]: '?' }, hl: [S2] });
     return { q: L('Le triangle ' + nm2.join('') + ' est rectangle en ' + nm2[ri2] + ', ' + SH + ' = ' + hyp + ' ' + u + ' et ' + S1 + ' = ' + leg + ' ' + u + '. Donner la valeur exacte de ' + S2 + '.', 'Треугольник ' + nm2.join('') + ' прямоугольный, прямой угол при ' + nm2[ri2] + ', ' + SH + ' = ' + hyp + ' ' + GEO_U[u] + ' и ' + S1 + ' = ' + leg + ' ' + GEO_U[u] + '. Запиши точное значение ' + S2 + '.'), fig,
-      ans: N('sqrt(' + k + ')', { forms: ['any'], unit: u }),
+      hl: geoPyHl(SH, S1, S2), ans: N('sqrt(' + k + ')', { forms: ['any'], unit: u }),
       sol: ['Гипотенуза — [' + SH + ']. По теореме Пифагора $' + SH + '^2=' + S1 + '^2+' + S2 + '^2$, значит, квадрат катета — разность:', ['', S2 + '^2=' + hyp + '^2-' + leg + '^2=' + (hyp * hyp) + '-' + (leg * leg) + '=' + k],
         [k + ' — не квадрат целого числа, поэтому точное значение — корень:', S2 + '=√' + k, u]] };
   } });
@@ -662,7 +665,7 @@ geoTopic({ id: 'ge.pythagore-calc', ch: 'ge', lvl: 2, calc: true, variants: 3,
       else sol.push(['Квадрат катета — разность квадратов гипотенузы и другого катета:', s2 + '^2=' + d.h + '^2-' + d.l1 + '^2=' + sq(d.h) + '-' + sq(d.l1) + '=' + fx(d.h * d.h - d.l1 * d.l1)], ['Корень на калькуляторе, потом округление:', s2 + '=√' + fx(d.h * d.h - d.l1 * d.l1) + '≈' + key, u]);
       sol.push('Округляем по следующей цифре: ' + nf(geoRound(val, dp + 2)) + '… → ' + nf(+key) + '.');
       return { q: L('Le triangle ' + tri + ' est rectangle en ' + nm[ri] + ', ' + g[0] + ' = ' + nf(g[1]) + ' ' + u + ' et ' + g[2] + ' = ' + nf(g[3]) + ' ' + u + '. Calculer ' + ask + '. ' + ar.fr,
-        'Треугольник ' + tri + ' прямоугольный, прямой угол при ' + nm[ri] + ', ' + g[0] + ' = ' + nf(g[1]) + ' ' + GEO_U[u] + ' и ' + g[2] + ' = ' + nf(g[3]) + ' ' + GEO_U[u] + '. Найди ' + ask + '. ' + ar.ru), fig, ans: N(key, { dp, unit: u }), sol };
+        'Треугольник ' + tri + ' прямоугольный, прямой угол при ' + nm[ri] + ', ' + g[0] + ' = ' + nf(g[1]) + ' ' + GEO_U[u] + ' и ' + g[2] + ' = ' + nf(g[3]) + ' ' + GEO_U[u] + '. Найди ' + ask + '. ' + ar.ru), fig, hl: geoPyHl(sh, s1, s2), ans: N(key, { dp, unit: u }), sol };
     }
     /* problems: ladder, screen, field, ramp */
     const kind = r.pick(['echelle', 'ecran', 'terrain', 'rampe']);
@@ -673,12 +676,13 @@ geoTopic({ id: 'ge.pythagore-calc', ch: 'ge', lvl: 2, calc: true, variants: 3,
       S.seg(geoV(20, 170), geoV(200, 170), 'fl'); S.seg(geoV(60, 170), geoV(60, 5), 'fl');
       for (let y = 15; y < 170; y += 14) S.seg(geoV(60, y), geoV(52, y + 8), 'fl2');
       for (let x = 24; x < 200; x += 14) S.seg(geoV(x, 170), geoV(x - 8, 178), 'fl2');
+      S.pn = { A: W, B: T, C: F };
       S.seg(T, F, 'fhl'); geoRightMark(S, W, T, F);
       geoSegLab(S, T, F, nf(Lg) + ' m', W); geoSegLab(S, W, F, nf(d) + ' m', T, { gap: 14 }); geoSegLab(S, W, T, '?', F, { gap: 14 });
       S.text(geoV(150, 70), 'mur', { cls: 'ftm', fs: 13 }); S.text(geoV(170, 155), 'sol', { cls: 'ftm', fs: 13 });
       const key = geoRound(h, 2).toFixed(2);
       return { q: L('Une échelle de ' + nf(Lg) + ' m est appuyée contre un mur vertical. Son pied est posé sur le sol horizontal, à ' + nf(d) + ' m du mur. À quelle hauteur le haut de l’échelle touche-t-il le mur ? Arrondir au centimètre.',
-        'Лестница длиной ' + nf(Lg) + ' м приставлена к вертикальной стене. Её нижний конец стоит на горизонтальном полу в ' + nf(d) + ' м от стены. На какой высоте верх лестницы касается стены? Округли до сантиметра.'), fig: S.svg('échelle contre un mur'), ans: N(key, { dp: 2, unit: 'm' }),
+        'Лестница длиной ' + nf(Lg) + ' м приставлена к вертикальной стене. Её нижний конец стоит на горизонтальном полу в ' + nf(d) + ' м от стены. На какой высоте верх лестницы касается стены? Округли до сантиметра.'), fig: S.svg('échelle contre un mur'), ans: N(key, { dp: 2, unit: 'm' }), hl: 'BC:1 AC:2 AB:3',
         sol: ['Стена вертикальная, пол горизонтальный — между ними прямой угол. Лестница — гипотенуза прямоугольного треугольника, высота h и расстояние до стены — катеты.',
           ['По теореме Пифагора:', fx(Lg) + '^2=h^2+' + fx(d) + '^2'], ['Квадрат катета — разность:', 'h^2=' + fx(Lg) + '^2-' + fx(d) + '^2=' + fx(Lg * Lg) + '-' + fx(d * d) + '=' + fx(Lg * Lg - d * d)],
           ['Корень и округление до сотых метра (сантиметров):', 'h=√' + fx(Lg * Lg - d * d) + '≈' + key, 'm']] };
@@ -687,23 +691,25 @@ geoTopic({ id: 'ge.pythagore-calc', ch: 'ge', lvl: 2, calc: true, variants: 3,
       const scr = kind === 'ecran'; let w, hh, dg, dp = scr ? 0 : 1;
       do { if (scr) { w = r.ri(50, 140); hh = Math.round(w * r.pick([9 / 16, 10 / 16, 3 / 4])); } else { w = r.ri(25, 90); hh = r.ri(12, w - 6); } dg = Math.sqrt(w * w + hh * hh); } while (!geoSafe(dg, dp) || Number.isInteger(dg));
       const k = Math.min(220 / w, 130 / hh), A = geoV(0, 0), B = geoV(w * k, 0), C = geoV(w * k, hh * k), D = geoV(0, hh * k);
+      S.pn = { B, C, D };
       S.poly([A, B, C, D], 'fl'); S.seg(D, B, 'fhl'); geoRightMark(S, C, B, D);
       const u = scr ? 'cm' : 'm', G = geoMid(A, C);
       geoSegLab(S, D, C, w + ' ' + u, G); geoSegLab(S, B, C, hh + ' ' + u, G); geoSegLab(S, D, B, '?', C, { gap: 3 });
       const key = geoRound(dg, dp).toFixed(dp), nmP = r.pick(PRENOMS_F.concat(PRENOMS_M));
       const q = scr ? L('Un écran de télévision rectangulaire mesure ' + w + ' cm de large et ' + hh + ' cm de haut. Calculer la longueur de sa diagonale. Arrondir au centimètre.', 'Прямоугольный экран телевизора имеет ширину ' + w + ' см и высоту ' + hh + ' см. Найди длину его диагонали. Округли до сантиметра.')
         : L('Un terrain rectangulaire mesure ' + w + ' m sur ' + hh + ' m. ' + nmP + ' le traverse en ligne droite d’un coin au coin opposé. Quelle distance parcourt-' + (PRENOMS_F.includes(nmP) ? 'elle' : 'il') + ' ? Arrondir au dixième.', 'Прямоугольное поле имеет размеры ' + w + ' м на ' + hh + ' м. ' + nmP + ' пересекает его по прямой из одного угла в противоположный. Какое расстояние он' + (PRENOMS_F.includes(nmP) ? 'а проходит' : ' проходит') + '? Округли до десятых.');
-      return { q, fig: S.svg(scr ? 'écran rectangulaire' : 'terrain rectangulaire'), ans: N(key, { dp, unit: u }),
+      return { q, fig: S.svg(scr ? 'écran rectangulaire' : 'terrain rectangulaire'), ans: N(key, { dp, unit: u }), hl: 'BD:1 CD:2 BC:3',
         sol: ['У прямоугольника все углы прямые, поэтому диагональ делит его на два прямоугольных треугольника; диагональ — их гипотенуза, а стороны прямоугольника — катеты.',
           ['По теореме Пифагора:', 'd^2=' + w + '^2+' + hh + '^2=' + (w * w) + '+' + (hh * hh) + '=' + (w * w + hh * hh)], ['Корень и округление:', 'd=√' + (w * w + hh * hh) + '≈' + key, u]] };
     }
     let Lg, hgt, x; do { Lg = geoD1(r, 2, 6); hgt = r.pick([0.3, 0.4, 0.5, 0.6, 0.7, 0.8]); x = Math.sqrt(Lg * Lg - hgt * hgt); } while (!geoSafe(x, 2));
     const k = 230 / x, P0 = geoV(0, 120), P1 = geoV(x * k, 120), P2 = geoV(x * k, 120 - Math.max(hgt * k, 34));
+    S.pn = { A: P0, B: P1, C: P2 };
     S.poly([P0, P1, P2], 'fl'); S.seg(P0, P2, 'fhl'); geoRightMark(S, P1, P0, P2, 8);
     geoSegLab(S, P0, P2, 'rampe : ' + nf(Lg) + ' m', P1); geoSegLab(S, P1, P2, nf(hgt) + ' m', P0); geoSegLab(S, P0, P1, '?', P2);
     const key = geoRound(x, 2).toFixed(2);
     return { q: L('Une rampe d’accès rectiligne mesure ' + nf(Lg) + ' m de long et permet de monter de ' + nf(hgt) + ' m (la figure n’est pas à l’échelle). Quelle est la distance horizontale entre le bas et le haut de la rampe ? Arrondir au centimètre.',
-      'Прямой пандус длиной ' + nf(Lg) + ' м поднимается на высоту ' + nf(hgt) + ' м (рисунок не в масштабе). Каково расстояние по горизонтали между началом и концом пандуса? Округли до сантиметра.'), fig: S.svg('rampe d’accès (la figure n’est pas à l’échelle)'), ans: N(key, { dp: 2, unit: 'm' }),
+      'Прямой пандус длиной ' + nf(Lg) + ' м поднимается на высоту ' + nf(hgt) + ' м (рисунок не в масштабе). Каково расстояние по горизонтали между началом и концом пандуса? Округли до сантиметра.'), fig: S.svg('rampe d’accès (la figure n’est pas à l’échelle)'), ans: N(key, { dp: 2, unit: 'm' }), hl: 'AC:1 BC:2 AB:3',
       sol: ['Высота отсчитывается по вертикали, а расстояние — по горизонтали: между ними прямой угол. Пандус — гипотенуза (на рисунке высота преувеличена, чтобы было видно треугольник).',
         ['Катет = корень из разности квадратов гипотенузы и другого катета:', 'x^2=' + fx(Lg) + '^2-' + fx(hgt) + '^2=' + fx(Lg * Lg) + '-' + fx(hgt * hgt) + '=' + fx(Lg * Lg - hgt * hgt)],
         ['Корень и округление до сотых метра:', 'x=√' + fx(Lg * Lg - hgt * hgt) + '≈' + key, 'm'], 'Горизонтальное расстояние чуть меньше длины пандуса — так и должно быть: катет короче гипотенузы.'] };
@@ -740,7 +746,7 @@ geoTopic({ id: 'ge.pythagore-reciproque', ch: 'ge', lvl: 2, calc: false, variant
     if (vi === 0) {
       const fig = geoTri(d.P, nm, { side: { [s1]: nf(a) + ' cm', [s2]: nf(b) + ' cm', [sh]: nf(c) + ' cm' } });
       const opts = nm.map(v => L('Oui, il est rectangle en ' + v, 'Да, прямой угол при вершине ' + v)).concat([L('Non, il n’est pas rectangle', 'Нет, он не прямоугольный')]);
-      return { q: L('Le triangle ' + tri + ' est tel que ' + data + '. Ce triangle est-il rectangle ?', 'В треугольнике ' + tri + ': ' + dataR + '. Прямоугольный ли этот треугольник?'), fig, calc: dec || c > 20, ans: MQF(opts, d.right ? ri : 3),
+      return { q: L('Le triangle ' + tri + ' est tel que ' + data + '. Ce triangle est-il rectangle ?', 'В треугольнике ' + tri + ': ' + dataR + '. Прямоугольный ли этот треугольник?'), fig, calc: dec || c > 20, ans: MQF(opts, d.right ? ri : 3), hl: geoPyHl(sh, s1, s2),
         sol: ['Если треугольник прямоугольный, гипотенуза — самая длинная сторона. Сравниваем квадрат самой длинной стороны с суммой квадратов двух других.',
           ['Самая длинная сторона — [' + sh + ']:', sh + '^2=' + c + '^2=' + c2], ['Сумма квадратов двух других:', s1 + '^2+' + s2 + '^2=' + a + '^2+' + b + '^2=' + fx(a * a) + '+' + fx(b * b) + '=' + ab2],
           d.right ? 'Числа равны. По обратной теореме Пифагора («réciproque du théorème de Pythagore») треугольник прямоугольный, а прямой угол лежит напротив самой длинной стороны [' + sh + '] — при вершине ' + nm[ri] + '.'
@@ -750,7 +756,7 @@ geoTopic({ id: 'ge.pythagore-reciproque', ch: 'ge', lvl: 2, calc: false, variant
       const sq = s => '$' + s + '^2$';
       const opts = [L(sq(sh) + ' et ' + sq(s1 + '^2+' + s2), sq(sh) + ' и ' + sq(s1 + '^2+' + s2)), L(sq(s1) + ' et ' + sq(sh + '^2+' + s2), sq(s1) + ' и ' + sq(sh + '^2+' + s2)), L(sq(s2) + ' et ' + sq(s1 + '^2+' + sh), sq(s2) + ' и ' + sq(s1 + '^2+' + sh)), L('$' + sh + '$ et $' + s1 + '+' + s2 + '$', '$' + sh + '$ и $' + s1 + '+' + s2 + '$')];
       return { q: L('Le triangle ' + tri + ' est tel que ' + data + '. Pour savoir s’il est rectangle, que faut-il comparer ?', 'В треугольнике ' + tri + ': ' + dataR + '. Что нужно сравнить, чтобы узнать, прямоугольный ли он?'), ans: MQ(r, opts, 0),
-        fig: geoTri(d.P, nm, { side: { [s1]: nf(a) + ' cm', [s2]: nf(b) + ' cm', [sh]: nf(c) + ' cm' } }),
+        fig: geoTri(d.P, nm, { side: { [s1]: nf(a) + ' cm', [s2]: nf(b) + ' cm', [sh]: nf(c) + ' cm' } }), hl: geoPyHl(sh, s1, s2),
         sol: ['Если треугольник прямоугольный, его гипотенуза — самая длинная сторона. Поэтому в равенстве Пифагора гипотенузой может быть только [' + sh + '] = ' + nf(c) + ' см.', 'Сравниваем квадрат самой длинной стороны с суммой квадратов двух других. Сравнивать длины без квадратов бессмысленно: в любом треугольнике сторона меньше суммы двух других.'] };
     }
     const s2txt = '$' + sh + '^2=' + c + '^2=' + c2 + '$ et $' + s1 + '^2+' + s2 + '^2=' + a + '^2+' + b + '^2=' + ab2 + '$.';
@@ -845,6 +851,12 @@ const GEO_TH_TRI = [['A', 'B', 'E', 'C', 'D'], ['A', 'M', 'B', 'N', 'C'], ['O', 
 const GEO_TH_PAP = [['A', 'B', 'D', 'C', 'E'], ['O', 'M', 'R', 'N', 'S'], ['I', 'K', 'M', 'L', 'N'], ['S', 'E', 'F', 'T', 'U'], ['E', 'F', 'H', 'G', 'K'], ['A', 'M', 'B', 'N', 'C']];
 /* the three ratios of a configuration, as TeX */
 const geoThRatios = (n) => '\\dfrac{' + n[0] + n[1] + '}{' + n[0] + n[2] + '}=\\dfrac{' + n[0] + n[3] + '}{' + n[0] + n[4] + '}=\\dfrac{' + n[1] + n[3] + '}{' + n[2] + n[4] + '}';
+/* the solution lights up the pairs of corresponding sides: one colour for a pair, the small triangle tinted.
+   On a triangle figure the small side lies on the big one: it is drawn thicker. n: [O, P1, P3, P2, P4], small — is OP1P2 the small one, k — which pairs */
+const geoThHl = (n, pap, k, small) => {
+  const [O, P1, P3, P2, P4] = n, w = pap ? '' : 'w', pr = [[O + P1, O + P3], [O + P2, O + P4], [P1 + P2, P3 + P4]];
+  return O + (small === false ? P3 + P4 : P1 + P2) + ':0 ' + (k || [0, 1, 2]).map(i => pr[i][0] + ':' + (i + 1) + w + ' ' + pr[i][1] + ':' + (i + 1)).join(' ');
+};
 function geoThalesQ(r, pap, trap) {
   const nm = r.pick(pap ? GEO_TH_PAP : GEO_TH_TRI), D = geoThData(r, pap), u = 'cm';
   const [O, P1, P3, P2, P4] = nm;
@@ -869,14 +881,15 @@ function geoThalesQ(r, pap, trap) {
     : L('Dans le triangle ' + O + P3 + P4 + ', le point ' + P1 + ' appartient au segment [' + O + P3 + '] et le point ' + P2 + ' appartient au segment [' + O + P4 + ']. Les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont parallèles.', 'В треугольнике ' + O + P3 + P4 + ' точка ' + P1 + ' лежит на отрезке [' + O + P3 + '], а точка ' + P2 + ' — на отрезке [' + O + P4 + ']. Прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') параллельны.');
   const q = L(intro.fr + ' On donne ' + geoList(data) + '. Calculer la longueur ' + askName + '.', intro.ru + ' Известно: ' + geoList(dataR, true) + '. Найди длину ' + askName + '.');
   const sol = [];
-  if (trap) sol.push({ t: 'Осторожно: в отношениях Фалеса стоят расстояния от точки ' + O + ' — точки пересечения прямых. Отрезок [' + (i === 0 ? P1 + P3 : P2 + P4) + '] — только часть стороны, поэтому сначала находим всю сторону:', tex: names[i][1] + '=' + names[i][0] + '+' + (i === 0 ? P1 + P3 : P2 + P4) + '=' + geoT(sm[i]) + '+' + geoT(rest) + '=' + geoT(bg[i]) + '\\text{ cm}' });
-  sol.push(pap ? { t: 'Прямые (' + P1 + P3 + ') и (' + P2 + P4 + ') пересекаются в ' + O + ', а (' + P1 + P2 + ') ∥ (' + P3 + P4 + '). По теореме Фалеса («théorème de Thalès») треугольник ' + O + P3 + P4 + ' — копия треугольника ' + O + P1 + P2 + ' в другом масштабе (повёрнутая на пол-оборота вокруг ' + O + '), поэтому отношения соответствующих сторон равны:', tex: geoThRatios(nm) }
-    : { t: 'Точки ' + O + ', ' + P1 + ', ' + P3 + ' лежат на одной прямой, точки ' + O + ', ' + P2 + ', ' + P4 + ' — на другой, и (' + P1 + P2 + ') ∥ (' + P3 + P4 + '). По теореме Фалеса («théorème de Thalès») треугольник ' + O + P1 + P2 + ' — уменьшенная копия треугольника ' + O + P3 + P4 + ': все его стороны короче в одно и то же число раз. Поэтому:', tex: geoThRatios(nm) });
+  if (trap) sol.push({ t: 'Осторожно: в отношениях Фалеса стоят расстояния от точки ' + O + ' — точки пересечения прямых. Отрезок [' + (i === 0 ? P1 + P3 : P2 + P4) + '] — только часть стороны, поэтому сначала находим всю сторону:', tex: names[i][1] + '=' + names[i][0] + '+' + (i === 0 ? P1 + P3 : P2 + P4) + '=' + geoT(sm[i]) + '+' + geoT(rest) + '=' + geoT(bg[i]) + '\\text{ cm}', hl: geoThHl(nm, pap, [i]) });
+  sol.push(pap ? { t: 'Прямые (' + P1 + P3 + ') и (' + P2 + P4 + ') пересекаются в ' + O + ', а (' + P1 + P2 + ') ∥ (' + P3 + P4 + '). По теореме Фалеса («théorème de Thalès») треугольник ' + O + P3 + P4 + ' — копия треугольника ' + O + P1 + P2 + ' в другом масштабе (повёрнутая на пол-оборота вокруг ' + O + '), поэтому отношения соответствующих сторон равны:', tex: geoThRatios(nm), hl: geoThHl(nm, pap) }
+    : { t: 'Точки ' + O + ', ' + P1 + ', ' + P3 + ' лежат на одной прямой, точки ' + O + ', ' + P2 + ', ' + P4 + ' — на другой, и (' + P1 + P2 + ') ∥ (' + P3 + P4 + '). По теореме Фалеса («théorème de Thalès») треугольник ' + O + P1 + P2 + ' — уменьшенная копия треугольника ' + O + P3 + P4 + ': все его стороны короче в одно и то же число раз. Поэтому:', tex: geoThRatios(nm), hl: geoThHl(nm, pap) });
   const X = part ? (j === 0 ? O + P3 : O + P4) : askName;
   const known = '\\dfrac{' + geoT(sm[i]) + '}{' + geoT(bg[i]) + '}', other = askBig ? '\\dfrac{' + geoT(sm[j]) + '}{' + X + '}' : '\\dfrac{' + X + '}{' + geoT(bg[j]) + '}';
-  sol.push({ t: 'Берём два отношения: одно, где обе длины известны, и другое — с искомой длиной:', tex: known + '=' + other });
+  sol.push({ t: 'Берём два отношения: одно, где обе длины известны, и другое — с искомой длиной:', tex: known + '=' + other, hl: geoThHl(nm, pap, [i, j]) });
   const res = askBig ? bg[j] : sm[j];
-  sol.push({ t: 'Перекрёстное умножение («produit en croix»):', tex: X + '=' + (askBig ? '\\dfrac{' + geoT(bg[i]) + '\\times ' + geoT(sm[j]) + '}{' + geoT(sm[i]) + '}' : '\\dfrac{' + geoT(sm[i]) + '\\times ' + geoT(bg[j]) + '}{' + geoT(bg[i]) + '}') + '=' + geoT(res) + '\\text{ cm}' });
+  sol.push({ t: 'Умножаем обе части на оба знаменателя — получается перекрёстное умножение («produit en croix»): $$' + (askBig ? geoT(sm[i]) + '\\times ' + X + '=' + geoT(bg[i]) + '\\times ' + geoT(sm[j]) : X + '\\times ' + geoT(bg[i]) + '=' + geoT(sm[i]) + '\\times ' + geoT(bg[j])) + '$$. Отсюда:',
+    cross: [geoT(sm[i]), geoT(bg[i])].concat(askBig ? [geoT(sm[j]), X] : [X, geoT(bg[j])]), tex: X + '=' + (askBig ? '\\dfrac{' + geoT(bg[i]) + '\\times ' + geoT(sm[j]) + '}{' + geoT(sm[i]) + '}' : '\\dfrac{' + geoT(sm[i]) + '\\times ' + geoT(bg[j]) + '}{' + geoT(bg[i]) + '}') + '=' + geoT(res) + '\\text{ cm}' });
   let ansV = res;
   if (part) { ansV = +(bg[j] - sm[j]).toFixed(4); sol.push({ t: 'Спрашивают только часть стороны:', tex: askName + '=' + X + '-' + names[j][0] + '=' + geoT(bg[j]) + '-' + geoT(sm[j]) + '=' + geoT(ansV) + '\\text{ cm}' }); }
   const kk = D.q === 1 || Number.isInteger(D.k * 100) ? nf(D.k) : '$' + D.p + '/' + D.q + '$';
@@ -904,7 +917,7 @@ geoTopic({ id: 'ge.thales', ch: 'ge', lvl: 2, calc: false, variants: 4,
     const bad3 = fr(O + P1, O + P3) + '=' + fr(O + P2, O + P4) + '=' + fr(P1 + P2, P1 + P3);
     const intro = pap ? L('Les droites (' + P1 + P3 + ') et (' + P2 + P4 + ') se coupent en ' + O + ' et les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont parallèles.', 'Прямые (' + P1 + P3 + ') и (' + P2 + P4 + ') пересекаются в точке ' + O + ', прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') параллельны.')
       : L('Les points ' + O + ', ' + P1 + ', ' + P3 + ' sont alignés, ainsi que les points ' + O + ', ' + P2 + ', ' + P4 + ', et les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont parallèles.', 'Точки ' + O + ', ' + P1 + ', ' + P3 + ' лежат на одной прямой, точки ' + O + ', ' + P2 + ', ' + P4 + ' — на другой, прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') параллельны.');
-    return { q: L(intro.fr + ' Quelle égalité est vraie ?', intro.ru + ' Какое равенство верно?'), fig, ans: MQ(r, [L(T(good), T(good)), L(T(bad1), T(bad1)), L(T(bad2), T(bad2)), L(T(bad3), T(bad3))], 0),
+    return { q: L(intro.fr + ' Quelle égalité est vraie ?', intro.ru + ' Какое равенство верно?'), fig, hl: geoThHl(nm, pap), ans: MQ(r, [L(T(good), T(good)), L(T(bad1), T(bad1)), L(T(bad2), T(bad2)), L(T(bad3), T(bad3))], 0),
       sol: ['Все длины в отношениях Фалеса отсчитываются от точки пересечения ' + O + ': стороны треугольника ' + O + P1 + P2 + ' делим на соответствующие стороны треугольника ' + O + P3 + P4 + '.',
         'В верном равенстве все дроби устроены одинаково: «маленький треугольник / большой треугольник». Типичные ошибки: взять отрезок [' + P1 + P3 + '] вместо [' + O + P3 + '] (это не сторона треугольника), перевернуть одну из дробей или поставить в третью дробь не параллельную сторону.'] };
   } });
@@ -946,13 +959,13 @@ geoTopic({ id: 'ge.thales-reciproque', ch: 'ge', lvl: 2, calc: true, variants: 4
         const st = [L('D’une part, $$' + T1 + '$$.', 'С одной стороны, $$' + T1 + '$$.'), L('D’autre part, $$' + T2 + '$$.', 'С другой стороны, $$' + T2 + '$$.'),
           L('Donc $$' + Q1 + '=' + Q2 + '$$.', 'Значит, $$' + Q1 + '=' + Q2 + '$$.'),
           L('De plus, les points ' + O + ', ' + P1 + ', ' + P3 + ' et les points ' + O + ', ' + P2 + ', ' + P4 + ' sont alignés dans le même ordre, donc, d’après la réciproque du théorème de Thalès, les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont parallèles.', 'Кроме того, точки ' + O + ', ' + P1 + ', ' + P3 + ' и точки ' + O + ', ' + P2 + ', ' + P4 + ' лежат на прямых в одном и том же порядке, поэтому по обратной теореме Фалеса прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') параллельны.')];
-        return { q: L(intro.fr + ' Remettre dans l’ordre les étapes de la démonstration : les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont parallèles.', intro.ru + ' Расставь по порядку шаги доказательства того, что прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') параллельны.'), fig, ans: ORD(r, st),
+        return { q: L(intro.fr + ' Remettre dans l’ordre les étapes de la démonstration : les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont parallèles.', intro.ru + ' Расставь по порядку шаги доказательства того, что прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') параллельны.'), fig, hl: geoThHl(nm, false, [0, 1]), ans: ORD(r, st),
           sol: ['Сначала вычисления: «D’une part…» — первое отношение, «D’autre part…» — второе. Потом вывод из них (отношения равны), и в конце — ссылка на обратную теорему Фалеса вместе с её вторым условием: порядок точек одинаковый.', 'Без условия о порядке точек вывод неполный: равных отношений мало, если одна из точек лежит «с другой стороны».'] };
       }
       const opts = [L('Oui, car $$' + Q1 + '=' + Q2 + '$$ et les points sont alignés dans le même ordre', 'Да, потому что $$' + Q1 + '=' + Q2 + '$$ и точки идут в одном порядке'), L('Non, car $$' + Q1 + '\\neq ' + Q2 + '$$', 'Нет, потому что $$' + Q1 + '\\neq ' + Q2 + '$$'),
         L('Oui, car sur la figure les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') ne se coupent pas', 'Да, потому что на рисунке прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') не пересекаются'), L('On ne peut pas savoir sans connaître ' + P1 + P2 + ' et ' + P3 + P4, 'Нельзя узнать, не зная ' + P1 + P2 + ' и ' + P3 + P4)];
       return { q: L(intro.fr + ' Les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont-elles parallèles ?', intro.ru + ' Параллельны ли прямые (' + P1 + P2 + ') и (' + P3 + P4 + ')?'), fig, ans: MQ(r, opts, par ? 0 : 1),
-        sol: ['Сравниваем отношения длин от общей точки ' + O + ':', { t: '', tex: T1 }, { t: '', tex: T2 },
+        hl: geoThHl(nm, false, [0, 1]), sol: [{ t: 'Сравниваем отношения длин от общей точки ' + O + '. Первое — на прямой (' + O + P3 + '):', tex: T1, hl: geoThHl(nm, false, [0]) }, { t: 'Второе — на прямой (' + O + P4 + '):', tex: T2, hl: geoThHl(nm, false, [1]) },
           par ? 'Отношения равны, и точки ' + O + ', ' + P1 + ', ' + P3 + ' и ' + O + ', ' + P2 + ', ' + P4 + ' идут в одном порядке. По обратной теореме Фалеса (' + P1 + P2 + ') ∥ (' + P3 + P4 + ').'
             : 'Отношения разные. Если бы прямые были параллельны, по теореме Фалеса эти отношения были бы равны, — значит, прямые не параллельны. «На глаз» это не видно: рисунок не доказательство.'] };
     }
@@ -972,12 +985,12 @@ geoTopic({ id: 'ge.thales-reciproque', ch: 'ge', lvl: 2, calc: true, variants: 4
       const Q1 = fr(O + P3, O + P1), Q2 = fr(O + P4, O + P2), T1 = calcT(O + P3, O + P1, L1[1], L1[0]), T2 = calcT(O + P4, O + P2, L2[1], L2[0]);
       const opts = [L('Oui : $$' + Q1 + '=' + Q2 + '$$ et les points sont alignés dans le même ordre', 'Да: $$' + Q1 + '=' + Q2 + '$$ и точки идут в одном порядке'), L('Non, car $$' + Q1 + '\\neq ' + Q2 + '$$', 'Нет, потому что $$' + Q1 + '\\neq ' + Q2 + '$$'),
         L('Non : les points ' + P1 + ', ' + O + ', ' + P3 + ' et ' + P2 + ', ' + O + ', ' + P4 + ' ne sont pas alignés dans le même ordre', 'Нет: точки ' + P1 + ', ' + O + ', ' + P3 + ' и ' + P2 + ', ' + O + ', ' + P4 + ' идут не в одном порядке'), L('On ne peut pas savoir sans connaître ' + P1 + P2 + ' et ' + P3 + P4, 'Нельзя узнать, не зная ' + P1 + P2 + ' и ' + P3 + P4)];
-      const sol = ['Сравниваем отношения длин от точки пересечения ' + O + ':', { t: '', tex: T1 }, { t: '', tex: T2 }];
+      const sol = [{ t: 'Сравниваем отношения длин от точки пересечения ' + O + '. Первое — на прямой (' + P1 + P3 + '):', tex: T1, hl: geoThHl(nm, true, [0], !bigOnFirst) }, { t: 'Второе — на прямой (' + P2 + P4 + '):', tex: T2, hl: geoThHl(nm, true, [1], !bigOnFirst) }];
       if (kind === 'ratio') sol.push('Отношения разные, значит, прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') не параллельны: при параллельных прямых по теореме Фалеса отношения были бы равны.');
       else if (kind === 'order') sol.push('Отношения равны, но посмотри на рисунок: ' + P3 + ' лежит по другую сторону от ' + O + ', чем ' + P1 + ', а ' + P4 + ' — по ту же сторону, что и ' + P2 + '. Порядок точек разный, поэтому обратная теорема Фалеса не применяется, и прямые не параллельны (на рисунке это видно).');
       else sol.push('Отношения равны, и в обеих тройках точка ' + O + ' стоит посередине: ' + P1 + ', ' + O + ', ' + P3 + ' и ' + P2 + ', ' + O + ', ' + P4 + ' — один и тот же порядок. По обратной теореме Фалеса (' + P1 + P2 + ') ∥ (' + P3 + P4 + ').');
       return { q: L('Les droites (' + P1 + P3 + ') et (' + P2 + P4 + ') se coupent en ' + O + ', comme sur la figure. On donne ' + geoList(data) + '. Les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') sont-elles parallèles ?', 'Прямые (' + P1 + P3 + ') и (' + P2 + P4 + ') пересекаются в точке ' + O + ', как на рисунке. Известно: ' + geoList(data.map(x => x.replace('cm', 'см')), true) + '. Параллельны ли прямые (' + P1 + P2 + ') и (' + P3 + P4 + ')?'), fig,
-        ans: MQ(r, opts, kind === 'par' ? 0 : kind === 'ratio' ? 1 : 2), sol };
+        hl: geoThHl(nm, true, [0, 1], !bigOnFirst), ans: MQ(r, opts, kind === 'par' ? 0 : kind === 'ratio' ? 1 : 2), sol };
     }
     /* where to put N so that (MN) // (BC) */
     const nm = r.pick(GEO_TH_TRI), [O, P1, P3, P2, P4] = nm, D = geoRecThData(r, true);
@@ -986,7 +999,7 @@ geoTopic({ id: 'ge.thales-reciproque', ch: 'ge', lvl: 2, calc: true, variants: 4
     return { q: L('Le point ' + P1 + ' appartient au segment [' + O + P3 + '] et ' + O + P1 + ' = ' + nf(D.sm[0]) + ' cm, ' + O + P3 + ' = ' + nf(D.big[0]) + ' cm, ' + O + P4 + ' = ' + nf(D.big[1]) + ' cm. À quelle distance de ' + O + ' faut-il placer le point ' + P2 + ' sur le segment [' + O + P4 + '] pour que les droites (' + P1 + P2 + ') et (' + P3 + P4 + ') soient parallèles ?',
       'Точка ' + P1 + ' лежит на отрезке [' + O + P3 + '], ' + O + P1 + ' = ' + nf(D.sm[0]) + ' см, ' + O + P3 + ' = ' + nf(D.big[0]) + ' см, ' + O + P4 + ' = ' + nf(D.big[1]) + ' см. На каком расстоянии от ' + O + ' нужно поставить точку ' + P2 + ' на отрезке [' + O + P4 + '], чтобы прямые (' + P1 + P2 + ') и (' + P3 + P4 + ') были параллельны?'), fig,
       ans: N(fx(D.sm[1]), { unit: u }),
-      sol: ['Точки ' + O + ', ' + P1 + ', ' + P3 + ' и ' + O + ', ' + P2 + ', ' + P4 + ' будут идти в одном порядке. По обратной теореме Фалеса прямые параллельны, если отношения равны:', { t: '', tex: '\\dfrac{' + O + P2 + '}{' + O + P4 + '}=\\dfrac{' + O + P1 + '}{' + O + P3 + '}=\\dfrac{' + geoT(D.sm[0]) + '}{' + geoT(D.big[0]) + '}' },
+      hl: geoThHl(nm, false, [0, 1]), sol: ['Точки ' + O + ', ' + P1 + ', ' + P3 + ' и ' + O + ', ' + P2 + ', ' + P4 + ' будут идти в одном порядке. По обратной теореме Фалеса прямые параллельны, если отношения равны:', { t: '', tex: '\\dfrac{' + O + P2 + '}{' + O + P4 + '}=\\dfrac{' + O + P1 + '}{' + O + P3 + '}=\\dfrac{' + geoT(D.sm[0]) + '}{' + geoT(D.big[0]) + '}' },
         { t: 'Отсюда:', tex: O + P2 + '=' + geoT(D.big[1]) + '\\times\\dfrac{' + geoT(D.sm[0]) + '}{' + geoT(D.big[0]) + '}=' + geoT(D.sm[1]) + '\\text{ cm}' }, 'Наоборот, если бы прямые были параллельны, по прямой теореме Фалеса ' + O + P2 + ' обязательно было бы таким — поэтому место точки ' + P2 + ' единственное.'] };
   } });
 
@@ -1008,6 +1021,8 @@ const GEO_SIDE_FR = { adj: 'côté adjacent', opp: 'côté opposé', hyp: 'hypot
 const geoTr = (fn, ang) => '\\' + fn + '\\widehat{' + ang + '}';
 /* Partie 1 (official list, item 26) only asks for the cosine: this topic is about the cosine alone, without a calculator.
    Sine and tangent belong to the problems of Partie 2: they are in ge.trigo-calcul. */
+/* the solution lights up the marked angle and the sides: hypotenuse amber, adjacent blue, opposite green (all, or only the listed ones) */
+const geoTrHl = (T, ...ks) => '^' + T.ang + ':0 ' + (ks.length ? ks : ['hyp', 'adj', 'opp']).map(k => T[k] + ':' + { hyp: 1, adj: 2, opp: 3 }[k]).join(' ');
 const geoDF = (a, b) => '$$\\dfrac{' + a + '}{' + b + '}$$';
 geoTopic({ id: 'ge.trigo-choisir', ch: 'ge', lvl: 1, calc: false, variants: 5,
   ru: 'Косинус острого угла: какое отношение', fr: 'Cosinus d’un angle aigu : reconnaître le bon rapport',
@@ -1028,8 +1043,8 @@ geoTopic({ id: 'ge.trigo-choisir', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const fig = geoTri(geoTrigPts(r, T, len.adj, len.opp), T.nm, { right: R, ang: { [Av]: '' }, arc: { [Av]: 1 }, side: vi === 0 ? { [T.adj]: len.adj + ' cm', [T.opp]: len.opp + ' cm', [T.hyp]: len.hyp + ' cm' } : null });
       const q = vi === 0 ? L(intro.fr + ' Parmi les propositions suivantes, laquelle donne le cosinus de l’angle ' + geoHat(T.ang) + ' ?', intro.ru + ' Какое из чисел равно косинусу угла ' + geoHat(T.ang) + '?')
         : L(intro.fr + ' Quel calcul doit-on effectuer pour déterminer le cosinus de l’angle ' + geoHat(T.ang) + ' ?', intro.ru + ' Какое вычисление даёт косинус угла ' + geoHat(T.ang) + '?');
-      return { q, fig, ans: MQ(r, opts, 0),
-        sol: [sides, { t: 'Косинус — это прилежащий катет, делённый на гипотенузу:', tex: geoTr('cos', T.ang) + '=\\dfrac{' + T.adj + '}{' + T.hyp + '}' + (vi === 0 ? '=\\dfrac{' + len.adj + '}{' + len.hyp + '}' : '') },
+      return { q, fig, hl: geoTrHl(T), ans: MQ(r, opts, 0),
+        sol: [sides, { hl: geoTrHl(T, 'hyp', 'adj'), t: 'Косинус — это прилежащий катет, делённый на гипотенузу:', tex: geoTr('cos', T.ang) + '=\\dfrac{' + T.adj + '}{' + T.hyp + '}' + (vi === 0 ? '=\\dfrac{' + len.adj + '}{' + len.hyp + '}' : '') },
           'Косинус острого угла всегда меньше 1: гипотенуза — самая длинная сторона и стоит в знаменателе. Дробь с гипотенузой в числителе сразу отпадает, а дробь с противолежащим катетом — это уже синус или тангенс.'] };
     }
     if (vi === 2) {
@@ -1038,7 +1053,7 @@ geoTopic({ id: 'ge.trigo-choisir', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const opts = ['adj', 'opp', 'hyp'].map(x => L('[' + T[x] + ']', '[' + T[x] + ']'));
       const qfr = k === 'hyp' ? 'Quelle est l’hypoténuse de ce triangle ?' : 'Quel est le ' + GEO_SIDE_FR[k] + ' à l’angle ' + geoHat(T.ang) + ' ?';
       const qru = k === 'hyp' ? 'Какая сторона — гипотенуза этого треугольника?' : 'Какая сторона — ' + GEO_SIDE_RU[k] + ' для угла ' + geoHat(T.ang) + '?';
-      return { q: L(intro.fr + ' ' + qfr, intro.ru + ' ' + qru), fig, ans: MQ(r, opts, ['adj', 'opp', 'hyp'].indexOf(k)),
+      return { q: L(intro.fr + ' ' + qfr, intro.ru + ' ' + qru), fig, hl: geoTrHl(T), ans: MQ(r, opts, ['adj', 'opp', 'hyp'].indexOf(k)),
         sol: ['Гипотенуза («hypoténuse») всегда напротив прямого угла: прямой угол при ' + R + ', значит, гипотенуза — [' + T.hyp + '].',
           'Угол ' + Av + ' образован двумя сторонами: [' + T.hyp + '] и [' + T.adj + ']. Та из них, что не гипотенуза, — прилежащий катет («côté adjacent»): [' + T.adj + '].',
           'Оставшаяся сторона [' + T.opp + '] не касается вершины ' + Av + ' — она напротив угла: это противолежащий катет («côté opposé»).'] };
@@ -1050,7 +1065,7 @@ geoTopic({ id: 'ge.trigo-choisir', ch: 'ge', lvl: 1, calc: false, variants: 5,
       const opts = [['cos', mult ? '×' : '÷'], ['cos', mult ? '÷' : '×'], ['sin', '×'], ['sin', '÷']].map(([fn, op]) => L(fx2(fn, op), fx2(fn, op)));
       const fig = geoTri(geoTrigPts(r, T, adjL, oppL), T.nm, { right: R, ang: { [Av]: al + '°' }, side: { [T[kn]]: kv + ' cm', [T[ask]]: '?' }, hl: [T[ask]] });
       return { q: L(intro.fr + ' On donne ' + T[kn] + ' = ' + kv + ' cm et ' + geoHat(T.ang) + ' = ' + al + '°. Parmi les formules suivantes, laquelle permet d’obtenir la longueur ' + T[ask] + ' ?', intro.ru + ' Известно: ' + T[kn] + ' = ' + kv + ' см и ' + geoHat(T.ang) + ' = ' + al + '°. Какая из формул даёт длину ' + T[ask] + '?'), fig, ans: MQ(r, opts, 0),
-        sol: ['Относительно угла ' + Av + ': [' + T[kn] + '] — ' + GEO_SIDE_RU[kn] + ' (известна), [' + T[ask] + '] — ' + GEO_SIDE_RU[ask] + ' (ищем). Прилежащий катет и гипотенузу связывает косинус:',
+        hl: geoTrHl(T, 'hyp', 'adj'), sol: ['Относительно угла ' + Av + ': [' + T[kn] + '] — ' + GEO_SIDE_RU[kn] + ' (известна), [' + T[ask] + '] — ' + GEO_SIDE_RU[ask] + ' (ищем). Прилежащий катет и гипотенузу связывает косинус:',
           { t: '', tex: geoTr('cos', T.ang) + '=\\dfrac{' + T.adj + '}{' + T.hyp + '}' },
           mult ? { t: 'Неизвестное в числителе — умножаем обе части на гипотенузу:', tex: T[ask] + '=' + kv + '\\times\\cos(' + al + '^\\circ)' } : { t: 'Неизвестное в знаменателе: из $' + kv + '=' + T[ask] + '*c$, где $c$ — косинус, получаем деление:', tex: T[ask] + '=' + kv + '\\div\\cos(' + al + '^\\circ)' },
           mult ? 'Проверка здравым смыслом: катет короче гипотенузы — и правда, умножение на косинус (число меньше 1) уменьшает длину. Синус дал бы другой катет — противолежащий.' : 'Проверка здравым смыслом: гипотенуза длиннее катета — и правда, деление на косинус (число меньше 1) увеличивает длину.'] };
@@ -1061,7 +1076,7 @@ geoTopic({ id: 'ge.trigo-choisir', ch: 'ge', lvl: 1, calc: false, variants: 5,
     const c = kn === 'opp' ? 2 : unk.indexOf(kn === 'hyp' ? 'adj' : 'hyp');
     const fig = geoTri(geoTrigPts(r, T, adjL, oppL), T.nm, { right: R, ang: { [Av]: al + '°' }, side: { [T[kn]]: kv + ' cm' } });
     return { q: L(intro.fr + ' On connaît ' + geoHat(T.ang) + ' = ' + al + '° et ' + T[kn] + ' = ' + kv + ' cm. Quelle longueur peut-on calculer directement avec le cosinus de l’angle ' + geoHat(T.ang) + ' ?', intro.ru + ' Известно: ' + geoHat(T.ang) + ' = ' + al + '° и ' + T[kn] + ' = ' + kv + ' см. Какую длину можно сразу найти с помощью косинуса угла ' + geoHat(T.ang) + '?'), fig, ans: MQF(opts, c),
-      sol: [sides, { t: 'Косинус связывает только прилежащий катет и гипотенузу:', tex: geoTr('cos', T.ang) + '=\\dfrac{' + T.adj + '}{' + T.hyp + '}' },
+      hl: geoTrHl(T), sol: [sides, { hl: geoTrHl(T, 'hyp', 'adj'), t: 'Косинус связывает только прилежащий катет и гипотенузу:', tex: geoTr('cos', T.ang) + '=\\dfrac{' + T.adj + '}{' + T.hyp + '}' },
         kn === 'opp' ? 'Известен противолежащий катет [' + T.opp + '], а его в этом равенстве нет: обе длины в формуле косинуса неизвестны. Здесь нужен синус (он даёт гипотенузу) или тангенс (он даёт прилежащий катет) — это уже задачи с калькулятором.'
           : 'Известна ' + (kn === 'hyp' ? 'гипотенуза' : 'длина прилежащего катета') + ' [' + T[kn] + '], значит, из равенства находится вторая длина — [' + T[kn === 'hyp' ? 'adj' : 'hyp'] + ']. Противолежащий катет [' + T.opp + '] в формулу косинуса не входит.'] };
   } });
@@ -1087,9 +1102,9 @@ geoTopic({ id: 'ge.trigo-calcul', ch: 'ge', lvl: 2, calc: true, variants: 5,
       const fig = geoTri(geoTrigPts(r, T, len.adj, len.opp), T.nm, { right: R, arc: { [A]: 1 }, side: nums ? { [T.adj]: len.adj + ' cm', [T.opp]: len.opp + ' cm', [T.hyp]: len.hyp + ' cm' } : null });
       const q = nums ? L(intro.fr + ' Parmi les propositions suivantes, laquelle est égale à $$' + geoTr(fn, T.ang) + '$$ ?', intro.ru + ' Какое из чисел равно $$' + geoTr(fn, T.ang) + '$$?')
         : L(intro.fr + ' Quel quotient est égal à $$' + geoTr(fn, T.ang) + '$$ ?', intro.ru + ' Какое отношение равно $$' + geoTr(fn, T.ang) + '$$?');
-      return { q, fig, ans: MQ(r, opts, 0),
+      return { q, fig, hl: geoTrHl(T), ans: MQ(r, opts, 0),
         sol: ['Смотрим на стороны относительно угла ' + A + ': гипотенуза — [' + T.hyp + '] (напротив прямого угла), прилежащий катет — [' + T.adj + '] (сторона угла ' + A + '), противолежащий — [' + T.opp + '] (напротив угла ' + A + ').',
-          { t: GEO_FN_RU[fn][0].toUpperCase() + GEO_FN_RU[fn].slice(1) + ' — это ' + GEO_SIDE_RU[num] + ', делённый на ' + (den === 'hyp' ? 'гипотенузу' : 'прилежащий катет') + ':', tex: geoTr(fn, T.ang) + '=\\dfrac{' + T[num] + '}{' + T[den] + '}' + (nums ? '=\\dfrac{' + len[num] + '}{' + len[den] + '}' : '') },
+          { hl: geoTrHl(T, num, den), t: GEO_FN_RU[fn][0].toUpperCase() + GEO_FN_RU[fn].slice(1) + ' — это ' + GEO_SIDE_RU[num] + ', делённый на ' + (den === 'hyp' ? 'гипотенузу' : 'прилежащий катет') + ':', tex: geoTr(fn, T.ang) + '=\\dfrac{' + T[num] + '}{' + T[den] + '}' + (nums ? '=\\dfrac{' + len[num] + '}{' + len[den] + '}' : '') },
           (fn === 'tan' ? 'Перевёрнутая дробь — частая ошибка: у тангенса противолежащий катет сверху. Тангенс может быть и больше 1.' : 'Косинус и синус острого угла всегда меньше 1, потому что гипотенуза — самая длинная сторона и стоит в знаменателе. Дроби с гипотенузой в числителе сразу отпадают.')] };
     }
     if (vi === 0 || vi === 1) {
@@ -1099,15 +1114,15 @@ geoTopic({ id: 'ge.trigo-calcul', ch: 'ge', lvl: 2, calc: true, variants: 5,
       do { [kn, ask] = r.pick(pairs); al = r.ri(28, 62); kv = r() < 0.6 ? r.ri(3, 15) : geoD1(r, 2.5, 14); const c = Math.cos(geoRad(al)), s = Math.sin(geoRad(al)), t = Math.tan(geoRad(al));
         val = { 'hyp>adj': kv * c, 'hyp>opp': kv * s, 'adj>opp': kv * t, 'adj>hyp': kv / c, 'opp>hyp': kv / s, 'opp>adj': kv / t }[kn + '>' + ask]; } while ((!geoSafe(val, 1) || val > 60) && g++ < 50);
       const fn = { 'hyp>adj': 'cos', 'hyp>opp': 'sin', 'adj>opp': 'tan', 'adj>hyp': 'cos', 'opp>hyp': 'sin', 'opp>adj': 'tan' }[kn + '>' + ask];
-      const [num, den] = GEO_FN[fn], u = r.pick(['cm', 'cm', 'm']), key = geoRound(val, 1).toFixed(1);
+      const [num, den] = GEO_FN[fn], u = r.pick(['cm', 'cm', 'm']), key = geoRound(val, 1).toFixed(1), exact = Math.abs(val - +key) < 1e-9;
       const legA = Math.cos(geoRad(al)), legO = Math.sin(geoRad(al));
       const fig = geoTri(geoTrigPts(r, T, legA, legO), T.nm, { right: R, ang: { [A]: al + '°' }, side: { [T[kn]]: nf(kv) + ' ' + u, [T[ask]]: '?' }, hl: [T[ask]] });
       const eq = geoTr(fn, T.ang) + '=\\dfrac{' + T[num] + '}{' + T[den] + '}', sub = '\\' + fn + '(' + al + '^\\circ)=\\dfrac{' + (num === kn ? geoT(kv) : T[ask]) + '}{' + (den === kn ? geoT(kv) : T[ask]) + '}';
-      const res = T[ask] + '=' + (num === ask ? geoT(kv) + '\\times\\' + fn + '(' + al + '^\\circ)' : geoT(kv) + '\\div\\' + fn + '(' + al + '^\\circ)') + '\\approx ' + geoT(key) + '\\text{ ' + u + '}';
+      const res = T[ask] + '=' + (num === ask ? geoT(kv) + '\\times\\' + fn + '(' + al + '^\\circ)' : geoT(kv) + '\\div\\' + fn + '(' + al + '^\\circ)') + (exact ? '=' : '\\approx ') + key.replace('.', '{,}') + '\\text{ ' + u + '}';
       return { q: L(intro.fr + ' On donne ' + T[kn] + ' = ' + nf(kv) + ' ' + u + ' et ' + geoHat(T.ang) + ' = ' + al + '°. Calculer la longueur ' + T[ask] + '. Arrondir au dixième.', intro.ru + ' Известно: ' + T[kn] + ' = ' + nf(kv) + ' ' + GEO_U[u] + ' и ' + geoHat(T.ang) + ' = ' + al + '°. Найди длину ' + T[ask] + '. Округли до десятых.'), fig, ans: N(key, { dp: 1, unit: u }),
-        sol: ['Относительно угла ' + A + ': [' + T[kn] + '] — ' + named(kn) + ' (известен), [' + T[ask] + '] — ' + named(ask) + ' (ищем). Их связывает ' + GEO_FN_RU[fn] + ':', { t: '', tex: eq },
+        hl: geoTrHl(T, kn, ask), sol: ['Относительно угла ' + A + ': [' + T[kn] + '] — ' + named(kn) + ' (известен), [' + T[ask] + '] — ' + named(ask) + ' (ищем). Их связывает ' + GEO_FN_RU[fn] + ':', { t: '', tex: eq },
           { t: 'Подставляем известное:', tex: sub }, { t: num === ask ? 'Неизвестное в числителе — умножаем обе части на знаменатель:' : 'Неизвестное в знаменателе: умножим обе части на ' + T[ask] + ' (получится ' + T[ask] + ' × ' + fn + ' ' + al + '° = ' + nf(kv) + ') и разделим на ' + fn + ' ' + al + '°:', tex: res },
-          'Калькулятор в режиме градусов; округляем только в конце: ' + nf(geoRound(val, 3)) + '… → ' + nf(+key) + '.'] };
+          exact ? 'Калькулятор в режиме градусов. Здесь получилось ровно ' + nf(+key) + ' — с точностью до десятых это ' + key.replace('.', ',') + '.' : 'Калькулятор в режиме градусов; округляем только в конце: ' + nf(geoRound(val, 3)) + '… → ' + key.replace('.', ',') + '.'] };
     }
     if (vi === 2) {   /* an angle from two sides */
       const fn = r.pick(['cos', 'sin', 'tan']), [num, den] = GEO_FN[fn];
@@ -1119,7 +1134,7 @@ geoTopic({ id: 'ge.trigo-calcul', ch: 'ge', lvl: 2, calc: true, variants: 5,
       const fig = geoTri(geoTrigPts(r, T, legA, legO), T.nm, { right: R, ang: { [A]: '?' }, angHl: [A], side: { [T[num]]: a + ' cm', [T[den]]: b + ' cm' } });
       const ar = geoArr(dp, '°'), arFr = dp === 1 ? 'Arrondir au dixième de degré.' : ar.fr, arRu = dp === 1 ? 'Округли до десятых долей градуса.' : ar.ru;
       return { q: L(intro.fr + ' On donne ' + T[num] + ' = ' + a + ' ' + u + ' et ' + T[den] + ' = ' + b + ' ' + u + '. Calculer la mesure de l’angle ' + geoHat(T.ang) + '. ' + arFr, intro.ru + ' Известно: ' + T[num] + ' = ' + a + ' см и ' + T[den] + ' = ' + b + ' см. Найди угол ' + geoHat(T.ang) + '. ' + arRu), fig, ans: N(key, { dp, unit: '°' }),
-        sol: ['Относительно угла ' + A + ': [' + T[num] + '] — ' + named(num) + ', [' + T[den] + '] — ' + named(den) + '. Обе стороны известны, и их связывает ' + GEO_FN_RU[fn] + ':', { t: '', tex: geoTr(fn, T.ang) + '=\\dfrac{' + T[num] + '}{' + T[den] + '}=\\dfrac{' + a + '}{' + b + '}' },
+        hl: geoTrHl(T, num, den), sol: ['Относительно угла ' + A + ': [' + T[num] + '] — ' + named(num) + ', [' + T[den] + '] — ' + named(den) + '. Обе стороны известны, и их связывает ' + GEO_FN_RU[fn] + ':', { t: '', tex: geoTr(fn, T.ang) + '=\\dfrac{' + T[num] + '}{' + T[den] + '}=\\dfrac{' + a + '}{' + b + '}' },
           { t: 'Угол, у которого ' + GEO_FN_RU[fn] + ' равен ' + a + '/' + b + ', даёт обратная функция калькулятора (' + fn + '⁻¹):', tex: '\\widehat{' + T.ang + '}=\\' + fn + '^{-1}\\left(\\dfrac{' + a + '}{' + b + '}\\right)\\approx ' + geoT(key) + '^\\circ' },
           'Точное значение ' + nf(geoRound(al, 3)) + '…° округляем: ' + nf(+key) + '°. Проверка: угол острый, как и должно быть в прямоугольном треугольнике.'] };
     }
@@ -1130,46 +1145,50 @@ geoTopic({ id: 'ge.trigo-calcul', ch: 'ge', lvl: 2, calc: true, variants: 5,
       const k = 150 / h, W = geoV(60, 170), T2 = geoV(60, 170 - h * k), F = geoV(60 + Lg * Math.cos(geoRad(al)) * k, 170);
       S.seg(geoV(20, 170), geoV(210, 170)); S.seg(geoV(60, 170), geoV(60, 5));
       for (let y = 15; y < 170; y += 14) S.seg(geoV(60, y), geoV(52, y + 8), 'fl2');
+      S.pn = { A: W, B: T2, C: F };
       S.seg(T2, F, 'fhl'); geoRightMark(S, W, T2, F); geoArc(S, F, T2, W, { txt: al + '°', r: 18 });   /* the angle between the ladder and the ground, inside the triangle */
       geoSegLab(S, T2, F, nf(Lg) + ' m', W); geoSegLab(S, W, T2, '?', F, { gap: 14 });
       const key = geoRound(h, 2).toFixed(2);
       return { q: L('Une échelle de ' + nf(Lg) + ' m est appuyée contre un mur vertical. Elle forme avec le sol horizontal un angle de ' + al + '°. À quelle hauteur le haut de l’échelle touche-t-il le mur ? Arrondir au centimètre.', 'Лестница длиной ' + nf(Lg) + ' м приставлена к вертикальной стене и образует с горизонтальным полом угол ' + al + '°. На какой высоте верх лестницы касается стены? Округли до сантиметра.'),
         fig: S.svg('échelle contre un mur'), ans: N(key, { dp: 2, unit: 'm' }),
-        sol: ['Стена и пол образуют прямой угол, лестница — гипотенуза. Относительно угла ' + al + '° у основания лестницы высота h — противолежащий катет.', { t: 'Противолежащий катет и гипотенуза — это синус:', tex: '\\sin(' + al + '^\\circ)=\\dfrac{h}{' + geoT(Lg) + '}' },
+        hl: '^ACB:0 BC:1 AB:3', sol: ['Стена и пол образуют прямой угол, лестница — гипотенуза. Относительно угла ' + al + '° у основания лестницы высота h — противолежащий катет.', { t: 'Противолежащий катет и гипотенуза — это синус:', tex: '\\sin(' + al + '^\\circ)=\\dfrac{h}{' + geoT(Lg) + '}' },
           { t: 'Неизвестное в числителе — умножаем:', tex: 'h=' + geoT(Lg) + '\\times\\sin(' + al + '^\\circ)\\approx ' + geoT(key) + '\\text{ m}' }] };
     }
     if (kind === 'arbre') {
       let d, al, h; do { d = r.ri(8, 30); al = r.ri(20, 55); h = d * Math.tan(geoRad(al)); } while (!geoSafe(h, 1));
       const k = Math.min(230 / d, 130 / h), B = geoV(30, 160), P = geoV(30 + d * k, 160), Top = geoV(30 + d * k, 160 - h * k);
+      S.pn = { A: P, B: Top, C: B };
       S.seg(geoV(10, 160), geoV(P.x + 30, 160)); S.seg(P, Top, 'fl'); S.seg(B, Top, 'fdash'); S.text(geoV(P.x + 24, (P.y + Top.y) / 2 - 12), 'arbre', { cls: 'ftm', fs: 13 });
       geoRightMark(S, P, B, Top); geoArc(S, B, P, Top, { txt: al + '°', r: 26 });
       geoSegLab(S, B, P, d + ' m', Top); geoSegLab(S, P, Top, '?', B);
       const key = geoRound(h, 1).toFixed(1);
       return { q: L('Pour mesurer la hauteur d’un arbre, ' + nmP + ' se place à ' + d + ' m de son pied, sur un sol horizontal. ' + (elle ? 'Elle' : 'Il') + ' vise le sommet de l’arbre : la droite de visée fait un angle de ' + al + '° avec le sol. On néglige la taille de ' + nmP + '. Quelle est la hauteur de l’arbre ? Arrondir au dixième de mètre.',
         'Чтобы измерить высоту дерева, ' + nmP + ' встаёт в ' + d + ' м от его основания на ровной земле и смотрит на верхушку: луч зрения образует с землёй угол ' + al + '°. Рост наблюдателя не учитываем. Какова высота дерева? Округли до десятых метра.'), fig: S.svg('hauteur d’un arbre'), ans: N(key, { dp: 1, unit: 'm' }),
-        sol: ['Дерево вертикально, земля горизонтальна — прямой угол у основания дерева. Относительно угла ' + al + '°: расстояние ' + d + ' м — прилежащий катет, высота h — противолежащий катет.', { t: 'Противолежащий и прилежащий катеты связывает тангенс:', tex: '\\tan(' + al + '^\\circ)=\\dfrac{h}{' + d + '}' },
+        hl: '^ACB:0 AC:2 AB:3', sol: ['Дерево вертикально, земля горизонтальна — прямой угол у основания дерева. Относительно угла ' + al + '°: расстояние ' + d + ' м — прилежащий катет, высота h — противолежащий катет.', { t: 'Противолежащий и прилежащий катеты связывает тангенс:', tex: '\\tan(' + al + '^\\circ)=\\dfrac{h}{' + d + '}' },
           { t: 'Умножаем на ' + d + ':', tex: 'h=' + d + '\\times\\tan(' + al + '^\\circ)\\approx ' + geoT(key) + '\\text{ m}' }, 'Гипотенуза (луч зрения) здесь не нужна — поэтому ни синус, ни косинус не подходят.'] };
     }
     if (kind === 'rampe') {
       let hg, Lg, al; do { hg = r.pick([0.4, 0.5, 0.6, 0.75, 0.8, 1, 1.2]); Lg = geoD1(r, 3, 12); al = geoDeg(Math.atan(hg / Lg)); } while (!geoSafe(al, 1));
       const P0 = geoV(0, 120), P1 = geoV(230, 120), P2 = geoV(230, 70);
+      S.pn = { A: P1, B: P2, C: P0 };
       S.poly([P0, P1, P2], 'fl'); S.seg(P0, P2, 'fhl'); geoRightMark(S, P1, P0, P2, 8); geoArc(S, P0, P1, P2, { txt: '?', r: 40 });
       geoSegLab(S, P0, P1, nf(Lg) + ' m', P2); geoSegLab(S, P1, P2, nf(hg) + ' m', P0);
       const key = geoRound(al, 1).toFixed(1);
       return { q: L('Une rampe rectiligne permet de monter de ' + nf(hg) + ' m sur une distance horizontale de ' + nf(Lg) + ' m (la figure n’est pas à l’échelle). Quel angle fait-elle avec l’horizontale ? Arrondir au dixième de degré.', 'Прямой пандус поднимается на ' + nf(hg) + ' м на горизонтальном расстоянии ' + nf(Lg) + ' м (рисунок не в масштабе). Какой угол он образует с горизонталью? Округли до десятых долей градуса.'),
         fig: S.svg('rampe (la figure n’est pas à l’échelle)'), ans: N(key, { dp: 1, unit: '°' }),
-        sol: ['Высота и горизонталь образуют прямой угол. Относительно искомого угла α: высота ' + nf(hg) + ' м — противолежащий катет, горизонтальное расстояние ' + nf(Lg) + ' м — прилежащий (на рисунке подъём преувеличен).', { t: 'Это тангенс:', tex: '\\tan\\alpha=\\dfrac{' + geoT(hg) + '}{' + geoT(Lg) + '}' },
+        hl: '^ACB:0 AC:2 AB:3', sol: ['Высота и горизонталь образуют прямой угол. Относительно искомого угла α: высота ' + nf(hg) + ' м — противолежащий катет, горизонтальное расстояние ' + nf(Lg) + ' м — прилежащий (на рисунке подъём преувеличен).', { t: 'Это тангенс:', tex: '\\tan\\alpha=\\dfrac{' + geoT(hg) + '}{' + geoT(Lg) + '}' },
           { t: 'Обратная функция калькулятора:', tex: '\\alpha=\\tan^{-1}\\left(\\dfrac{' + geoT(hg) + '}{' + geoT(Lg) + '}\\right)\\approx ' + geoT(key) + '^\\circ' }] };
     }
     let fil, al, h; do { fil = r.pick([20, 25, 30, 35, 40, 45, 50]); al = r.ri(30, 70); h = fil * Math.sin(geoRad(al)); } while (!geoSafe(h, 1));
     const k = 150 / fil, G = geoV(30, 170), Kt = geoAdd(G, geoMul(geoV(Math.cos(geoRad(al)), -Math.sin(geoRad(al))), fil * k)), Hp = geoV(Kt.x, 170);
+    S.pn = { A: Hp, B: Kt, C: G };
     S.seg(geoV(10, 170), geoV(Hp.x + 40, 170)); S.seg(G, Kt, 'fhl'); S.seg(Kt, Hp, 'fdash'); geoRightMark(S, Hp, G, Kt);
     S.poly([geoAdd(Kt, geoV(0, -14)), geoAdd(Kt, geoV(10, 0)), geoAdd(Kt, geoV(0, 14)), geoAdd(Kt, geoV(-10, 0))], 'fl');
     geoArc(S, G, Hp, Kt, { txt: al + '°', r: 26 }); geoSegLab(S, G, Kt, fil + ' m', Hp); geoSegLab(S, Hp, Kt, '?', G);
     const key = geoRound(h, 1).toFixed(1);
     return { q: L(nmP + ' fait voler un cerf-volant. Le fil, bien tendu, mesure ' + fil + ' m et fait un angle de ' + al + '° avec le sol horizontal. On néglige la taille de ' + nmP + '. À quelle hauteur se trouve le cerf-volant ? Arrondir au dixième de mètre.',
       nmP + ' запускает воздушного змея. Натянутая нить длиной ' + fil + ' м образует с горизонтальной землёй угол ' + al + '°. Рост ' + (elle ? 'девочки' : 'мальчика') + ' не учитываем. На какой высоте находится змей? Округли до десятых метра.'), fig: S.svg('cerf-volant'), ans: N(key, { dp: 1, unit: 'm' }),
-      sol: ['Высота отсчитывается по вертикали до земли — прямой угол. Нить — гипотенуза, высота h — противолежащий катет для угла ' + al + '°.', { t: 'Это синус:', tex: '\\sin(' + al + '^\\circ)=\\dfrac{h}{' + fil + '}' },
+      hl: '^ACB:0 BC:1 AB:3', sol: ['Высота отсчитывается по вертикали до земли — прямой угол. Нить — гипотенуза, высота h — противолежащий катет для угла ' + al + '°.', { t: 'Это синус:', tex: '\\sin(' + al + '^\\circ)=\\dfrac{h}{' + fil + '}' },
         { t: 'Умножаем:', tex: 'h=' + fil + '\\times\\sin(' + al + '^\\circ)\\approx ' + geoT(key) + '\\text{ m}' }] };
   } });
 

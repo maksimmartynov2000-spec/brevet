@@ -42,7 +42,7 @@ const IC = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'
 };
-const ico = (k, cls) => '<svg class="ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>';
+const ico = (k, cls) => '<svg class="ico i-' + k + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || '') + '</svg>';
 
 /* ---------- bilingual text: French on screen, Russian in the same place behind «Перевод» ----------
    Both copies are laid out in one grid cell, so the block is always as tall as the longer one:
@@ -126,14 +126,21 @@ function confirmSheet(title, text, yes, onYes, danger) {
   $('#shNo', sh).onclick = closeSheet;
 }
 
+/* a formula in the name of a topic is not cut in two lines: «(a + b)(c + d)» */
+const nbf = s => String(s).replace(/ ([+−=×]) /g, '\u00a0$1\u00a0');
+
 /* ---------- app bar, tab bar ---------- */
 const TABS = [['#/', 'home', 'Сегодня'], ['#/prog', 'books', 'Программа'], ['#/exam', 'exam', 'Пробники'], ['#/me', 'user', 'Я']];
-let VIEW = { title: '', back: null, tab: 0, tr: false, trOn: false, onTr: null, words: false, kb: false };
+/* task — a task is on screen (a topic, a problem, a lesson, a mock exam): the bar of sections is put away (on a computer it becomes narrow);
+   draft — the screen has a draft sheet (48-draft.js); sub — a line under the title (the dots of the topic) */
+const VIEW0 = { title: '', sub: '', back: null, tab: -1, tr: false, trOn: false, onTr: null, words: false, kb: false, task: false, draft: false };
+let VIEW = Object.assign({}, VIEW0, { tab: 0 });
 function chrome(o) {
-  VIEW = Object.assign({ title: '', back: null, tab: -1, tr: false, trOn: false, onTr: null, words: false, kb: false }, o);
+  VIEW = Object.assign({}, VIEW0, o);
   const root = !VIEW.back;
   document.documentElement.classList.toggle('isroot', root);
-  $('#abTitle').textContent = VIEW.title;
+  $('#abTitle').textContent = nbf(VIEW.title); $('#abSub').innerHTML = VIEW.sub; $('#abSub').hidden = !VIEW.sub;
+  document.documentElement.classList.toggle('task', !!VIEW.task); document.documentElement.classList.toggle('hasdraft', !!VIEW.draft);
   $('#abBack').hidden = root;
   const kbOk = VIEW.kb && window.matchMedia && matchMedia('(pointer: coarse)').matches;      /* the keypad switch is for touch screens only */
   $('#tTr').hidden = !VIEW.tr; $('#tKb').hidden = !kbOk;
@@ -174,7 +181,7 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 let LOGIN_NEXT = null;
 const loginNext = () => { const h = LOGIN_NEXT; LOGIN_NEXT = null; return h || '#/'; };
 function route() {
-  closeSheet(); stopTimer(); swStop(); closeWord();
+  closeSheet(); stopTimer(); closeWord();
   const h = location.hash || '#/';
   if (!DB && !/^#\/(login|install)/.test(h)) { if (h !== '#/') LOGIN_NEXT = h; return viewLogin(); }
   for (const [re, fn] of ROUTES) { const m = re.exec(h); if (m) return fn(m); }

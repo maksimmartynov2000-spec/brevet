@@ -260,6 +260,11 @@ topic({ id: 'cl.substituer', ch: 'cl', lvl: 1, calc: false, variants: 4,
         'Откуда неверные ответы: $' + opts[1] + '$ — подставили без скобок: $-' + k + '^2=-(' + k + '^2)=-' + k * k + '$ (в квадрат возвели только ' + k + ', а минус остался снаружи), и получилось $' + a + '*(-' + k * k + ')=' + opts[1] + '$; $' + opts[2] + '$ — сначала умножили $' + a + '*(-' + k + ')$ и возвели в квадрат всё произведение, хотя квадрат относится только к $' + v + '$; $' + opts[3] + '$ — прочитали $' + v + '^2$ как $2' + v + '$.'] };
   } });
 
+/* terms for the arrows «each by each» (js/26-marks.js): a number with its sign; the products of two brackets */
+const clfSg = n => (n < 0 ? '' : '+') + n;
+const clfSgT = (n, v) => (n < 0 ? '' : '+') + cf(n, v);
+const clfFour = ts => ts.map((t, i) => (i && !/^-/.test(t) ? '+' : '') + t);
+const clfDd = (nm, p, a, q, b, v, end) => ({ dd: { pre: nm ? nm + '=' : '', a: [cf(p, v), clfSg(a)], b: [cf(q, v), clfSg(b)], out: clfFour([cf(p * q, v + '^2'), cf(p * b, v), cf(a * q, v), String(a * b)]), end } });
 /* ---------- cl.developper-simple ---------- */
 topic({ id: 'cl.developper-simple', ch: 'cl', lvl: 1, calc: false, variants: 4,
   ru: 'Раскрытие скобок: k(a + b)', fr: 'Développer avec la simple distributivité',
@@ -273,7 +278,7 @@ topic({ id: 'cl.developper-simple', ch: 'cl', lvl: 1, calc: false, variants: 4,
       let k, a, b; do { k = r.nz(-9, 9); a = r.ri(1, 9); b = r.nz(-9, 9); } while (Math.abs(k) < 2);
       const res = lin(k * a, k * b, v), sgnNote = k < 0 || b < 0 ? ' Знак произведения: одинаковые знаки дают плюс, разные — минус.' : '';
       return { q: L('Développer l\'expression ' + nm + '.', 'Раскрой скобки в выражении ' + nm + '.'), m: nm + '=' + k + '(' + lin(a, b, v) + ')', ans: XP(res, { forms: ['expanded'] }), sol: [
-        ['Множитель $' + k + '$ умножаем на каждое слагаемое в скобке (распределительное свойство, «distributivité»):', nm + '=' + k + '*' + cf(a, v) + '+' + np(k) + '*' + np(b)],
+        ['Множитель $' + k + '$ умножаем на каждое слагаемое в скобке (распределительное свойство, «distributivité»):', nm + '=' + k + '*' + cf(a, v) + '+' + np(k) + '*' + np(b), null, { dd: { pre: nm + '=', a: [String(k)], b: [cf(a, v), clfSg(b)], out: [k + '*' + cf(a, v), '+' + np(k) + '*' + np(b)] } }],
         ['Считаем каждое произведение.' + sgnNote, nm + '=' + res]] };
     }
     if (vi === 1) {   /* a minus before the bracket, then reduce */
@@ -283,14 +288,14 @@ topic({ id: 'cl.developper-simple', ch: 'cl', lvl: 1, calc: false, variants: 4,
       const first = one ? 'Минус перед скобкой означает: вычитаем всю скобку, то есть каждое её слагаемое. Вычесть $' + cf(a, v) + '$ — получаем $' + cf(-a, v) + '$; ' + (b > 0 ? 'вычесть $' + b + '$ — получаем $' + (-b) + '$.' : 'вычесть $' + b + '$ — то же, что прибавить $' + (-b) + '$.')
         : 'Раскрываем скобки: $-' + k + '$ умножаем на каждое слагаемое в скобке. Минус относится ко всему произведению, поэтому знаки слагаемых из скобки меняются.';
       return { q: L('Développer et réduire l\'expression ' + nm + '.', 'Раскрой скобки и приведи подобные в выражении ' + nm + '.'), m: nm + '=' + expr, ans: XP(res, { forms: ['expanded'] }), sol: [
-        [first, nm + '=' + ex1],
+        [first, nm + '=' + ex1, null, one ? null : { dd: { pre: nm + '=' + S(cf(c, v), d), a: ['-' + k], b: [cf(a, v), clfSg(b)] } }],
         ['Приводим подобные: $' + S(cf(c, v), cf(-k * a, v)) + '=' + cf(A, v) + '$' + (d ? ', числа: $' + S(d, -k * b) + '=' + B + '$.' : '.'), nm + '=' + res]] };
     }
     if (vi === 2) {   /* kx(ax + b) — Polynésie 2026, Q6 */
       let k, a, b; do { k = r.nz(-6, 6); a = r.ri(1, 6); b = r.nz(-9, 9); } while (k === -1);
       const pre = cf(k, v), res = S(cf(k * a, v + '^2'), cf(k * b, v));
       return { q: L('Développer et réduire l\'expression ' + nm + '.', 'Раскрой скобки и упрости выражение ' + nm + '.'), m: nm + '=' + pre + '(' + lin(a, b, v) + ')', ans: XP(res, { forms: ['expanded'] }), sol: [
-        ['Множитель $' + pre + '$ умножаем на каждое слагаемое в скобке:', nm + '=' + pre + '*' + cf(a, v) + '+' + (k < 0 ? '(' + pre + ')' : pre) + '*' + np(b)],
+        ['Множитель $' + pre + '$ умножаем на каждое слагаемое в скобке:', nm + '=' + pre + '*' + cf(a, v) + '+' + (k < 0 ? '(' + pre + ')' : pre) + '*' + np(b), null, { dd: { pre: nm + '=', a: [pre], b: [cf(a, v), clfSg(b)], out: [pre + '*' + cf(a, v), '+' + (k < 0 ? '(' + pre + ')' : pre) + '*' + np(b)] } }],
         ['$' + v + '*' + v + '=' + v + '^2$, поэтому $' + pre + '*' + cf(a, v) + '=' + cf(k * a, v + '^2') + '$; второе произведение: $' + (k < 0 ? '(' + pre + ')' : pre) + '*' + np(b) + '=' + cf(k * b, v) + '$.', nm + '=' + res],
         'Слагаемые $' + cf(k * a, v + '^2') + '$ и $' + cf(k * b, v) + '$ не подобные ($' + v + '^2$ и $' + v + '$ — разные буквенные части), поэтому это окончательный ответ.'] };
     }
@@ -301,7 +306,7 @@ topic({ id: 'cl.developper-simple', ch: 'cl', lvl: 1, calc: false, variants: 4,
     const e = k + '(' + lin(a, b, v) + ')';
     return { q: L('Parmi les propositions suivantes, laquelle est la forme développée de $' + e + '$ ?', 'Какое из выражений получится, если раскрыть скобки в $' + e + '$?'),
       ans: MQ(r, opts.map(s => '$' + s + '$'), 0), sol: [
-        ['Множитель $' + k + '$ умножаем на каждое слагаемое в скобке:', e + '=' + k + '*' + cf(a, v) + '+' + np(k) + '*' + np(b) + '=' + opts[0]],
+        ['Множитель $' + k + '$ умножаем на каждое слагаемое в скобке:', e + '=' + k + '*' + cf(a, v) + '+' + np(k) + '*' + np(b) + '=' + opts[0], null, { dd: { a: [String(k)], b: [cf(a, v), clfSg(b)], out: [k + '*' + cf(a, v), '+' + np(k) + '*' + np(b)], end: '=' + opts[0] } }],
         'Откуда неверные ответы: $' + opts[1] + '$ — на $' + k + '$ умножили только первое слагаемое; $' + opts[2] + (pos ? '$ — на $' + k + '$ умножили только второе слагаемое' : '$ — ошибка в знаке: $' + np(k) + '*' + np(b) + '=' + k * b + '$') + '; $' + opts[3] + '$ — число $' + b + '$ сложили с $' + k + '$, а его нужно умножить.'] };
   } });
 
@@ -377,8 +382,8 @@ topic({ id: 'cl.developper-double', ch: 'cl', lvl: 2, calc: false, variants: 4,
       else { do { p = r.ri(1, 5); q = r.ri(1, 5); a = r.nz(-9, 9); b = r.nz(-9, 9); } while (p * q === 1 || p * b + q * a === 0); }
       const P1 = [a, p], P2 = [b, q], res = Pl.str(Pl.mul(P1, P2), v), mid = p * b + q * a;
       return { q: L('Développer et réduire l\'expression ' + nm + '.', 'Раскрой скобки и приведи подобные в выражении ' + nm + '.'), m: nm + '=(' + lin(p, a, v) + ')(' + lin(q, b, v) + ')', ans: XP(res, { forms: ['expanded'] }), sol: [
-        ['Каждое слагаемое первой скобки умножаем на каждое слагаемое второй — получается 4 произведения:', nm + '=' + four(p, a, q, b)],
-        ['Считаем каждое произведение, следя за знаками:', nm + '=' + prodWork(P1, P2, v)],
+        ['Каждое слагаемое первой скобки умножаем на каждое слагаемое второй — получается 4 произведения:', nm + '=' + four(p, a, q, b), null, { dd: { pre: nm + '=', a: [cf(p, v), clfSg(a)], b: [cf(q, v), clfSg(b)], out: clfFour([cf(p, v) + '*' + cf(q, v), '+' + cf(p, v) + '*' + np(b), '+' + np(a) + '*' + cf(q, v), '+' + np(a) + '*' + np(b)]) } }],
+        ['Считаем каждое произведение, следя за знаками:', nm + '=' + prodWork(P1, P2, v), null, { row: [nm + '=', [cf(p * q, v + '^2'), 1], [clfSgT(p * b, v), 1], [clfSgT(a * q, v), 2], [clfSg(a * b), 2]] }],
         ['Приводим подобные: $' + S(cf(p * b, v), cf(q * a, v)) + '=' + cf(mid, v) + '$.', nm + '=' + res]] };
     }
     if (vi === 2) {   /* QCM with the classic slips */
@@ -387,7 +392,7 @@ topic({ id: 'cl.developper-double', ch: 'cl', lvl: 2, calc: false, variants: 4,
       const e = '(' + lin(1, a, v) + ')(' + lin(1, b, v) + ')';
       return { q: L('Parmi les propositions suivantes, laquelle est la forme développée et réduite de $' + e + '$ ?', 'Какое из выражений получится, если в $' + e + '$ раскрыть скобки и привести подобные?'),
         ans: MQ(r, opts.map(s => '$' + s + '$'), 0), sol: [
-          ['Четыре произведения «каждое на каждое», потом подобные:', e + '=' + prodWork([a, 1], [b, 1], v) + '=' + opts[0]],
+          ['Четыре произведения «каждое на каждое», потом подобные:', e + '=' + prodWork([a, 1], [b, 1], v) + '=' + opts[0], null, clfDd('', 1, a, 1, b, v, '=' + opts[0])],
           'Откуда неверные ответы: $' + opts[1] + '$ — перемножили только первые и последние слагаемые и потеряли два средних произведения; $' + opts[2] + '$ — ошибка в знаке слагаемого с $' + v + '$: $' + S(cf(b, v), cf(a, v)) + '=' + cf(a + b, v) + '$; $' + opts[3] + '$ — ошибка в знаке произведения чисел: $' + np(a) + '*' + np(b) + '=' + a * b + '$.'] };
     }
     /* vi 3: the area of a rectangle cut into four parts */
@@ -454,7 +459,7 @@ topic({ id: 'cl.carres', ch: 'cl', lvl: 2, calc: false, variants: 4,
       const a = r.ri(1, 4), b = r.ri(1, 9) * (r() < 0.5 ? -1 : 1), P = [b, a], e = lin(a, b, v), res = Pl.str(Pl.mul(P, P), v);
       return { q: L('Développer et réduire l\'expression ' + nm + '.', 'Раскрой скобки и приведи подобные в выражении ' + nm + '.'), m: nm + '=(' + e + ')^2', ans: XP(res, { forms: ['expanded'] }), sol: [
         ['Квадрат скобки — это скобка, умноженная сама на себя:', nm + '=(' + e + ')(' + e + ')'],
-        ['Раскрываем «каждое на каждое»; два средних произведения одинаковые:', nm + '=' + prodWork(P, P, v)],
+        ['Раскрываем «каждое на каждое»; два средних произведения одинаковые:', nm + '=' + prodWork(P, P, v), null, clfDd(nm, a, b, a, b, v)],
         ['Приводим подобные. Получилась формула $(A' + (b > 0 ? '+' : '-') + 'B)^2=A^2' + (b > 0 ? '+' : '-') + '2AB+B^2$ с $A=' + cf(a, v) + '$ и $B=' + Math.abs(b) + '$:', nm + '=' + res]] };
     }
     if (vi === 1) {   /* QCM */
@@ -463,7 +468,7 @@ topic({ id: 'cl.carres', ch: 'cl', lvl: 2, calc: false, variants: 4,
       const why = plus ? '$' + opts[1] + '$ — возвели в квадрат каждое слагаемое и забыли удвоенное произведение $2*' + v + '*' + b + '$; $' + opts[2] + '$ — забыли множитель 2 у среднего слагаемого; $' + opts[3] + '$ — умножили на 2 вместо того, чтобы возвести в квадрат.'
         : '$' + opts[1] + '$ — спутали с формулой $(a+b)(a-b)$; $' + opts[2] + '$ — возвели в квадрат каждое слагаемое и забыли удвоенное произведение; $' + opts[3] + '$ — ошибка в знаке: $(-' + b + ')*(-' + b + ')=' + b * b + '$.';
       return { q: L('Parmi les propositions suivantes, laquelle est égale à $' + e + '$ ?', 'Какое из выражений равно $' + e + '$?'), ans: MQ(r, opts.map(s => '$' + s + '$'), 0), sol: [
-        ['$' + e + '=(' + lin(1, plus ? b : -b, v) + ')(' + lin(1, plus ? b : -b, v) + ')$. Раскрываем «каждое на каждое»:', e + '=' + prodWork([plus ? b : -b, 1], [plus ? b : -b, 1], v) + '=' + opts[0]],
+        ['$' + e + '=(' + lin(1, plus ? b : -b, v) + ')(' + lin(1, plus ? b : -b, v) + ')$. Раскрываем «каждое на каждое»:', e + '=' + prodWork([plus ? b : -b, 1], [plus ? b : -b, 1], v) + '=' + opts[0], null, clfDd('', 1, plus ? b : -b, 1, plus ? b : -b, v, '=' + opts[0])],
         'Откуда неверные ответы: ' + why] };
     }
     if (vi === 2) {   /* 101² mentally */
@@ -541,14 +546,17 @@ topic({ id: 'cl.factoriser', ch: 'cl', lvl: 2, calc: false, variants: 5,
    ===================================================================================== */
 /* a·t + b with t substituted, as written by hand: 3*(-2)+5 */
 const clfSubLin = (a, b, t) => S((a === 1 ? '' : a === -1 ? '-' : a + '*') + np(t), b);
+/* the same operation on both sides of an equation, as two arrows (js/26-marks.js): taking away n (with the letter v: n·v), dividing by n */
+const clfMinus = (n, v) => (n > 0 ? '-' : '+') + (v ? cf(Math.abs(n), v) : fx(Math.abs(n)));
+const clfDiv = n => '÷' + (n < 0 ? '(' + fx(n) + ')' : fx(n));
 /* the steps that solve A·x + B = C (x is the letter v); the answer is (C − B)/A */
 function clfSolveSteps(A, B, C, v) {
   const st = [];
-  if (B) st.push([B > 0 ? 'Вычитаем ' + nf(B) + ' из обеих частей — равенство сохраняется:' : 'Прибавляем ' + nf(-B) + ' к обеим частям — равенство сохраняется:', cf(A, v) + '=' + fx(C - B)]);
+  if (B) st.push([B > 0 ? 'Вычитаем ' + nf(B) + ' из обеих частей — равенство сохраняется:' : 'Прибавляем ' + nf(-B) + ' к обеим частям — равенство сохраняется:', cf(A, v) + '=' + fx(C - B), null, { bal: [S(cf(A, v), fx(B)) + '=' + fx(C), cf(A, v) + '=' + fx(C - B), clfMinus(B)] }]);
   if (A !== 1) {
     const res = F(Math.round((C - B) * 100), Math.round(A * 100)), q1 = fx(C - B) + '/' + np(A);
     const out = [q1]; if (Fr.str(res) !== q1) out.push(Fr.str(res)); if (res.d !== 1 && clfTerm(res.d)) out.push(fx(Fr.val(res)));
-    st.push(['Делим обе части на ' + nf(A) + ' (на ненулевое число делить можно):', v + '=' + out.join('=')]);
+    st.push(['Делим обе части на ' + nf(A) + ' (на ненулевое число делить можно):', v + '=' + out.join('='), null, { bal: [cf(A, v) + '=' + fx(C - B), v + '=' + Fr.str(res), clfDiv(A)] }]);
   }
   return st;
 }
@@ -570,7 +578,7 @@ topic({ id: 'cl.eq-1', ch: 'cl', lvl: 1, calc: false, variants: 4,
       return { q: L('Résoudre l\'équation ci-dessous.', 'Реши уравнение.'), m: eq, ans: SOL(String(x0), { v }), sol: [
         f === 1 ? ['Из $' + v + '$ вычли ' + b + '. Чтобы «освободить» $' + v + '$, прибавляем ' + b + ' к обеим частям: к равным числам прибавили одно и то же — равенство сохраняется.', lhs + '+' + b + '=' + c + '+' + b]
           : ['К $' + v + '$ прибавили ' + b + '. Чтобы «освободить» $' + v + '$, вычитаем ' + b + ' из обеих частей: от равных чисел отняли одно и то же — равенство сохраняется.', lhs + '-' + b + '=' + c + '-' + b],
-        ['Слева остаётся только $' + v + '$:', v + '=' + x0],
+        ['Слева остаётся только $' + v + '$:', v + '=' + x0, null, { bal: [eq, v + '=' + x0, clfMinus(f === 1 ? -b : b)] }],
         'Проверка: $' + (f === 0 ? np(x0) + '+' + b : f === 1 ? np(x0) + '-' + b : b + '+' + np(x0)) + '=' + c + '$ — верно.'] };
     }
     if (vi === 1) {   /* ax = c */
@@ -578,15 +586,15 @@ topic({ id: 'cl.eq-1', ch: 'cl', lvl: 1, calc: false, variants: 4,
       /* not c = a: «7x = 7» shows the answer 1 at once */
       let c; if (r() < 0.8 || Math.abs(a) < 2) { let k; do k = r.nz(-12, 12); while (k === 1); c = a * k; } else do c = r.nz(-20, 20); while (c % a === 0);
       const res = F(c, a), eq = cf(a, v) + '=' + c;
-      const st = [[a === -1 ? '$-' + v + '$ — это $(-1)*' + v + '$. Делим обе части на $-1$ (то есть меняем знаки обеих частей) — равенство сохраняется:' : '$' + cf(a, v) + '$ — это $' + a + '*' + v + '$: $' + v + '$ умножили на ' + nf(a) + '. Делим обе части на ' + nf(a) + ' — на ненулевое число делить можно, равенство сохраняется:', v + '=' + c + '/' + np(a) + '=' + Fr.str(res)]];
+      const st = [[a === -1 ? '$-' + v + '$ — это $(-1)*' + v + '$. Делим обе части на $-1$ (то есть меняем знаки обеих частей) — равенство сохраняется:' : '$' + cf(a, v) + '$ — это $' + a + '*' + v + '$: $' + v + '$ умножили на ' + nf(a) + '. Делим обе части на ' + nf(a) + ' — на ненулевое число делить можно, равенство сохраняется:', v + '=' + c + '/' + np(a) + '=' + Fr.str(res), null, { bal: [eq, v + '=' + Fr.str(res), clfDiv(a)] }]];
       st.push(res.d === 1 ? 'Проверка: $' + (a === -1 ? '-' + np(res.n) : a + '*' + np(res.n)) + '=' + c + '$ — верно.' : 'Деление нацело не получается — ответ записываем несократимой дробью $' + Fr.str(res) + '$: это точное значение, а десятичная запись была бы приближённой.');
       return { q: L('Résoudre l\'équation ci-dessous.', 'Реши уравнение.'), m: eq, ans: SOL(Fr.str(res), { v }), sol: st };
     }
     if (vi === 2) {   /* ax + b = c — sujet de référence 2027 n°1, Q5 */
       const a = r() < 0.8 ? r.ri(2, 9) : -r.ri(2, 9), x0 = r.nz(-10, 10), b = r.nz(-20, 20), c = a * x0 + b, eq = lin(a, b, v) + '=' + c;
       return { q: L('Déterminer la solution de l\'équation ci-dessous.', 'Найди решение уравнения.'), m: eq, ans: SOL(String(x0), { v }), sol: [
-        ['Сначала убираем число ' + nf(b) + ' рядом с $' + cf(a, v) + '$: ' + (b > 0 ? 'вычитаем ' + b + ' из обеих частей' : 'прибавляем ' + (-b) + ' к обеим частям') + ' — равенство сохраняется.', cf(a, v) + '=' + c + (b > 0 ? '-' + b : '+' + (-b)) + '=' + (c - b)],
-        ['Теперь $' + v + '$ умножен на ' + nf(a) + ' — делим обе части на ' + nf(a) + ':', v + '=' + (c - b) + '/' + np(a) + '=' + x0],
+        ['Сначала убираем число ' + nf(b) + ' рядом с $' + cf(a, v) + '$: ' + (b > 0 ? 'вычитаем ' + b + ' из обеих частей' : 'прибавляем ' + (-b) + ' к обеим частям') + ' — равенство сохраняется.', cf(a, v) + '=' + c + (b > 0 ? '-' + b : '+' + (-b)) + '=' + (c - b), null, { bal: [eq, cf(a, v) + '=' + (c - b), clfMinus(b)] }],
+        ['Теперь $' + v + '$ умножен на ' + nf(a) + ' — делим обе части на ' + nf(a) + ':', v + '=' + (c - b) + '/' + np(a) + '=' + x0, null, { bal: [cf(a, v) + '=' + (c - b), v + '=' + x0, clfDiv(a)] }],
         'Проверка: $' + clfSubLin(a, b, x0) + '=' + c + '$ — верно.'] };
     }
     /* vi 3: QCM — Métropole 2026, Q5 (10x + 16 = −64) */
@@ -594,7 +602,7 @@ topic({ id: 'cl.eq-1', ch: 'cl', lvl: 1, calc: false, variants: 4,
     do { a = r.pick([2, 4, 5, 10]); x0 = r.nz(-12, 12); b = r.nz(-20, 20); c = a * x0 + b; opts = [x0, -x0, (c + b) / a, c - b - a]; } while (Math.abs(x0) < 2 || !clfDistinct(opts.map(fx)));
     const eq = lin(a, b, 'x') + '=' + c;
     return { q: L('Parmi les propositions suivantes, laquelle est la solution de l\'équation $' + eq + '$ ?', 'Какое из чисел — решение уравнения $' + eq + '$?'), ans: MQ(r, opts.map(o => '$' + fx(o) + '$'), 0), sol: [
-      [(b > 0 ? 'Вычитаем ' + b + ' из обеих частей' : 'Прибавляем ' + (-b) + ' к обеим частям') + ', затем делим на ' + a + ':', cf(a, 'x') + '=' + (c - b) + ';x=' + (c - b) + '/' + a + '=' + x0],
+      ...clfSolveSteps(a, b, c, 'x'),
       'Можно и не решать, а проверить варианты подстановкой: $' + clfSubLin(a, b, x0) + '=' + c + '$ — подходит только $' + x0 + '$.',
       'Откуда неверные ответы: $' + fx(-x0) + '$ — ошибка в знаке; $' + fx(opts[2]) + '$ — с числом ' + nf(b) + ' сделали не то действие: ' + (b > 0 ? 'прибавили ' + b + ' к обеим частям вместо того, чтобы вычесть' : 'вычли ' + (-b) + ' вместо того, чтобы прибавить') + '; $' + fx(opts[3]) + '$ — вместо деления на ' + a + ' вычли ' + a + '.'] };
   } });
@@ -610,7 +618,7 @@ topic({ id: 'cl.eq-2', ch: 'cl', lvl: 2, calc: false, variants: 4,
     const v = vi === 3 ? 'x' : clfVar(r);
     /* a·v + b = c·v + d → steps */
     const core = (a, b, c, d) => {
-      const st = [['Вычитаем $' + cf(c, v) + '$ из обеих частей, чтобы $' + v + '$ остался только слева' + (c < 0 ? ' (вычесть $' + cf(c, v) + '$ — то же, что прибавить $' + cf(-c, v) + '$)' : '') + ':', lin(a - c, b, v) + '=' + d]];
+      const st = [['Вычитаем $' + cf(c, v) + '$ из обеих частей, чтобы $' + v + '$ остался только слева' + (c < 0 ? ' (вычесть $' + cf(c, v) + '$ — то же, что прибавить $' + cf(-c, v) + '$)' : '') + ':', lin(a - c, b, v) + '=' + d, null, { bal: [lin(a, b, v) + '=' + lin(c, d, v), lin(a - c, b, v) + '=' + d, clfMinus(c, v)] }]];
       return st.concat(clfSolveSteps(a - c, b, d, v));
     };
     if (vi === 0 || vi === 2) {   /* vi 2: the solution is a fraction */
@@ -626,7 +634,7 @@ topic({ id: 'cl.eq-2', ch: 'cl', lvl: 2, calc: false, variants: 4,
       let k, p, q, c, d, x0;
       do { k = r.nz(-5, 6); p = r() < 0.7 ? 1 : r.ri(2, 3); q = r.nz(-9, 9); c = r.nz(-9, 9); x0 = r.nz(-8, 8); d = (k * p - c) * x0 + k * q; } while (Math.abs(k) < 2 || k * p === c || Math.abs(d) > 40 || d === 0);
       const br = k + '(' + lin(p, q, v) + ')', right = r() < 0.3, eq = right ? lin(c, d, v) + '=' + br : br + '=' + lin(c, d, v);
-      const st = [['Сначала раскрываем скобки: $' + k + '$ умножаем на каждое слагаемое в скобке.', right ? lin(c, d, v) + '=' + lin(k * p, k * q, v) : lin(k * p, k * q, v) + '=' + lin(c, d, v)]];
+      const st = [['Сначала раскрываем скобки: $' + k + '$ умножаем на каждое слагаемое в скобке.', right ? lin(c, d, v) + '=' + lin(k * p, k * q, v) : lin(k * p, k * q, v) + '=' + lin(c, d, v), null, { dd: { a: [String(k)], b: [cf(p, v), clfSg(q)] } }]];
       if (right) st.push(['Поменяем части местами (равенство читается в обе стороны) — так $' + v + '$ удобнее собирать слева:', lin(k * p, k * q, v) + '=' + lin(c, d, v)]);
       return { q: L('Résoudre l\'équation ci-dessous.', 'Реши уравнение.'), m: eq, ans: SOL(String(x0), { v }), sol: st.concat(core(k * p, k * q, c, d)).concat(['Проверка: при $' + v + '=' + x0 + '$ обе части равны $' + (c * x0 + d) + '$.']) };
     }
@@ -662,7 +670,7 @@ topic({ id: 'cl.eq-produit', ch: 'cl', lvl: 2, calc: false, variants: 4,
       const r1 = F(-P[0], P[1]), r2 = F(-Q[0], Q[1]);
       const one = (Pq, rr) => Pq[0] === 0 ? '$' + Pl.str(Pq, v) + '=0$ — это уже ответ' : '$' + Pl.str(Pq, v) + '=0$ даёт ' + (Pq[1] === 1 ? '$' + v + '=' + Fr.str(rr) + '$' : '$' + cf(Pq[1], v) + '=' + (-Pq[0]) + '$, то есть $' + v + '=' + Fr.str(rr) + '$');
       return { q: L('Résoudre l\'équation ci-dessous.', 'Реши уравнение.'), m: eq, ans: SOL(Fr.str(r1) + ', ' + Fr.str(r2), { v }), sol: [
-        'Слева произведение, справа ноль. Произведение равно нулю, только если хотя бы один множитель равен нулю: если оба множителя не нули, то и произведение не ноль. Поэтому $' + ps + '=0$ или $' + qs + '=0$.',
+        { t: 'Слева произведение, справа ноль. Произведение равно нулю, только если хотя бы один множитель равен нулю: если оба множителя не нули, то и произведение не ноль. Поэтому $' + ps + '=0$ или $' + qs + '=0$.', fork: [eq, ps + '=0', qs + '=0'] },
         'Решаем каждое уравнение: ' + one(P, r1) + '; ' + one(Q, r2) + '.',
         'Ответ — два решения: $' + Fr.str(r1) + '$ и $' + Fr.str(r2) + '$. Проверка: при каждом из них один из множителей обращается в ноль.'] };
     }
@@ -672,13 +680,13 @@ topic({ id: 'cl.eq-produit', ch: 'cl', lvl: 2, calc: false, variants: 4,
         const m2 = r.pick([2, 3, 5, 6, 7, 10, 11, 13, 15]);
         return { q: L('Résoudre l\'équation ci-dessous.', 'Реши уравнение.'), m: v + '^2=' + m2, ans: SOL('-√' + m2 + ', √' + m2, { v }), sol: [
           'Ищем числа, квадрат которых равен ' + m2 + '. Положительное такое число — $√' + m2 + '$ (по определению корня), а отрицательное — $-√' + m2 + '$: ведь $(-√' + m2 + ')^2=(√' + m2 + ')^2=' + m2 + '$.',
-          [m2 + ' не квадрат целого числа, поэтому ответ оставляем с корнем:', v + '=√' + m2 + ';' + v + '=-√' + m2]] };
+          [m2 + ' не квадрат целого числа, поэтому ответ оставляем с корнем:', v + '=√' + m2 + ';' + v + '=-√' + m2, null, { fork: [v + '^2=' + m2, v + '=√' + m2, v + '=-√' + m2] }]] };
       }
       const k = r.ri(2, 12), c = r.ri(1, 30);
       const eq = f === 0 ? v + '^2=' + k * k : f === 1 ? v + '^2-' + k * k + '=0' : v + '^2+' + c + '=' + (k * k + c);
-      const first = f === 0 ? null : f === 1 ? ['Прибавим ' + k * k + ' к обеим частям — равенство сохранится. (Или разложить: $' + v + '^2-' + k * k + '=(' + v + '-' + k + ')(' + v + '+' + k + ')$ — получится уравнение-произведение с теми же решениями.)', v + '^2=' + k * k] : ['Вычитаем ' + c + ' из обеих частей:', v + '^2=' + k * k];
+      const first = f === 0 ? null : f === 1 ? ['Прибавим ' + k * k + ' к обеим частям — равенство сохранится. (Или разложить: $' + v + '^2-' + k * k + '=(' + v + '-' + k + ')(' + v + '+' + k + ')$ — получится уравнение-произведение с теми же решениями.)', v + '^2=' + k * k, null, { bal: [eq, v + '^2=' + k * k, '+' + k * k] }] : ['Вычитаем ' + c + ' из обеих частей:', v + '^2=' + k * k, null, { bal: [eq, v + '^2=' + k * k, '-' + c] }];
       const st = first ? [first] : [];
-      st.push(['Квадрат равен ' + k * k + ' у двух чисел: $' + k + '^2=' + k * k + '$ и $(-' + k + ')^2=' + k * k + '$ (минус на минус даёт плюс). Поэтому решений два:', v + '=' + k + ';' + v + '=-' + k]);
+      st.push(['Квадрат равен ' + k * k + ' у двух чисел: $' + k + '^2=' + k * k + '$ и $(-' + k + ')^2=' + k * k + '$ (минус на минус даёт плюс). Поэтому решений два:', v + '=' + k + ';' + v + '=-' + k, null, { fork: [v + '^2=' + k * k, v + '=' + k, v + '=-' + k] }]);
       st.push('Частая ошибка — забыть отрицательное решение $-' + k + '$.');
       return { q: L('Résoudre l\'équation ci-dessous.', 'Реши уравнение.'), m: eq, ans: SOL('-' + k + ', ' + k, { v }), sol: st };
     }
@@ -690,7 +698,7 @@ topic({ id: 'cl.eq-produit', ch: 'cl', lvl: 2, calc: false, variants: 4,
     const why = nSol === 2 ? 'Число ' + s + ' положительное — квадрат равен ему у двух чисел: $' + v + '=' + rt2 + '$ и $' + v + '=-' + rt2 + '$ (квадрат отрицательного числа тоже положителен). Решений два.'
       : nSol === 1 ? 'Квадрат равен нулю только у самого нуля: если $' + v + '≠0$, то $' + v + '^2>0$. Решение одно: $' + v + '=0$.'
       : 'Квадрат любого числа не бывает отрицательным: $' + v + '^2≥0$. Значит, $' + v + '^2=' + s + '$ не выполняется ни при каком $' + v + '$ — решений нет.';
-    return { q: L('Combien de solutions l\'équation ci-dessous a-t-elle ?', 'Сколько решений у этого уравнения?'), m: eq, ans: MQ(r, opts, nSol === 2 ? 2 : nSol === 1 ? 1 : 0), sol: (c ? [['Сначала вычитаем ' + c + ' из обеих частей:', v + '^2=' + s]] : []).concat([why]) };
+    return { q: L('Combien de solutions l\'équation ci-dessous a-t-elle ?', 'Сколько решений у этого уравнения?'), m: eq, ans: MQ(r, opts, nSol === 2 ? 2 : nSol === 1 ? 1 : 0), sol: (c ? [['Сначала вычитаем ' + c + ' из обеих частей:', v + '^2=' + s, null, { bal: [eq, v + '^2=' + s, '-' + c] }]] : []).concat([nSol === 2 ? { t: why, fork: [v + '^2=' + s, v + '=' + rt2, v + '=-' + rt2] } : why]) };
   } });
 
 /* ---------- cl.tester ---------- */

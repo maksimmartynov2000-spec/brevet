@@ -29,8 +29,8 @@ function chapter(def) { CHAPTERS.push(def); return def; }
 /* --- normalising what generators return --- */
 function fixStep(s) {
   if (typeof s === 'string') return { ru: s };
-  if (Array.isArray(s)) { const o = { ru: s[0] || '', m: s[1] }; if (s[2]) o.u = s[2]; return o; }
-  if (s && s.t != null) { const o = { ru: s.t }; if (s.tex) o.tex = s.tex; if (s.svg) o.svg = s.svg; if (s.m) o.m = s.m; return o; }
+  if (Array.isArray(s)) { const o = { ru: s[0] || '', m: s[1] }; if (s[2]) o.u = s[2]; return Object.assign(o, s[3]); }
+  if (s && s.t != null) { const o = { ru: s.t }; if (s.tex) o.tex = s.tex; if (s.svg) o.svg = s.svg; if (s.m) o.m = s.m; MARK_KEYS.forEach(k => { if (s[k]) o[k] = s[k]; }); return o; }
   return s;
 }
 function fixSpec(sp) {

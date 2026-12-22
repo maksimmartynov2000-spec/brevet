@@ -3,11 +3,13 @@
 // Запуск: node tools/check.js            (нужен Playwright; скриншоты — в .work/check/)
 //         node tools/check.js quick      — без прогона всех тем и задач на экране
 //         node tools/check.js --html=.work/prev/x.html   — проверить другую сборку (см. tools/build.py --out=)
-//         node tools/check.js --only=tb,view            — только эти части: view all login learn code tb old desktop upd offline
+//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline
+//  Без --only части идут параллельно, по числу ядер (каждая — своим процессом), итог общий.
 //
 //  1. Вид: телефон 360×640, iPhone 15 (393×852), iPad mini (744×1133), iPad Pro 11 (834×1194 и 1194×834), компьютер (1440×900);
 //     светлая и тёмная тема: нет прокрутки вбок, нет ошибок JS, текст заданий не мельче 15 px, остальной — не мельче 12 px.
-//  2. Каждая тема и каждая задача Partie 2 на iPhone 15: страница не шире экрана, «Перевод» ничего не сдвигает.
+//  2. Каждая тема и каждая задача Partie 2 на iPhone 15 и на маленьком телефоне: страница не шире экрана, «Перевод» ничего не
+//     сдвигает, «Проверить» всегда на экране (и с открытой клавиатурой), решение открывается по шагам, стрелки и подсветка — на месте.
 //  3. Вход, PIN, ответ с клавиатуры, «Перевод» на одно задание, пробник с таймером и без перевода, разбор.
 //  4. Обучение: тема освоена после 7 верных подряд, повторение через 3 и 10 дней, ошибка возвращает тему в работу,
 //     после освоения — «Следующая тема», «Сегодня» показывает, что сделано за день, перевод слова, «Мои слова».
@@ -16,7 +18,9 @@
 //  7. Таблицы и Scratch: главы с уроками и песочницами, каждый урок до конца (задания уроков не засчитываются в темы, уроки едут
 //     в коде прогресса), живой лист на iPhone (клавиатура формул, «Recopier»), SUM → SOMME, «Открыть в таблице» и «Посмотреть,
 //     как выполняется» после ответа, сборка скрипта касаниями и мышью, пробники и печать — только задания «как на экзамене».
-//  8. Прогресс первой версии открывается и сохраняется копией. Самообновление. Работа без интернета.
+//  8. Черновик на планшете и компьютере: пишется пальцем и мышью, «Отменить», «Стереть», новое задание — чистый лист.
+//  9. Заставка: 6 секунд, только при первом запуске за день, касание пропускает её сразу.
+// 10. Прогресс первой версии открывается и сохраняется копией. Самообновление. Работа без интернета.
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -27,11 +31,34 @@ const WORK = path.join(ROOT, '.work', 'check');
 fs.mkdirSync(WORK, { recursive: true });
 const QUICK = process.argv.includes('quick');
 const HTML = (process.argv.find((a) => a.startsWith('--html=')) || '').slice(7);
-/* --only=view,tb — only these parts: view all login learn code tb old desktop upd offline */
+/* --only=view,tb — only these parts */
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
 const want = (k) => !ONLY || ONLY.split(',').includes(k);
+/* --dev=0,1 — for the parts «view», «sol» and «splash»: only these sizes of the screen (by number) */
+const DEVN = (process.argv.find((a) => a.startsWith('--dev=')) || '').slice(6);
+const wantDev = (i) => !DEVN || DEVN.split(',').includes(String(i));
 
-const SITE = path.join(ROOT, '.work', 'site');
+/* the whole check: the parts run side by side, each in its own process with its own copy of the site */
+if (!ONLY) {
+  const { spawn } = require('child_process');
+  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline']]
+    .filter((j) => !QUICK || !['all', 'narrow'].includes(j[0]));
+  const t0 = Date.now(), bad = []; let k = 0;
+  const next = () => new Promise((res) => {
+    const j = jobs[k++]; if (!j) return res();
+    const args = process.argv.slice(2).concat('--only=' + j[0], j[1] ? '--dev=' + j[1] : []); let out = '';
+    const p = spawn(process.execPath, [__filename, ...args]); p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; });
+    p.on('close', (code) => { console.log('— ' + j.join(' ') + '\n' + out.replace(/^Содержимое:.*\n|^\nВсё прошло.*\n?/gm, '').trimEnd()); if (code) bad.push(j.join(' ')); res(next()); });
+  });
+  Promise.all(Array.from({ length: Math.max(2, Math.min(4, require('os').cpus().length)) }, next)).then(() => {
+    console.log((bad.length ? '\nНе прошло: ' + bad.join('; ') : '\nВсё прошло. Скриншоты — в .work/check/') + ' (' + Math.round((Date.now() - t0) / 1000) + ' с)');
+    process.exit(bad.length ? 1 : 0);
+  });
+  return;
+}
+
+const SITE = path.join(ROOT, '.work', 'site-' + process.pid);
+process.on('exit', () => fs.rmSync(SITE, { recursive: true, force: true }));
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(HTML ? path.resolve(HTML) : path.join(ROOT, 'index.html'), 'utf8');
 for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'html2canvas.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
@@ -123,8 +150,40 @@ const textSizes = (page) => page.evaluate(() => {
   /* a question shown in the practice screen: [topic, type, seed] */
   const showQ = async (page, q) => { await nav(page, '#/t/' + q[0], 150); await page.evaluate((a) => window.__brevet.show(a[0], a[1], a[2]), q); await page.waitForTimeout(150); };
 
+  /* «Проверить» is on the screen, whole, also with the keypad open; the field too; the tab bar does not cover them */
+  const dockBad = (page) => page.evaluate(() => {
+    const out = [], H = window.visualViewport ? visualViewport.height : innerHeight;
+    const see = (el) => { const r = el.getBoundingClientRect(); if (r.height < 40 || r.top < 0 || r.bottom > H + 1 || r.left < 0 || r.right > innerWidth + 1) return false; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === el || el.contains(e) || e.contains(el)); };
+    const chk = (w) => { const b = $('#bCheck'); if (!b || !see(b)) out.push('«Проверить» ' + w); const f = $('#dock #f0'); if (f && !see(f)) out.push('поле ' + w); };
+    const f = $('#dock #f0');
+    if (f && !$('#kb').hidden) { chk('под клавиатурой'); hideKb(); }
+    chk('вне экрана');
+    if (f) { openField(f, true, true); chk('под клавиатурой'); hideKb(); }
+    return out;
+  });
+  /* the solution step by step to the end: one step at a time, nothing wider than the screen, every arrow inside its box, every coloured part of the figure drawn */
+  const solBad = (page, w) => page.evaluate(async (w) => {
+    const out = [], n = Math.max(1, (P.it.sol || []).length);
+    showSolution();
+    for (let k = 1; k <= n; k++) {
+      if (k > 1) stepSolution();
+      const got = document.querySelectorAll('.solbox .stp').length; if ((P.it.sol || []).length && got !== k) out.push('шаг ' + k + ': на экране ' + got);
+      if (document.documentElement.scrollWidth > w) out.push('шаг ' + k + ': шире экрана ' + document.documentElement.scrollWidth);
+      if (document.querySelector('.solbox .katex-error')) out.push('шаг ' + k + ': ошибка формулы');
+    }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    document.querySelectorAll('.solbox .arb').forEach((b) => {
+      const R = b.getBoundingClientRect(), ps = [...b.querySelectorAll('svg.arrows path')]; if (!ps.length) return out.push('нет стрелок: ' + b.className);
+      ps.concat([...b.querySelectorAll('svg.arrows text')]).forEach((p) => { const r = p.getBoundingClientRect(); if (r.left < R.left - 3 || r.right > R.right + 3 || r.top < R.top - 3 || r.bottom > R.bottom + 3) out.push('стрелка вышла за рамку: ' + b.className + ' ' + Math.round(R.left - r.left) + ' ' + Math.round(r.right - R.right) + ' ' + Math.round(R.top - r.top) + ' ' + Math.round(r.bottom - R.bottom)); });
+      if (b.scrollWidth > b.clientWidth + 2) out.push('формула со стрелками не помещается: ' + b.className);
+    });
+    if (hlAt(P.it, n) && !document.querySelector('.stmt svg.fig .fhs, .stmt svg.fig .fha')) out.push('нет подсветки на рисунке');
+    if (!document.querySelector('#bNext')) out.push('после последнего шага нет «Дальше»');
+    return { out: [...new Set(out)], marks: document.querySelectorAll('.solbox .arb').length + (hlAt(P.it, n) ? 1 : 0) };
+  }, w);
+
   if (want('view')) console.log('Вид:');
-  if (want('view')) for (const [name, w, h, touch] of DEV) {
+  if (want('view')) for (const [name, w, h, touch] of DEV.filter((_, i) => wantDev(i))) {
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, hasTouch: touch, reducedMotion: 'reduce' });
       const page = await ctx.newPage();
@@ -132,7 +191,7 @@ const textSizes = (page) => page.evaluate(() => {
       await page.goto(url); await page.waitForTimeout(400);
       const screens = [['login', null], ['today', '#/'], ['prog', '#/prog'], ['chapter', '#/ch/' + info.ch[0]], ['practice', '#/t/' + firstT], ['problem', '#/pb/' + firstP], ['fiche', '#/fiche/' + info.ch[0]], ['exams', '#/exam'],
         ['me', '#/me'], ['mots', '#/mots'], ['motsrev', '#/mots/rev'], ['print', '#/pr'], ['sheet', '#/pr/f:' + firstT + ',0,1;' + firstT + ',1,2' + (firstP ? ';' + firstP + ',3' : '')],
-        ['data', '#/data'], ['settings', '#/settings']].concat(info.autos ? [['officiel', '#/officiel']] : [],
+        ['settings', '#/settings']].concat(info.autos ? [['officiel', '#/officiel']] : [],
         [['chaptb', '#/ch/tb'], ['chapal', '#/ch/al'], ['labtb', '#/lab/tb'], ['labal', '#/lab/al']], firstLc ? [['lesson', '#/lc/' + firstLc]] : [],
         info.sheetQ ? [['sheetq', null]] : [], info.scrQ ? [['scrq', null]] : []);
       let badW = [], small = [];
@@ -158,7 +217,7 @@ const textSizes = (page) => page.evaluate(() => {
   if (!QUICK && want('all')) {
     console.log('Все темы и задачи на iPhone 15:');
     const [ctx, page, errs] = await open(); await signIn(page, 'Тест');
-    const wide = [], jumps = [], small = [];
+    const wide = [], jumps = [], small = [], dock = [], sol = [], marked = new Set();
     const sig = () => page.evaluate(() => [...document.querySelectorAll('#app *')].slice(0, 400).map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top) + ':' + Math.round(r.height); }).join(','));
     await page.evaluate(() => document.fonts.ready);
     for (const [id] of info.t) {
@@ -166,6 +225,8 @@ const textSizes = (page) => page.evaluate(() => {
         if (k === 0) await nav(page, '#/t/' + id, 80); else { await page.evaluate(() => newQuestion(true)); await page.waitForTimeout(30); }
         const sw = await page.evaluate(() => document.documentElement.scrollWidth); if (sw > 393) wide.push(id + ' ' + sw);
         if (k === 0) { const a = await sig(); await page.evaluate(() => setTr(true)); const b = await sig(); await page.evaluate(() => setTr(false)); if (a !== b) jumps.push(id); small.push(...(await textSizes(page)).map((x) => id + ': ' + x)); }
+        dock.push(...(await dockBad(page)).map((x) => id + ' ' + x));
+        const r = await solBad(page, 393); sol.push(...r.out.map((x) => id + ': ' + x)); if (r.marks) marked.add(id);
       }
     }
     for (const id of info.p) {
@@ -176,6 +237,9 @@ const textSizes = (page) => page.evaluate(() => {
     ok(!wide.length, `темы и задачи не шире экрана (${info.t.length} тем × 3, ${info.p.length} задач) ${wide.slice(0, 6).join('; ')}`);
     ok(!jumps.length, `«Перевод» ничего не сдвигает ${jumps.slice(0, 6).join(', ')}`);
     ok(!small.length, `текст заданий не мельче 15 px ${small.slice(0, 3).join('; ')}`);
+    ok(!dock.length, `«Проверить» и поле ответа всегда на экране, и с клавиатурой ${[...new Set(dock)].slice(0, 6).join('; ')}`);
+    ok(!sol.length, `решение по шагам: один шаг за раз, стрелки в рамке, подсветка на рисунке, в конце «Дальше» ${[...new Set(sol)].slice(0, 6).join('; ')}`);
+    ok(marked.size >= 15, `подсветка и стрелки — в ${marked.size} темах`);
     ok(!errs.length, `без ошибок JS ${errs.slice(0, 3).join('; ')}`);
     await ctx.close();
   }
@@ -185,18 +249,21 @@ const textSizes = (page) => page.evaluate(() => {
   if (!QUICK && want('narrow')) {
     console.log('Все темы на маленьком телефоне (360 px):');
     const [ctx, page, errs] = await open(Object.assign({}, PHONE, { viewport: { width: 360, height: 640 } })); await signIn(page, 'Тест');
-    const wide = [], noHint = []; let cut = 0;
+    const wide = [], noHint = [], dock = [], sol = []; let cut = 0;
     for (const [id] of info.t) {
       for (let k = 0; k < 6; k++) {
         if (k === 0) await nav(page, '#/t/' + id, 80); else { await page.evaluate(() => newQuestion(true)); await page.waitForTimeout(40); }
         const r = await page.evaluate(() => { const t = [...document.querySelectorAll('#app .xls, #app .figw table.pblk')], hint = (e) => !!(e.nextElementSibling && e.nextElementSibling.classList.contains('cuth')), c = (e) => e.scrollWidth > e.clientWidth + 1;
           return { sw: document.documentElement.scrollWidth, cut: t.filter(c).length, bad: t.filter((e) => c(e) !== hint(e)).length }; });
         if (r.sw > 360) wide.push(id + ' ' + r.sw); if (r.bad) noHint.push(id); cut += r.cut;
+        dock.push(...(await dockBad(page)).map((x) => id + ' ' + x)); if (k < 3) sol.push(...(await solBad(page, 360)).out.map((x) => id + ': ' + x));
       }
     }
     for (const id of info.p) { await nav(page, '#/pb/' + id, 120); const sw = await page.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) wide.push(id + ' ' + sw); }
     ok(!wide.length, `темы и задачи не шире экрана (${info.t.length} тем × 6, ${info.p.length} задач) ${wide.slice(0, 6).join('; ')}`);
     ok(!noHint.length, `таблица не помещается целиком — под ней подсказка «сдвиньте влево» (таких было ${cut}) ${[...new Set(noHint)].slice(0, 6).join(', ')}`);
+    ok(!dock.length, `«Проверить» и поле ответа всегда на экране, и с клавиатурой ${[...new Set(dock)].slice(0, 6).join('; ')}`);
+    ok(!sol.length, `решение по шагам помещается, стрелки в рамке ${[...new Set(sol)].slice(0, 6).join('; ')}`);
     ok(!errs.length, `без ошибок JS ${errs.slice(0, 3).join('; ')}`);
     await ctx.close();
   }
@@ -213,7 +280,8 @@ const textSizes = (page) => page.evaluate(() => {
       await page.click('#f0'); await page.waitForTimeout(100);
       ok(await page.isVisible('#kb'), 'математическая клавиатура открылась');
       await page.fill('#f0', key.replace(/\./g, ',')); await page.dispatchEvent('#f0', 'input');
-      await page.click('#kb [data-k="ENTER"]'); await page.waitForTimeout(200);
+      ok(!(await page.$('#kb [data-k="ENTER"]')), 'на клавиатуре ответа нет второй кнопки «Проверить»: она в нижней панели');
+      await page.click('#bCheck'); await page.waitForTimeout(200);
       ok(/Верно/.test(await page.textContent('#fb')), 'верный ответ (с десятичной запятой) засчитан: ' + key);
       ok(await page.evaluate(() => Object.values(DB.days)[0] === 1 && DB.rd[todayKey()] != null), 'ответ записан в прогресс, готовность дня тоже');
     }
@@ -246,21 +314,37 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
+  if (want('login')) {
+    /* the keyboard of the phone itself (the setting «Обычная»): the page only sees that its visible part became smaller */
+    const ctx = await browser.newContext(PHONE);
+    await ctx.addInitScript(() => { const v = new EventTarget(); Object.assign(v, { width: 393, height: 852, offsetTop: 0, offsetLeft: 0, scale: 1 }); Object.defineProperty(window, 'visualViewport', { value: v }); });
+    const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(url); await page.waitForTimeout(250); await signIn(page, 'Тест'); await page.evaluate(() => { DB.kbd = true; save(); });
+    await showQ(page, ['ge.pythagore', 0, 4]);
+    const r = await page.evaluate(async () => {
+      const at = () => { const d = $('#dock').getBoundingClientRect(); return Math.round(innerHeight - d.bottom); }, vv = (h, top) => { visualViewport.height = h; visualViewport.offsetTop = top || 0; visualViewport.dispatchEvent(new Event('resize')); };
+      const out = [at(), $('#kb').hidden]; $('#f0').focus(); vv(516); out.push(at()); vv(516, 336); out.push(at()); vv(852); out.push(at()); $('#f0').blur(); return out;
+    });
+    ok(r[1] && r.join() === '0,true,336,0,0' && !errs.length, 'обычная клавиатура телефона: панель с ответом стоит на ней, а не под ней ' + r.join() + errs.slice(0, 2).join('; '));
+    await ctx.close();
+  }
+
   if (want('learn')) {
     console.log('Обучение: освоение, повторения, следующая тема, «Сегодня», слова:');
     const [ctx, page, errs] = await open(); await signIn(page, 'Мила');
     const tid = await page.evaluate(() => TOPICS.find((t) => !t.calc && t.ch !== 'lg').id);
     await nav(page, '#/t/' + tid);
-    ok(await page.isVisible('#swc') && await page.isVisible('.newtip'), 'в задании тихий секундомер и подсказка про перевод слова');
+    ok(!(await page.$('#swc')) && await page.isVisible('.newtip'), 'в задании нет секундомера, есть подсказка про перевод слова');
+    ok(await page.evaluate(() => getComputedStyle($('#tabbar')).display === 'none' && !/база|бревет/i.test($('#app').textContent)), 'во время задания нижнего меню и пометок «база» / «бревет» нет');
     const openTopic = async (id) => { await page.evaluate((x) => viewPractice(x), id); await page.waitForTimeout(120); };
     const N = await page.evaluate(() => MASTER_N);
-    let r, mid; for (let i = 0; i < N; i++) { if (i === N - 1) await page.waitForTimeout(1200); r = await answerRight(page); if (i === N - 2) mid = await page.evaluate((id) => DB.sk[id].m, tid); if (i < N - 1) { await page.evaluate(() => newQuestion()); await page.waitForTimeout(60); } }
+    let r, mid, tm; for (let i = 0; i < N; i++) { if (i === N - 1) await page.waitForTimeout(1200); r = await answerRight(page); if (!i) tm = await page.isVisible('#swc'); if (i === N - 2) mid = await page.evaluate((id) => DB.sk[id].m, tid); if (i < N - 1) { await page.evaluate(() => newQuestion()); await page.waitForTimeout(60); } }
     const s1 = await page.evaluate((id) => DB.sk[id], tid);
     ok(N === 7 && mid === 0 && r.ev === 'new' && s1.m === 1 && Math.round((s1.due - Date.now()) / 864e5) >= 2 && Math.round((s1.due - Date.now()) / 864e5) <= 3, 'тема освоена только после 7 верных подряд (после 6 — ещё нет), повторение через 3 дня');
     const nb = await page.evaluate((id) => ({ txt: ($('.nextbox') || {}).textContent || '', href: ($('.nextbox a.btn') || {}).getAttribute ? $('.nextbox a.btn').getAttribute('href') : '', next: (nextTopic(id) || {}).id }), tid);
     ok(/Тема освоена/.test(nb.txt) && (nb.next ? nb.href === '#/t/' + nb.next && /Следующая тема/.test(nb.txt) : nb.href === '#/prog'), 'после освоения — «Следующая тема» по порядку главы (в конце главы — к списку глав)');
     await page.screenshot({ path: path.join(WORK, 'mastered.png'), fullPage: true });
-    ok(s1.tm > 0, 'время на задание запоминается');
+    ok(s1.tm > 0 && tm, 'время показано после ответа и запоминается');
     await page.evaluate((id) => { DB.sk[id].due = Date.now() - 1000; save(); }, tid);
     await openTopic(tid); r = await answerRight(page);
     const s2 = await page.evaluate((id) => DB.sk[id], tid);
@@ -277,6 +361,10 @@ const textSizes = (page) => page.evaluate(() => {
     const tday = await page.evaluate(() => ({ txt: $('#app').textContent, n: todayN(), stale: !!document.querySelector('.focus, .count, .exrow, #bGo') }));
     ok(/За сегодня/.test(tday.txt) && tday.txt.includes(String(tday.n)) && /Темы/.test(tday.txt) && /освоена|снова в работе|повторение пройдено/.test(tday.txt) && !tday.stale, '«Сегодня»: только сделанное за день — задания, верные, темы (освоена / снова в работе)');
     await page.screenshot({ path: path.join(WORK, 'today-stats.png'), fullPage: true });
+    /* «Продолжить»: the topic worked on last that is not mastered; one tap opens it */
+    const go1 = await page.evaluate(() => ({ href: $('#bGoon') && $('#bGoon').getAttribute('href'), want: '#/t/' + Object.keys(DB.sk).filter((id) => !DB.sk[id].m).sort((a, b) => DB.sk[b].t - DB.sk[a].t)[0], txt: $('#bGoon') ? $('#bGoon').textContent : '', dots: document.querySelectorAll('#bGoon .dots i, #bGoon .dots span').length }));
+    await page.click('#bGoon'); await page.waitForTimeout(250);
+    ok(go1.href === go1.want && /Продолжить/.test(go1.txt) && /подряд/.test(go1.txt) && await page.evaluate((h) => location.hash === h && !!$('#bCheck'), go1.href), '«Сегодня»: «Продолжить» одним касанием открывает последнюю неосвоенную тему');
     /* words */
     await openTopic(tid);
     const w = await page.$('.instr .w');
@@ -285,7 +373,7 @@ const textSizes = (page) => page.evaluate(() => {
       await w.tap(); await page.waitForTimeout(120);
       ok(await page.isVisible('#wpop') && await page.evaluate((b) => Object.keys(DB.vc).length >= b && dayLog().w >= 1, before), 'нажатие на слово в условии показывает перевод и считает слово');
       await page.screenshot({ path: path.join(WORK, 'word.png') });
-      await page.tap('.qname'); await page.waitForTimeout(80);
+      await page.tap('#abTitle'); await page.waitForTimeout(80);
       ok(!(await page.$('#wpop')), 'нажатие мимо закрывает перевод слова');
     }
     await seed(page);
@@ -305,25 +393,42 @@ const textSizes = (page) => page.evaluate(() => {
     await st.evaluate(() => { for (let i = 0; i < 12; i++) record(TOPICS[i % 3].id, true); });
     await nav(st, '#/');
     ok(await st.isVisible('#bCode'), 'после 10 заданий на «Сегодня» честное напоминание и кнопка «Отправить код»');
+    /* one tap: the share menu of the device with the message ready; closing it without sending does not reset the reminder */
+    await st.evaluate(() => { navigator.share = (d) => { window.__sh = d.text; return Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })); }; });
+    await st.click('#bCode'); await st.waitForTimeout(200);
+    ok(await st.evaluate(() => !DB.bk.at && !!$('#bCode') && !$('#sheet')), 'меню «Поделиться» закрыто без отправки — напоминание остаётся');
+    await st.evaluate(() => { navigator.share = (d) => { window.__sh = d.text; return Promise.resolve(); }; });
     await st.click('#bCode'); await st.waitForTimeout(300);
-    const msg1 = await st.inputValue('#sheet textarea');
-    ok(/BRV3\.[A-Za-z0-9_-]+$/.test(msg1) && msg1.length < 4096, 'код готов, сообщение ' + msg1.length + ' знаков');
-    await st.click('#cCopy'); await st.waitForTimeout(100);
-    ok(await st.evaluate(() => DB.bk.at > 0), 'после копирования напоминание сбрасывается');
+    const msg1 = await st.evaluate(() => window.__sh);
+    ok(/BRV3\.[A-Za-z0-9_-]+$/.test(msg1) && msg1.length < 4096 && !(await st.$('#sheet')), 'одно касание — меню «Поделиться» с готовым сообщением (' + msg1.length + ' знаков), без лишнего окна');
+    ok(await st.evaluate(() => DB.bk.at > 0 && !$('#bCode')), 'после отправки напоминание исчезает');
+    /* a device that can neither share nor copy: the code is on the screen */
+    await st.evaluate(() => { navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); go('#/me'); }); await st.waitForTimeout(250);
+    await st.click('#bCode'); await st.waitForTimeout(150);
+    ok(await st.evaluate(() => /BRV3\./.test($('#sheet textarea').value) && !!$('#cCopy')), 'нет ни «Поделиться», ни буфера обмена — код на экране, его можно скопировать');
+    await st.evaluate(() => closeSheet());
     const [ct, tu] = await mk(); await signIn(tu, 'Тимур');
     await nav(tu, '#/me');
-    const me = await tu.evaluate(() => ({ code: !!$('#bCode') && !!$('#bPaste'), rows: [...document.querySelectorAll('#app .lrow b')].map((b) => b.textContent) }));
-    ok(me.code && !me.rows.some((t) => /План|Значки|Репетитору|Домашн/.test(t)) && me.rows.includes('Печать и PDF'), '«Я»: «Отправить код» и «Вставить код», «Печать и PDF»; плана, значков, «Репетитору» и домашних заданий нет');
+    const me = await tu.evaluate(() => ({ code: !!$('#bCode') && !!$('#bPaste'), rows: [...document.querySelectorAll('#app .lrow b')].map((b) => b.textContent), how: $('#rdHow').hidden }));
+    ok(me.code && !me.rows.some((t) => /План|Значки|Репетитору|Домашн|Данные/.test(t)) && me.rows.includes('Печать и PDF'), '«Я»: «Отправить код» и «Вставить код», «Печать и PDF»; плана, значков, «Репетитору», домашних заданий и отдельной страницы «Данные» нет');
+    await tu.click('#bReady'); ok(me.how && await tu.isVisible('#rdHow'), 'как считается готовность — только по нажатию на число');
     await tu.click('#bPaste'); await tu.fill('#mvCode', 'Вот мой код:\n' + msg1); await tu.click('#mvGo'); await tu.waitForTimeout(300);
     await tu.click('#shYes'); await tu.waitForTimeout(400);
     ok(await tu.evaluate(() => DB.name === 'Мила' && totalTasks() === 12 && profiles().length === 2), 'у репетитора появилась Мила с её прогрессом, Тимур остался');
     await tu.evaluate(() => { window.__brevet.quiet(); for (let i = 0; i < 5; i++) record(TOPICS[5].id, true); });
     const msg2 = await tu.evaluate(() => codeText());
-    await nav(st, '#/me'); await st.click('#bPaste'); await st.fill('#mvCode', msg2); await st.click('#mvGo'); await st.waitForTimeout(300);
+    /* the message with the code has just been copied: «Вставить код» takes it from the clipboard at once */
+    await nav(st, '#/me'); await st.evaluate((m) => { Object.defineProperty(navigator, 'clipboard', { value: { readText: () => Promise.resolve(m) }, configurable: true }); }, msg2);
+    await st.click('#bPaste'); await st.waitForTimeout(400);
     ok(await st.isVisible('#rsGo'), 'у ученика код от репетитора узнаётся как его собственный, перед загрузкой — «сейчас / в коде»');
     await st.click('#rsGo'); await st.waitForTimeout(300);
     ok(await st.evaluate(() => totalTasks() === 17 && skOf(TOPICS[5].id).s === 5 && !skOf(TOPICS[5].id).m && profOf(DB.id).pin), 'урок у репетитора добавился (12 + 5; пять верных подряд — ещё не освоено), PIN ученика на месте');
     ok(await st.evaluate(() => snaps(DB.id).length >= 1), 'перед загрузкой сохранилась копия прежнего состояния');
+    await nav(st, '#/data'); const cp = await st.evaluate(() => ({ h: $('#abTitle').textContent, b: ['#dSnaps', '#dSave', '#dFile'].every((q) => !!$(q)), vib: /Вибрация/.test($('#app').textContent) === !!navigator.vibrate, hid: $('#dList').hidden }));
+    await st.click('#dSnaps'); const lst = await st.isVisible('[data-snap]');
+    ok(cp.h === 'Настройки' && cp.b && cp.vib && cp.hid && lst, 'копии — в «Настройках»: вернуть, сохранить файлом, загрузить файл; прежний адрес #/data ведёт туда же');
+    await st.click('[data-snap]'); await st.click('#shYes'); await st.waitForTimeout(250);
+    ok(await st.evaluate(() => totalTasks() === 12 && snaps(DB.id).length >= 2), 'копия возвращается (снова 12 заданий), нынешнее состояние тоже сохранено копией');
     await tu.evaluate(() => { signOut(); go('#/login'); }); await tu.waitForTimeout(250);
     ok(!(await tu.$('a[href="#/eleves"]')), 'на экране входа нет «Ученики: обзор»');
     await tu.evaluate(() => { openProfile(profiles().find((p) => p.name === 'Мила').id); enterApp(); go('#/'); }); await tu.waitForTimeout(250);
@@ -589,7 +694,10 @@ const textSizes = (page) => page.evaluate(() => {
     const [ctx, page, errs] = await open({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, hasTouch: false, reducedMotion: 'reduce' });
     await signIn(page, 'Ника'); await nav(page, '#/t/' + firstT);
     const d = await page.evaluate(() => ({ rail: getComputedStyle($('#tabbar')).width, mode: ($('#f0') || {}).inputMode, focus: document.activeElement && document.activeElement.id, kbBtn: $('#tKb').hidden }));
-    ok(d.rail === '216px' && d.kbBtn, 'разделы — в боковой колонке, кнопки экранной клавиатуры нет');
+    ok(d.rail === '84px' && d.kbBtn && !(await page.$('#bKb')), 'во время задания боковая колонка разделов узкая, кнопки экранной клавиатуры нет');
+    await nav(page, '#/prog'); ok(await page.evaluate(() => getComputedStyle($('#tabbar')).width === '216px'), 'на остальных экранах разделы — в боковой колонке с подписями'); await nav(page, '#/t/' + firstT);
+    const cols = await page.evaluate(() => { const a = $('#tmain').getBoundingClientRect(), b = $('.tside').getBoundingClientRect(), dr = $('#draft').getBoundingClientRect(), dk = $('#dock').getBoundingClientRect(); return { side: b.left >= a.right - 1, dr: dr.width > 300 && dr.height > 250, under: dk.top >= dr.bottom - 1 && dk.bottom <= innerHeight }; });
+    ok(cols.side && cols.dr && cols.under, 'две колонки: слева условие, справа черновик, под ним ответ');
     if (d.mode != null) {
       ok(d.mode === 'text' && d.focus === 'f0', 'поле ответа обычное (клавиатура компьютера) и уже с курсором');
       const key = await page.evaluate(() => window.__brevet.keyInput(P.it.ans));
@@ -599,6 +707,64 @@ const textSizes = (page) => page.evaluate(() => {
       ok(await page.evaluate(() => !P.done), 'Enter ещё раз — следующее задание');
     }
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
+    await ctx.close();
+  }
+
+  /* the solutions with colours and arrows on every size of the screen, light and dark; the arrows follow a turn of the tablet */
+  if (want('sol')) {
+    console.log('Решения с подсветкой и стрелками:');
+    const seen = [];
+    for (const [name, w, h, touch] of DEV.filter((_, i) => wantDev(i))) for (const scheme of ['light', 'dark']) {
+      if (scheme === 'dark' && !['iphone15', 'ipadpro11-land'].includes(name)) continue;   /* in the dark only the colours differ */
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, hasTouch: touch, reducedMotion: 'reduce' });
+      const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+      await page.goto(url); await page.waitForTimeout(250); await signIn(page, 'Тест');
+      const bad = [];
+      const ids = await page.evaluate(() => TOPICS.filter((t) => { const it = t.gen(mkRng(3), 0); return it.hl || it.sol.some((s) => s.hl || s.bal || s.dd || s.cross || s.same || s.fork || s.jump); }).map((t) => [t.id, t.variants]));
+      for (const [id, n] of ids) for (let vi = 0; vi < (scheme === 'dark' ? 1 : n); vi++) {
+        await showQ(page, [id, vi, 5 + vi]);
+        const r = await solBad(page, w); bad.push(...r.out.map((x) => id + ' v' + vi + ': ' + x));
+        if (vi === 0 && ['phone360', 'iphone15', 'ipadpro11-land'].includes(name)) await page.screenshot({ path: path.join(WORK, `sol-${id}-${name}-${scheme}.png`) });
+      }
+      if (name === 'ipadpro11' && scheme === 'light') {
+        await showQ(page, ['ge.thales', 0, 5]); await page.evaluate(() => { showSolution(); while (solLeft()) stepSolution(); }); await page.waitForTimeout(100);
+        await page.setViewportSize({ width: 1194, height: 834 }); await page.waitForTimeout(300);
+        const r = await page.evaluate(() => [...document.querySelectorAll('.solbox .arb')].every((b) => { const R = b.getBoundingClientRect(); return [...b.querySelectorAll('svg.arrows path')].every((p) => { const q = p.getBoundingClientRect(); return q.left >= R.left - 3 && q.right <= R.right + 3; }); }));
+        ok(r, 'поворот планшета: стрелки перерисованы');
+      }
+      ok(!bad.length && !errs.length, `${name} ${scheme}: ${ids.length} тем, все типы ${bad.concat(errs).slice(0, 4).join('; ')}`); seen.push(ids.length);
+      await ctx.close();
+    }
+  }
+  /* the draft sheet: a finger on the iPad, the mouse on a computer */
+  if (want('draft')) {
+    console.log('Черновик:');
+    const ink = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const c = $('#draft canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; r(n); }))));
+    for (const [name, w, h, touch] of [DEV[3], DEV[4], DEV[5]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, reducedMotion: 'reduce' });
+      const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+      await page.goto(url); await page.waitForTimeout(250); await signIn(page, 'Тест');
+      await showQ(page, ['ge.pythagore', 0, 4]); await page.evaluate(() => hideKb());
+      const b = await (await page.$('#draft canvas')).boundingBox();
+      const cdp = touch ? await ctx.newCDPSession(page) : null;
+      const line = async (y) => {
+        const pts = Array.from({ length: 12 }, (_, k) => [b.x + 60 + k * 14, b.y + y + (k % 2) * 8]);
+        if (cdp) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pts[0][0], y: pts[0][1] }] }); for (const p of pts.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p[0], y: p[1] }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+        else { await page.mouse.move(pts[0][0], pts[0][1]); await page.mouse.down(); for (const p of pts.slice(1)) await page.mouse.move(p[0], p[1]); await page.mouse.up(); }
+      };
+      const y0 = await page.evaluate(() => scrollY), n0 = await ink(page); await line(60); const n1 = await ink(page); await line(120); const n2 = await ink(page);
+      await page.screenshot({ path: path.join(WORK, 'draft-' + name + '.png') });
+      await page.click('[data-dr=undo]'); const n3 = await ink(page);
+      await page.evaluate(() => { P.vals.f0 = '1'; checkPractice(); }); const n4 = await ink(page);
+      ok(!n0 && n1 > 100 && n2 > n1 && n3 < n2 && n3 > 100 && y0 === await page.evaluate(() => scrollY), name + ': ' + (touch ? 'пальцем' : 'мышью') + ' пишется, страница не едет, «Отменить» убирает последнюю линию');
+      ok(n4 === n3, name + ': после ответа написанное остаётся');
+      await page.click('[data-dr=clear]'); const n5 = await ink(page); await line(80); await page.evaluate(() => newQuestion()); await page.waitForTimeout(80);
+      ok(!n5 && !(await ink(page)) && await page.evaluate(() => $('[data-dr=undo]').disabled), name + ': «Стереть» и новое задание — чистый лист');
+      ok(!errs.length, name + ': без ошибок JS ' + errs.slice(0, 3).join('; '));
+      await ctx.close();
+    }
+    const [ctx, page] = await open(); await signIn(page, 'Тест'); await nav(page, '#/t/ge.pythagore');
+    ok(!(await page.isVisible('#draft')), 'на телефоне черновика нет');
     await ctx.close();
   }
 
@@ -622,8 +788,8 @@ const textSizes = (page) => page.evaluate(() => {
         anims: document.getAnimations().filter((a) => a.playState === 'running' && sp.contains(a.effect && a.effect.target)).length };
     };
     /* every scene on every size, light and dark, final frame (reduced motion) */
-    for (const scheme of ['light', 'dark']) {
-      for (const [w, h] of SIZES) {
+    if (!/steps|time/.test(DEVN)) for (const scheme of ['light', 'dark']) {
+      for (const [w, h] of SIZES.filter((_, i) => wantDev(i))) {
         const ctx = await browser.newContext({ splash: true, viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
         const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
         const bad = [];
@@ -645,18 +811,24 @@ const textSizes = (page) => page.evaluate(() => {
         await ctx.close();
       }
     }
-    /* a new scene each time, never the same twice in a row */
-    {
+    /* a new scene each day, never the same twice in a row; the second start of the day opens the app at once */
+    if (!DEVN || DEVN === 'time') {
       const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       const page = await ctx.newPage(); const seen = [];
-      for (let k = 0; k < 14; k++) { await page.goto(url); await page.waitForTimeout(150); seen.push(await page.evaluate(() => document.getElementById('spEx').dataset.scene)); }
-      ok(seen.every((s, i) => s && (!i || s !== seen[i - 1])), 'сцена каждый раз другая (не та же, что в прошлый раз): ' + seen.join(' '));
-      ok(new Set(seen).size >= 4, 'за 14 запусков — разные сцены (' + new Set(seen).size + ' из 6)');
+      let again = 0; const at = [];
+      for (let k = 0; k < 14; k++) {
+        await page.goto(url + '?d=' + k); await page.waitForTimeout(150); seen.push(await page.evaluate(() => document.getElementById('spEx').dataset.scene));
+        await page.goto(url + '?e=' + k); const r = await page.evaluate(() => ({ sp: !!document.getElementById('splash'), gone: window.__upd.splashGone(), app: document.querySelector('#app').children.length > 0, t: performance.now() })); if (r.sp || !r.gone || !r.app) again++; at.push(r.t);
+        await page.evaluate(() => localStorage.setItem('brevet:splashday', JSON.stringify('2026-1-1')));   /* the next day */
+      }
+      ok(!again, 'второй запуск за день — сразу приложение, без заставки (' + Math.round(at.sort((x, y) => x - y)[7]) + ' мс); на следующий день — снова заставка');
+      ok(seen.every((s, i) => s && (!i || s !== seen[i - 1])), 'сцена каждый день другая (не та же, что в прошлый раз): ' + seen.join(' '));
+      ok(new Set(seen).size >= 4, 'за 14 дней — разные сцены (' + new Set(seen).size + ' из 6)');
       await ctx.close();
     }
     /* every sign of a scene appears by its own step (none is there from the start); each arrow brings its terms
        exactly when it lands; arrows one after another; rows top to bottom. Frames of each scene — splash-steps-N-T.png */
-    {
+    if (!DEVN || DEVN === 'steps') {
       const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
       for (let n = 1; n <= 6; n++) {
@@ -701,47 +873,36 @@ const textSizes = (page) => page.evaluate(() => {
       ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
       await ctx.close();
     }
-    /* «Коснитесь, чтобы начать»: not before the 5th second; before — a touch does nothing; after — opens the app at once */
-    {
+    /* a touch skips the splash at any moment, from the very start */
+    if (!DEVN || DEVN === 'time') {
       const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
-      await page.goto(url + '?scene=5'); await page.waitForTimeout(3000);
-      const hint = () => page.evaluate(() => { const s = document.getElementById('splash'); return s ? +getComputedStyle(document.getElementById('spTap')).opacity : -1; });
-      ok(await hint() === 0, '3 с — надписи «Коснитесь, чтобы начать» нет');
-      await page.tap('#splash', { position: { x: 196, y: 600 } }); await page.waitForTimeout(400);
-      ok(await page.evaluate(() => !!document.getElementById('splash') && !window.__upd.splashGone()), 'касание до 5-й секунды ничего не делает');
-      await page.waitForFunction(() => document.getElementById('splash') && document.getElementById('splash').classList.contains('tap'), null, { timeout: 4000 }).catch(() => {});
-      const tAt = await page.evaluate(() => performance.now());
-      await page.waitForTimeout(700);
-      ok(tAt >= 5000 && await hint() > 0.9, 'надпись появилась на ' + (tAt / 1000).toFixed(1) + ' с (не раньше 5-й)');
-      await page.screenshot({ path: path.join(WORK, 'splash-tap.png') });
-      const before = await page.evaluate(() => location.hash);
-      await page.tap('#splash', { position: { x: 196, y: 600 } });
-      await page.waitForTimeout(150);
-      ok(await page.evaluate(() => window.__upd.splashGone() && document.getElementById('splash').classList.contains('done')), 'касание — заставка сразу уходит');
-      await page.waitForTimeout(700);
-      ok(await page.evaluate(() => !document.getElementById('splash')) && await page.evaluate(() => location.hash) === before, 'приложение открыто, касание не нажало ничего под заставкой');
-      ok(await page.evaluate(() => performance.now()) < 9000, 'и раньше 10 секунд');
+      for (const wait of [0, 400, 2500]) {
+        await page.goto(url + '?scene=5', { waitUntil: wait ? 'load' : 'commit' }); if (wait) await page.waitForTimeout(wait); else await page.waitForSelector('#splash');
+        if (wait === 2500) { ok(await page.evaluate(() => +getComputedStyle(document.getElementById('spTap')).opacity > 0.9), 'надпись «Коснитесь, чтобы пропустить» на экране'); await page.screenshot({ path: path.join(WORK, 'splash-tap.png') }); }
+        const before = await page.evaluate(() => location.hash);
+        await page.tap('#splash', { position: { x: 196, y: 600 } }); const t0 = Date.now();
+        await page.waitForFunction(() => window.__upd && window.__upd.splashGone() && !document.getElementById('splash'), null, { timeout: 4000 }).catch(() => {});
+        ok(await page.evaluate((b) => !document.getElementById('splash') && location.hash === b && document.querySelector('#app').children.length > 0, before), 'касание ' + (wait ? 'через ' + wait / 1000 + ' с' : 'во время загрузки') + ' — сразу приложение (' + (Date.now() - t0) + ' мс), под заставкой ничего не нажалось');
+      }
       ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
       await ctx.close();
     }
-    /* with motion: steps by time, 10 seconds, then the app */
-    {
+    /* with motion: steps by time, 6 seconds, then the app */
+    if (!DEVN || DEVN === 'time') {
       const ctx = await browser.newContext({ splash: true, viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
       const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
       await page.goto(url + '?scene=1');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(1200);
       const early = await page.evaluate(() => ({ anims: document.getAnimations().length, title: +getComputedStyle(document.getElementById('spTitle')).opacity }));
       ok(early.anims > 5 && early.title < 0.5, 'анимация идёт, название ещё не показано');
-      await page.screenshot({ path: path.join(WORK, 'splash-anim-1.5s.png') });
-      await page.waitForTimeout(7300);
-      ok(await page.evaluate(() => !!document.getElementById('splash') && !window.__upd.splashGone()), '8,8 с — заставка ещё на экране');
-      ok(await page.evaluate(() => +getComputedStyle(document.getElementById('spTitle')).opacity > 0.9), 'к концу — название приложения на экране');
-      await page.screenshot({ path: path.join(WORK, 'splash-anim-8.8s.png') });
+      await page.screenshot({ path: path.join(WORK, 'splash-anim-1.2s.png') });
+      await page.waitForFunction(() => performance.now() > 5750, null, { timeout: 7000 });
+      ok(await page.evaluate(() => !!document.getElementById('splash') && !window.__upd.splashGone() && +getComputedStyle(document.getElementById('spTitle')).opacity > 0.9 && +getComputedStyle(document.getElementById('spSub')).opacity > 0.9), '5,8 с — сцена закончена, название приложения на экране');
+      await page.screenshot({ path: path.join(WORK, 'splash-anim-5.8s.png') });
       await page.waitForFunction(() => !document.getElementById('splash'), null, { timeout: 7000 }).catch(() => {});
       const t = await page.evaluate(() => performance.now());
-      ok(await page.evaluate(() => !document.getElementById('splash') && window.__upd.splashGone()), 'заставка ушла (' + (t / 1000).toFixed(1) + ' с)');
-      ok(t >= 10000 && t < 13000, 'держится 10 секунд, не дольше нужного');
+      ok(t >= 6000 && t < 9000, 'держится 6 секунд, не дольше нужного (ушла на ' + (t / 1000).toFixed(1) + ' с)');
       ok(await page.evaluate(() => document.querySelector('#app').children.length > 0), 'под ней загрузился первый экран');
       ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
       await ctx.close();

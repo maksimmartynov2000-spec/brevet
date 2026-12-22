@@ -3,7 +3,7 @@
 //   node tools/preview.js --html=.work/prev/ge.html ge.thales ge.thales@2*3 p2.papillon --sol
 // id        — тема: по одному заданию каждого типа; задача Partie 2: один вариант
 // id@2      — только тип №2 темы;  id*3 — три варианта с разными числами
-// --sol     — с открытым решением (и с «как записать на экзамене»)   --dark — тёмная тема   --w=393 — ширина экрана
+// --sol     — с открытым решением: все шаги, подсветка, стрелки (и с «как записать на экзамене»)   --dark — тёмная тема   --w=393 — ширина экрана
 // --ru      — с включённым переводом
 // Снимки — в .work/preview/ (в git не попадают).
 const { chromium } = require('playwright');
@@ -35,7 +35,7 @@ fs.mkdirSync(OUT, { recursive: true });
       const seed = 1000 + k * 7919 + vi;
       if (kind === 't') await p.evaluate(([i, v, s]) => window.__brevet.show(i, v, s), [id, vi, seed]);
       else await p.evaluate(([i, s]) => viewProblem(i, s), [id, seed]);
-      if (SOL) await p.evaluate((kd) => { if (kd === 't') showSolution(); else { Q2.st.forEach((S) => { S.sol = true; S.done = true; }); renderProblem(); } }, kind);
+      if (SOL) await p.evaluate((kd) => { if (kd === 't') { showSolution(); P.step = 99; renderPractice(); } else { Q2.st.forEach((S) => { S.sol = true; S.done = true; S.step = 99; }); renderProblem(); } }, kind);
       if (RU) await p.evaluate(() => setTr(true));
       await p.waitForTimeout(80);
       const f = path.join(OUT, id + (kind === 't' ? '-v' + vi : '') + '-' + seed + (SOL ? '-sol' : '') + (RU ? '-ru' : '') + (DARK ? '-dark' : '') + '.png');
