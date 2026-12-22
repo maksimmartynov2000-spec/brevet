@@ -41,10 +41,10 @@ function wireExtra(root, it, st, key, rerender) {
 let LC = null;               /* { id, l, k: steps open, st: { step: task state }, typed: { step: cells }, progs: { step: program } } */
 function viewLesson(id) {
   const l = LCN(id); if (!l) return go('#/prog');
-  P = null; swStop();
+  P = null;
   LC = { id, l, k: 1, st: {}, typed: {}, progs: {} };
   l.steps.forEach((s, i) => { if (s.task) LC.st[i] = lcNewTask(s); });
-  chrome({ title: 'Урок', back: '#/ch/' + l.ch, tab: -1, tr: true, words: true, kb: true, onTr: () => {} });
+  chrome({ title: 'Урок', back: '#/ch/' + l.ch, tr: true, words: true, kb: true, task: true, onTr: () => {} });
   let h = lcHeadHtml();
   for (let i = 0; i < LC.k; i++) h += lcStepHtml(i);
   h += '<div id="lcNavBox">' + lcNavHtml() + '</div>';
@@ -87,7 +87,7 @@ function lcTaskInner(i) {
   if (T.fb) h += '<div class="fb pop ' + T.fb.cls + '" role="status"><b class="t">' + T.fb.t + '</b>' + (T.fb.m ? '<span>' + T.fb.m + '</span>' : '') + '</div>';
   h += '<div class="row qbtns">' + (T.done ? '' : '<button type="button" class="btn primary" data-lchk="' + i + '">' + ico('check') + 'Проверить</button>') + (T.sol ? '' : '<button type="button" class="btn ghost" data-lsol="' + i + '">Решение</button>') + '</div>';
   h += extraHtml(it, T, 'l' + i);
-  if (T.sol) h += '<div class="solbox"><h3>Решение</h3><div class="ansline">Ответ: ' + answerHtml(it.ans) + '</div>' + solHtml(it) + '</div>';
+  if (T.sol) h += '<div class="solbox"><h3>Решение</h3>' + solSteps(it, T.step, i) + '</div>';
   return h;
 }
 function lcMount(i) {
@@ -108,7 +108,8 @@ function lcWireTask(i) {
   window.KB_GO = 'Проверить';
   wireFields(el, T.vals, T.done);
   const c = el.querySelector('[data-lchk]'); if (c) c.onclick = () => lcCheck(i);
-  const sb = el.querySelector('[data-lsol]'); if (sb) sb.onclick = () => { T.sol = true; if (!T.done) { T.done = true; T.ok = false; } lcTaskRender(i); lcNavRender(); const x = $('#lcs' + i + ' .solbox'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const sb = el.querySelector('[data-lsol]'); if (sb) sb.onclick = () => { T.sol = true; T.step = 1; if (!T.done) { T.done = true; T.ok = false; } lcTaskRender(i); lcNavRender(); const x = $('#lcs' + i + ' .solbox'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $$('[data-stepq]', el).forEach(b => b.onclick = () => { T.step = b.dataset.all ? 99 : T.step + 1; lcTaskRender(i); if (!b.dataset.all) toView($$('#lcs' + i + ' .stp').pop()); });
   wireExtra(el, T.it, T, 'l' + i, () => lcTaskRender(i));
 }
 function lcTaskRender(i) {
@@ -195,7 +196,7 @@ function labAlEx() {
 }
 function viewLab(k) {
   const L = LAB[k]; if (!L) return go('#/prog');
-  P = null; swStop();
+  P = null;
   chrome({ title: L.ru, back: '#/ch/' + k, tab: -1, kb: k === 'tb' });
   const ex = k === 'tb' ? labTbEx() : labAlEx();
   let saved = LS.get(labKey(k), null);

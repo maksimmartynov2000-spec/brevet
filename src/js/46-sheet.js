@@ -182,8 +182,10 @@ const KEYS_TAB = [
   ['MAX', 'op fx', 'MAX('], ['MIN', 'op fx', 'MIN('], ['←', 'op', 'L'], ['→', 'op', 'R']];
 const isTabSpec = spec => !!spec && (spec.k === 'formula' || spec.k === 'sheet');
 function kbTabHtml(spec) {
+  const own = window.KB_GO === null && spec.k !== 'sheet';      /* the button is in the bottom panel */
   let h = '<div class="in">' + KEYS_TAB.map(([l, c, v, span]) => '<button type="button" class="k ' + (c || '') + '" data-k="' + esc(v || l) + '" aria-label="' + esc(l) + '"' + (span ? ' style="grid-column:span ' + span + '"' : '') + '>' + l + '</button>').join('');
-  h += '<button type="button" class="k op fn hide" data-k="HIDE" style="grid-column:span 2" aria-label="Скрыть клавиатуру">' + ico('kb') + '<span>скрыть</span></button>';
-  h += '<button type="button" class="k go" data-k="ENTER" style="grid-column:span 3">' + (spec.k === 'sheet' ? 'Ввод' : (window.KB_GO || 'Проверить')) + '</button></div>';
+  h += '<button type="button" class="k op fn hide" data-k="HIDE" style="grid-column:span ' + (own ? 5 : 2) + '" aria-label="Скрыть клавиатуру">' + ico('kb') + '<span>скрыть</span></button>';
+  if (!own) h += '<button type="button" class="k go" data-k="ENTER" style="grid-column:span 3">' + (spec.k === 'sheet' ? 'Ввод' : (window.KB_GO || 'Проверить')) + '</button>';
+  h += '</div>';
   return h;
 }

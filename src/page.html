@@ -23,26 +23,29 @@
   Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
   а приложение сравнивает её со свежим index.html на сайте и обновляется само.
 -->
-<script>try{var t=JSON.parse(localStorage.getItem('brevet:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem('brevet:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+/* the splash — only at the first start of the day (src/js/93-splash.js): decided before anything is painted. A touch during loading is remembered */
+(function(d,s){try{if(!/[?&]scene=/.test(location.search)&&localStorage.getItem('brevet:splashday')===JSON.stringify([d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')))document.documentElement.classList.add('nosplash')}catch(e){}
+addEventListener('click',s=function(){window.__spTap=1},{once:true})})(new Date)</script>
 <style>
 /*@CSS@*/
 </style>
 </head>
 <body>
 <!-- The splash: visible at once, before any script. The scene is laid out and animated by splashRun(), hidden by splashHide() (src/js/93-splash.js) —
-     not before 10 seconds and after everything has loaded. -->
+     after 6 seconds and once everything has loaded, or at a touch. Later the same day (html.nosplash) it is not shown at all. -->
 <div id="splash" role="img" aria-label="Brevet — загрузка">
   <div class="sp-in">
     <svg class="sp-ex" id="spEx" viewBox="0 0 340 290" aria-hidden="true"></svg>
     <div class="sp-title" id="spTitle">Brevet</div>
     <div class="sp-sub" id="spSub">Математика · бревет 2027</div>
     <div class="sp-bar" aria-hidden="true"><i></i></div>
-    <div class="sp-tap" id="spTap">Коснитесь, чтобы начать</div>
+    <div class="sp-tap" id="spTap">Коснитесь, чтобы пропустить</div>
   </div>
 </div>
 <header class="appbar" id="appbar">
   <button type="button" class="ab-back" id="abBack" aria-label="Назад" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <div class="ab-title" id="abTitle">Brevet</div>
+  <div class="ab-title"><span id="abTitle">Brevet</span><span class="ab-sub" id="abSub" hidden></span></div>
   <div class="tools">
     <button type="button" class="tgl" id="tTr" aria-pressed="false" hidden>Перевод</button>
     <button type="button" class="tgl ic" id="tKb" aria-pressed="false" aria-label="Клавиатура телефона" title="Клавиатура телефона" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.3 10h.01M12.6 10h.01M15.9 10h.01M18 10h.01M6.5 14h11"/></svg></button>

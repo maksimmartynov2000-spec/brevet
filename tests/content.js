@@ -89,6 +89,11 @@ function itemOk(where, it, needSol = true, lang = false) {
   if (it.fig != null) figOk(where + '.fig', it.fig);
   specOk(where + '.ans', it.ans);
   if (needSol && (!Array.isArray(it.sol) || !it.sol.length)) err(where, 'no solution steps');
+  /* marks of the solution on screen: the figure has the points they name, the arrows' formulas are right */
+  const pn = new Set(((/data-pn="([^"]*)"/.exec(it.fig || '') || [])[1] || '').split(' ').map((x) => x[0]));
+  [it.hl].concat((it.sol || []).map((s) => s.hl)).forEach((h) => { if (!h) return; try { A.hlParse(h).forEach((p) => [...p.n].forEach((c) => { if (!pn.has(c)) err(where, 'hl «' + h + '»: no point ' + c + ' in the figure'); })); } catch (e) { err(where, e.message); } });
+  (it.sol || []).forEach((s, i) => { const d = s.dd || {}; [].concat((s.bal || []).slice(0, 2), s.fork || [], (s.same || []).slice(0, 4), d.pre || [], d.a || [], d.b || [], d.out || [], d.end || [], (s.row || []).map((x) => (Array.isArray(x) ? x[0] : x))).forEach((x) => formulaOk(where + '.sol' + i + ' marks', String(x).replace(/^\+/, ''))); });
+  (it.sol || []).forEach((s, i) => { try { const h = A.stepRich(s, A.hlNames(it)); if (/katex-error|undefined|NaN/.test(h)) err(where + '.sol' + i, 'marks: ' + h.replace(/<[^>]*>/g, ' ').slice(0, 160)); } catch (e) { err(where + '.sol' + i, 'marks: ' + e.message); } });
   (it.sol || []).forEach((s, i) => {
     if (s.ru != null && s.ru !== '') textOk(where + '.sol' + i, s.ru, null); else if (!s.m && !s.tex && !s.svg) err(where + '.sol' + i, 'empty step');
     if (s.ru && /[a-zA-Z]{5,}/.test(s.ru.replace(/\$[^$]*\$/g, '').replace(/«[^»]*»/g, '')) && !CYR.test(s.ru)) err(where + '.sol' + i, 'steps are written in Russian');

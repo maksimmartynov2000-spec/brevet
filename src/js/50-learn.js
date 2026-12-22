@@ -136,7 +136,7 @@ function viewPractice(mode) {
   const id = isSet(mode) ? nextTopicFor(mode, null) : mode;
   const t = TP(id);
   if (!t) {
-    if (mode === 'err') { P = null; swStop(); chrome({ title: 'Работа над ошибками', back: '#/prog', tab: 1 }); return shell('<section class="card"><h3>Ошибок нет</h3><p class="muted">Сейчас нет тем, где последние ответы были с ошибками. Отличная работа!</p><a class="btn primary" href="#/prog">К программе</a></section>'); }
+    if (mode === 'err') { P = null; chrome({ title: 'Работа над ошибками', back: '#/prog', tab: 1 }); return shell('<section class="card"><h3>Ошибок нет</h3><p class="muted">Сейчас нет тем, где последние ответы были с ошибками. Отличная работа!</p><a class="btn primary" href="#/prog">К программе</a></section>'); }
     return go('#/prog');
   }
   P = { mode, id, n: 0 }; newQuestion();
@@ -150,69 +150,103 @@ function newQuestion(keepTopic) {
   const { it, vi, seed } = makeItem(TP(P.id));
   startItem(it, vi, seed);
 }
-/* a task on screen, from zero: nothing typed, no hints, French text, the stopwatch at 0:00 */
+/* a task on screen, from zero: nothing typed, no hints, French text, a clean draft sheet */
 function startItem(it, vi, seed) {
-  Object.assign(P, { it, vi, seed, vals: {}, tries: 0, hint: 0, sol: false, done: false, ok: null, fb: null, rec: false, tr: false, trc: false, tip: null, due: isDue(P.id), t0: Date.now(), away: 0, hid: 0, sec: 0, marks: [], ev: null });
+  Object.assign(P, { it, vi, seed, vals: {}, tries: 0, hint: 0, sol: false, done: false, ok: null, fb: null, rec: false, step: 0, tr: false, trc: false, tip: null, due: isDue(P.id), t0: Date.now(), away: 0, hid: 0, sec: 0, timed: false, marks: [], ev: null });
   renderPractice(true);
 }
-function practiceTitle() { return P.mode === 'err' ? 'Работа над ошибками' : P.mode.startsWith('mix:') ? 'Вперемешку' : 'Тренировка'; }
 const practiceBack = t => (P.mode === 'err' ? '#/prog' : '#/ch/' + t.ch);
 
-/* ---------- the stopwatch of a task: quiet, counts only while the page is on screen ---------- */
-let SW = 0;
-function swStop() { clearInterval(SW); SW = 0; }
+/* ---------- the time spent on a task: counted only while the page is on screen, shown only after the answer ---------- */
 const swSec = () => (P ? Math.max(0, Math.round((Date.now() - P.t0 - P.away) / 1000)) : 0);
 const SLOW = 120;            /* Partie 1 gives 20 minutes for 9 questions: about two minutes each */
-function swChip() {
-  const sec = P.done || P.rec ? P.sec : swSec(), slow = !P.it.calc && sec > SLOW;
-  return '<span class="chip tmc' + (slow ? ' slow' : '') + '" id="swc">' + ico('timer') + '<span>' + mmss(sec) + (slow ? ' · дольше 2 минут' : '') + '</span></span>';
-}
-function swStart() {
-  swStop();
-  SW = setInterval(() => { const el = $('#swc'); if (!P || !el || P.done || P.rec) return swStop(); if (document.visibilityState === 'visible') el.outerHTML = swChip(); }, 1000);
+function timeHtml() {
+  if (!P.timed) return '';
+  const slow = !P.it.calc && P.sec > SLOW;
+  return '<span class="tmc' + (slow ? ' slow' : '') + '" id="swc">' + ico('timer') + mmss(P.sec) + (slow ? ' · дольше 2 минут' : '') + '</span>';
 }
 document.addEventListener('visibilitychange', () => { if (!P || P.done) return; if (document.visibilityState === 'hidden') P.hid = Date.now(); else if (P.hid) { P.away += Date.now() - P.hid; P.hid = 0; } });
 
+/* ---------- the screen of a task ----------
+   #tmain — the statement, the options, the hints, the solution: it scrolls. #dock — the panel at the bottom that is always on screen:
+   the hints, the answer field, «Проверить», then «Дальше». #draft — the ruled sheet to write on (tablets and computers, 48-draft.js).
+   From 1100 px: two columns, the draft and the dock on the right. Only #tmain and #dock are drawn again after an answer: the draft stays. */
+const DOCKED = f => !['mcq', 'order', 'sheet', 'scratch'].includes(f.spec.k);   /* one typed answer — its field is in the dock, next to «Проверить» */
+const WIDEQ = it => fieldsOf(it.ans).some(f => f.spec.k === 'sheet' || (f.spec.k === 'scratch' && f.spec.mode !== 'fill'));   /* the live sheet, the Scratch editor: they need the whole width */
+const solN = it => Math.max(1, (it.sol || []).length);
+const solLeft = () => P.sol && P.step < solN(P.it);
 function renderPractice(fresh) {
   const t = TP(P.id), it = P.it, s = skOf(P.id);
-  chrome({ title: practiceTitle(), back: practiceBack(t), tab: -1, tr: true, trOn: P.tr, words: true, kb: true, onTr: on => { P.tr = on; if (on && !P.trc) { P.trc = true; dayLog().tr++; tipOff('tr'); saveSoon(); } } });
+  const set = P.mode === 'err' ? 'ошибки' : P.mode.startsWith('mix:') ? 'вперемешку' : '';
+  chrome({ title: t.ru, sub: dotsHtml(s) + (set ? '<span class="abset">' + set + '</span>' : ''), back: practiceBack(t), tr: true, trOn: P.tr, words: true, task: true, draft: !!it && !WIDEQ(it),
+    onTr: on => { P.tr = on; if (on && !P.trc) { P.trc = true; dayLog().tr++; tipOff('tr'); saveSoon(); } } });
   if (!it) { shell('<section class="card"><p>Не получилось составить задание. Попробуй ещё раз.</p><button class="btn primary" onclick="newQuestion(true)">Новое задание</button></section>'); return; }
-  const fs = fieldsOf(it.ans);
+  const fs = fieldsOf(it.ans), inDock = fs.length === 1 && DOCKED(fs[0]);
   fs.forEach((f, i) => { FIELD_VARS['f' + i] = varsFor(it); });
+  const field = (f, i) => '<div class="part' + partCls(i) + '">' + fieldHtml(f, 'f' + i, P.vals['f' + i], fieldState(i)) + '</div>';
   let h = '<section class="card q" id="qcard">';
-  h += '<div class="qtop"><div class="qname"><b>' + esc(t.ru) + '</b><span class="frn" lang="fr">' + esc(t.fr) + '</span></div>' + dotsHtml(s) + '</div>';
-  h += '<div class="chips">' + (it.calc ? '<span class="chip">' + ico('calc') + 'с калькулятором</span>' : '<span class="chip warn">' + ico('nocalc') + 'без калькулятора</span>') + lvlChip(t.lvl) +
-    (P.due ? '<span class="chip ok">' + ico('redo') + 'повторение</span>' : '') + (P.switched ? '<span class="chip ok">' + ico('check') + 'следующая тема</span>' : '') + swChip() + '</div>';
+  h += '<div class="chips">' + (it.calc ? '<span class="chip">' + ico('calc') + 'с калькулятором</span>' : '<span class="chip warn">' + ico('nocalc') + 'без калькулятора</span>') +
+    (P.due ? '<span class="chip ok">' + ico('redo') + 'повторение</span>' : '') + (P.switched ? '<span class="chip ok">' + ico('check') + 'следующая тема</span>' : '') + '</div>';
   /* the hint about tapping words — only where the statement is French (in «Язык бревета» the question itself may be in Russian) */
   if (it.q && typeof it.q === 'object' && it.q.fr !== it.q.ru) h += tipHtml('tr', 'Условие по-французски, как на экзамене. Незнакомое слово — нажми на него, появится перевод. Весь текст по-русски — кнопка «Перевод» вверху.');
-  h += qHtml(it);
-  h += '<div class="ansbox' + (fs.length > 1 ? ' multi' : '') + '">' + fs.map((f, i) => '<div class="part' + partCls(i) + '">' + fieldHtml(f, 'f' + i, P.vals['f' + i], fieldState(i)) + '</div>').join('') + '</div>';
-  h += '<div id="fb">' + fbHtml() + '</div>';
-  h += '<div class="row qbtns">' + practiceButtons(t) + '</div>';
+  h += '<div class="stmt">' + qHtml(it) + '</div>';
+  if (!inDock || (P.done && P.vals.f0)) h += '<div class="ansbox' + (fs.length > 1 ? ' multi' : '') + (P.done ? ' done' : '') + '">' + fs.map(field).join('') + '</div>';
   h += extraHtml(it, P, 'p');
   if (P.hint) h += '<div class="hints">' + t.hints.slice(0, P.hint).map((x, i) => '<div class="hint"><b>Подсказка ' + (i + 1) + '.</b> ' + rt(x) + '</div>').join('') + '</div>';
-  if (P.sol) h += '<div class="solbox"><h3>Решение</h3><div class="ansline">Ответ: ' + answerHtml(it.ans) + '</div>' + solHtml(it) + '</div>';
+  if (P.sol) h += '<div class="solbox"><h3>Решение</h3>' + solSteps(it, P.step) + '</div>';
   if (P.done || P.tries) h += '<button type="button" class="linkbtn" id="bReport">Нашёл ошибку в задании? Сообщить</button>';
-  h += '</section>';
-  h += nextBox(t);
-  if (fresh) shell(h); else { const y = window.scrollY; $('#app').innerHTML = h; window.scrollTo(0, y); }
+  h += '</section>' + nextBox(t);
+  const dock = '<div id="fb">' + fbHtml() + '</div>' + dockHtml(t, inDock && !P.done ? field(fs[0], 0) : '');
+  if (fresh) shell('<div id="tmain">' + h + '</div><aside class="tside">' + draftHtml() + '<div class="dock" id="dock">' + dock + '</div></aside>', 'tscreen');
+  else { const y = window.scrollY; $('#tmain').innerHTML = h; $('#dock').innerHTML = dock; window.scrollTo(0, y); }
+  if (fresh) { draftMount($('#draft')); dockWatch(); }
   if (!$('#app .bi')) $('#tTr').hidden = true;            /* nothing to translate on this screen */
   ON_INPUT = () => { if (P.fb && !P.done) { P.fb = null; $('#fb').innerHTML = ''; } };
-  ON_ENTER = () => { if (!P.done) checkPractice(); else newQuestion(); };
-  window.KB_GO = 'Проверить';
+  ON_ENTER = () => { if (!P.done) checkPractice(); else if (solLeft()) stepSolution(); else newQuestion(); };
+  window.KB_GO = null;                                    /* «Проверить» is in the dock: the keypad does without its own */
   wireFields($('#app'), P.vals, P.done);
-  if (P.done) hideKb(); else if (fresh) { swStart(); focusFirst(); }
-  const b = id => $('#' + id);
-  if (b('bCheck')) b('bCheck').onclick = checkPractice;
-  if (b('bHint')) b('bHint').onclick = () => { P.hint++; renderPractice(); };
-  if (b('bSol')) b('bSol').onclick = showSolution;
-  if (b('bNext')) b('bNext').onclick = () => newQuestion();
-  if (b('bSame')) b('bSame').onclick = () => newQuestion(true);
+  if (P.sol) { figStick(); marksMount(it, P.step, $('#tmain .solbox'), $('#tmain .stmt svg.fig')); }
+  if (P.done) hideKb(); else if (inDock) openField($('#f0'), fresh); else if (fresh) focusFirst();
+  const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
+  on('bCheck', checkPractice);
+  on('bHint', () => { P.hint++; renderPractice(); toView($$('#tmain .hint').pop()); });
+  on('bSol', showSolution); on('bStep', stepSolution);
+  on('bAll', () => { P.step = solN(it); renderPractice(); });
+  on('bNext', () => newQuestion());
+  on('bKb', () => { if ($('#kb').hidden) openField($('#f0'), true, true); else { KB_OFF = true; hideKb(); } });
   wireExtra($('#qcard'), it, P, 'p', () => renderPractice());
-  if (b('bReport')) b('bReport').onclick = () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k]));
+  on('bReport', () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k])));
   P.switched = null;
 }
-const lvlChip = l => (l === 1 || l === 2 ? '<span class="chip lvl' + l + '">' + ['', 'база', 'бревет'][l] + '</span>' : '');
+/* the bottom panel. Before the answer: hints and the solution, the field, «Проверить»; after it: «Дальше»; in a solution: «Следующий шаг» */
+function dockHtml(t, field) {
+  if (P.done) {
+    if (solLeft()) return '<div class="dockr"><button class="btn" id="bAll">Всё сразу</button><button class="btn primary big" id="bStep">Следующий шаг · ' + (P.step + 1) + ' из ' + solN(P.it) + '</button></div>';
+    const nx = P.ev === 'new' && P.mode === t.id ? nextTopic(t.id) : null;
+    return '<div class="dockr">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
+      (nx ? '<button class="btn" id="bNext">Ещё задание</button><a class="btn primary big" href="#/t/' + nx.id + '">' + ico('play') + 'Следующая тема</a>' : '<button class="btn primary big" id="bNext">' + ico('play') + 'Дальше</button>') + '</div>';
+  }
+  const go = '<button class="btn primary big" id="bCheck">Проверить</button>';
+  return '<div class="dockt">' + (P.hint < t.hints.length ? '<button class="tl" id="bHint">' + ico('bulb') + 'Подсказка ' + (P.hint + 1) + '/' + t.hints.length + '</button>' : '') +
+    '<button class="tl" id="bSol">' + ico('eye') + 'Решение</button>' + (field && ownKb() ? '<button class="tl kbt" id="bKb" aria-label="Клавиатура: показать или скрыть">' + ico('kb') + '</button>' : '') + '</div>' +
+    '<div class="dockr' + (field ? ' fld' : '') + '">' + field + go + '</div>';
+}
+/* the page leaves room for the dock: --dock-h follows its height */
+let DOCKO = null;
+function dockWatch() {
+  const d = $('#dock'); if (DOCKO) { DOCKO.disconnect(); DOCKO = null; }
+  const put = () => document.documentElement.style.setProperty('--dock-h', (d.isConnected ? d.offsetHeight : 0) + 'px');
+  put(); if (window.ResizeObserver) { DOCKO = new ResizeObserver(put); DOCKO.observe(d); }
+}
+/* scroll so that the element is seen whole: above the dock and the keypad, under the bar and the figure that stays in place */
+function toView(el, top) {
+  if (!el) return;
+  const css = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k)) || 0;
+  const lo = $('#appbar').offsetHeight + 10 + (($('#tmain .stick') || {}).offsetHeight || 0), hi = innerHeight - 12 - (twoCols() ? 0 : css('--dock-h') + css('--kb-h'));
+  const r = el.getBoundingClientRect(); let by = 0;
+  if (top || r.height > hi - lo) by = r.top - lo; else if (r.bottom > hi) by = r.bottom - hi; else if (r.top < lo) by = r.top - lo;
+  if (Math.abs(by) > 2) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 /* progress towards mastery: MASTER_N dots, one per right answer in a row; a red first dot — the last answer was wrong */
 function dotsHtml(s) {
   const n = MASTER_N, k = s.m ? n : Math.min(n, s.s || 0), miss = !s.m && /0$/.test(s.r || '');
@@ -223,18 +257,13 @@ const partCls = i => P.marks && P.marks[i] ? ' ' + P.marks[i] : '';
 const fieldState = i => ({ mark: P.marks && P.marks[i], reveal: P.done && P.ok === false, lock: P.done });
 function fbHtml() {
   if (!P.fb) return '';
-  const f = P.fb; return '<div class="fb pop ' + f.cls + '" role="status"><b class="t">' + f.t + '</b>' + (f.m ? '<span>' + f.m + '</span>' : '') + '</div>';
-}
-function practiceButtons(t) {
-  if (P.done) return '<button class="btn primary big" id="bNext">' + ico('play') + 'Дальше</button>' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>');
-  return '<button class="btn primary big" id="bCheck">' + ico('check') + 'Проверить</button>' +
-    (P.hint < t.hints.length ? '<button class="btn" id="bHint">' + ico('bulb') + 'Подсказка ' + (P.hint + 1) + '/' + t.hints.length + '</button>' : '') +
-    '<button class="btn ghost" id="bSol">Решение</button>';
+  const f = P.fb; return '<div class="fb pop ' + f.cls + '" role="status"><b class="t">' + f.t + timeHtml() + '</b>' + (f.m ? '<span>' + f.m + '</span>' : '') + '</div>';
 }
 /* the first answer to a task is the one that counts: for the topic and for the day */
 function recordFirst(ok) {
-  if (P.rec) return; P.rec = true; P.n++; P.sec = swSec(); swStop();
+  if (P.rec) return; P.rec = true; P.n++; P.sec = swSec();
   const answered = ok != null;                       /* null — the solution was opened without an answer: no time is kept */
+  P.timed = answered;
   P.ev = record(P.id, !!ok, answered ? { sec: P.sec } : null);
 }
 const revText = id => { const s = skOf(id); return s.due ? 'следующее — через ' + dn(Math.max(1, Math.round((s.due - today0().getTime()) / 864e5))) : ''; };
@@ -264,11 +293,21 @@ function checkPractice() {
   renderPractice();
   if (!allOk) { const c = $('#qcard'); if (c) { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); } }
 }
+/* the solution opens one step at a time; the answer comes after the last step, the figure of the task stays in sight */
 function showSolution() {
   if (!P.done) recordFirst(null);
-  P.sol = true; if (!P.done) { P.done = true; P.ok = false; P.fb = { cls: 'info', t: 'Разбор', m: 'Прочитай решение, а потом реши похожее задание сам — так тема запомнится.' }; }
-  renderPractice();
-  const sb = $('.solbox'); if (sb) sb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  P.sol = true; P.step = 1; P.fb = null;
+  if (!P.done) { P.done = true; P.ok = false; }
+  renderPractice(); toView($('.solbox'), true);
+}
+function stepSolution() {
+  P.step++; renderPractice();
+  toView(solLeft() ? $$('.solbox .stp').pop() : $('.solbox .ansline'));
+}
+/* a drawing of a moderate height stays under the bar while the steps are read; a table or a script does not (it would hide them) */
+function figStick() {
+  const f = $('#tmain .stmt>.figw'); if (!f || !f.querySelector('svg.fig')) return;
+  f.classList.add('stick'); if (f.offsetHeight > innerHeight * .42) f.classList.remove('stick');
 }
 /* the topic is mastered: the next topic of the chapter, or back to the list of chapters when nothing is left after it */
 function nextBox(t) {
@@ -276,8 +315,8 @@ function nextBox(t) {
   if (!P.done || !s.m || P.mode !== t.id) return '';
   const nx = nextTopic(t.id), all = chTopics(t.ch).every(x => isM(x.id));
   return '<section class="nextbox hot"><b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span><div class="row">' +
-    (nx ? '<a class="btn primary" href="#/t/' + nx.id + '">' + ico('play') + 'Следующая тема: ' + esc(nx.ru) + '</a>'
-      : '<a class="btn primary" href="#/prog">' + ico('books') + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
+    (nx ? '<a class="btn small" href="#/t/' + nx.id + '">Следующая тема: ' + esc(nx.ru) + '</a>'
+      : '<a class="btn small" href="#/prog">' + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
 /* one-time hints: shown until the student has used the thing they describe (or has seen the hint on five tasks).
    On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить». */
@@ -296,14 +335,14 @@ function viewProblem(id, seed) {
   const pb = PB(id); if (!pb) return go('#/prog');
   seed = seed || Math.floor(Math.random() * 1e9);
   let p; try { p = pb.gen(mkRng(seed)); } catch (e) { console.error(id, e); return shell('<section class="card"><p>Не получилось составить задачу.</p></section>'); }
-  P = null; swStop();
+  P = null;
   Q2 = { id, seed, p, tr: false, trc: false, st: p.qs.map(() => ({ vals: {}, tries: 0, done: false, ok: null, fb: null, sol: false, rec: false })) };
   renderProblem(true);
 }
 function renderProblem(fresh) {
   const pb = PB(Q2.id), p = Q2.p;
-  chrome({ title: 'Задача Partie 2', back: '#/ch/' + pb.ch, tr: true, trOn: Q2.tr, words: true, kb: true, onTr: on => { Q2.tr = on; if (on && !Q2.trc) { Q2.trc = true; dayLog().tr++; tipOff('tr'); saveSoon(); } } });
-  let h = '<section class="card pbhead"><div class="qname"><b>' + esc(pb.ru) + '</b><span class="frn" lang="fr">' + esc(pb.fr) + '</span></div><div class="chips"><span class="chip">' + ico('calc') + 'с калькулятором</span><span class="chip">' + pb.pts + ' ' + plural(pb.pts, 'балл', 'балла', 'баллов') + '</span><span class="chip src">по мотивам: ' + esc(pb.src) + '</span></div>';
+  chrome({ title: pb.ru, back: '#/ch/' + pb.ch, tr: true, trOn: Q2.tr, words: true, kb: true, task: true, draft: true, onTr: on => { Q2.tr = on; if (on && !Q2.trc) { Q2.trc = true; dayLog().tr++; tipOff('tr'); saveSoon(); } } });
+  let h = '<section class="card pbhead"><div class="qname"><span class="frn" lang="fr">' + esc(pb.fr) + '</span></div><div class="chips"><span class="chip">' + ico('calc') + 'с калькулятором</span><span class="chip">' + pb.pts + ' ' + plural(pb.pts, 'балл', 'балла', 'баллов') + '</span><span class="chip src">по мотивам: ' + esc(pb.src) + '</span></div>';
   if (p.ctx) h += '<div class="pctx instr">' + bt(p.ctx) + '</div>';
   if (p.fig) h += '<div class="figw">' + p.fig + '</div>';
   h += '</section>';
@@ -315,7 +354,7 @@ function renderProblem(fresh) {
     if (S.fb) h += '<div class="fb pop ' + S.fb.cls + '"><b class="t">' + S.fb.t + '</b>' + (S.fb.m ? '<span>' + S.fb.m + '</span>' : '') + '</div>';
     h += '<div class="row">' + (S.done ? '' : '<button class="btn primary" data-chk="' + qi + '">' + ico('check') + 'Проверить</button>') + (S.sol ? '' : '<button class="btn ghost" data-sol="' + qi + '">Решение</button>') + '</div>';
     h += extraHtml(q, S, 'q' + qi);
-    if (S.sol) h += '<div class="solbox"><div class="ansline">Ответ: ' + answerHtml(q.ans) + '</div>' + solHtml(q) + '</div>';
+    if (S.sol) h += '<div class="solbox">' + solSteps(q, S.step, qi) + '</div>';
     if (S.done || S.tries) h += '<button type="button" class="linkbtn" data-rep="' + qi + '">Нашёл ошибку в задании? Сообщить</button>';
     h += '</section>';
   });
@@ -324,7 +363,8 @@ function renderProblem(fresh) {
     const ok = Q2.st.filter(s => s.first).length;
     h += '<section class="nextbox hot"><b class="t">Задача решена: ' + ok + ' из ' + p.qs.length + ' с первой попытки</b><div class="row"><button class="btn primary" id="bAgain">' + ico('redo') + 'Тот же сюжет, другие числа</button><a class="btn" href="#/ch/' + pb.ch + '">К главе</a></div></section>';
   }
-  if (fresh) shell(h); else { const y = window.scrollY; $('#app').innerHTML = h; window.scrollTo(0, y); }
+  if (fresh) { shell('<div id="tmain">' + h + '</div><aside class="tside">' + draftHtml() + '</aside>', 'pscreen'); draftMount($('#draft')); } else { const y = window.scrollY; $('#tmain').innerHTML = h; window.scrollTo(0, y); }
+  Q2.st.forEach((S, qi) => { if (S.sol) marksMount(p.qs[qi], S.step, $('#pq' + qi + ' .solbox'), $('#pq' + qi + ' svg.fig') || $('#tmain .stmt svg.fig')); });
   if (fresh) focusFirst();
   const all = {}; Q2.st.forEach(S => Object.assign(all, S.vals));
   ON_INPUT = id => { const qi = +/^q(\d+)/.exec(id)[1]; const S = Q2.st[qi]; S.vals[id] = all[id]; if (S.fb && !S.done) { S.fb = null; const c = $('#pq' + qi + ' .fb'); if (c) c.remove(); } };
@@ -332,7 +372,8 @@ function renderProblem(fresh) {
   window.KB_GO = 'Проверить';
   wireFields($('#app'), all, false);
   $$('[data-chk]').forEach(b => b.onclick = () => checkProblemQ(+b.dataset.chk));
-  $$('[data-sol]').forEach(b => b.onclick = () => { const S = Q2.st[+b.dataset.sol]; S.sol = true; if (!S.done) { S.done = true; S.ok = false; S.first = false; } finishProblemIfDone(); renderProblem(); });
+  $$('[data-sol]').forEach(b => b.onclick = () => { const S = Q2.st[+b.dataset.sol]; S.sol = true; S.step = 1; if (!S.done) { S.done = true; S.ok = false; S.first = false; } finishProblemIfDone(); renderProblem(); });
+  $$('[data-stepq]').forEach(b => b.onclick = () => { const qi = +b.dataset.stepq, S = Q2.st[qi]; S.step = b.dataset.all ? 99 : S.step + 1; renderProblem(); if (!b.dataset.all) toView($$('#pq' + qi + ' .stp').pop()); });
   p.qs.forEach((q, qi) => wireExtra($('#pq' + qi), q, Q2.st[qi], 'q' + qi, () => renderProblem()));
   if ($('#bAgain')) $('#bAgain').onclick = () => viewProblem(Q2.id);
   $$('[data-rep]').forEach(b => b.onclick = () => { const qi = +b.dataset.rep, S = Q2.st[qi]; reportIssue('Задача ' + Q2.id + ' («' + pb.ru + '»), номер ' + Q2.seed + ', вопрос ' + (qi + 1), p.qs[qi], Object.keys(S.vals).sort().map(k => S.vals[k])); });

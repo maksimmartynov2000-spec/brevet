@@ -1,7 +1,8 @@
 // Рисует значки приложения из одного SVG: icon-512.png, icon-192.png, apple-touch-icon.png
 // и icon-maskable-512.png (рисунок в «безопасной зоне» — Android обрезает такой значок кругом или скруглённым квадратом).
 // Запуск: node tools/icons.js   (нужен Playwright). Значки лежат в репозитории; перерисовывать — только если меняется рисунок.
-// Рисунок: тёмно-синий фон, кремовая буква «B» с засечками (шрифт Lora из src/vendor/fonts.css) и янтарная точка.
+// Рисунок «Корень» (решение владельца от 22.12.2026): янтарный знак корня над кремовой «B» (шрифт Lora из src/vendor/fonts.css) на тёмно-синем.
+// Тот же рисунок — LOGO в src/js/80-views.js. Меняется рисунок — поднять номер CACHE в sw.js.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -9,13 +10,11 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const FONT = fs.readFileSync(path.join(ROOT, 'src', 'vendor', 'fonts.css'), 'utf8');
 const svg = (scale) => `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27457A"/><stop offset="1" stop-color="#1A2D4C"/></linearGradient></defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g transform="translate(256 256) scale(${scale}) translate(-256 -256)">
-    <text x="236" y="352" text-anchor="middle" font-family="Lora B" font-weight="600" font-size="300" fill="#FBFAF7">B</text>
-    <circle cx="372" cy="334" r="30" fill="#E3A94B"/>
-    <path d="M150 400H362" stroke="#E3A94B" stroke-width="14" stroke-linecap="round" opacity=".9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#1F3558"/><path d="M0 0H120V46C80 58 40 58 0 46Z" fill="#294672"/>
+  <g transform="translate(60 60) scale(${scale}) translate(-60 -60)">
+    <path d="M16 67L27 60L42 96L56 25H106" fill="none" stroke="#E3A94B" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="79" y="95" text-anchor="middle" font-family="Lora B" font-weight="600" font-size="72" fill="#FBFAF7">B</text>
   </g>
 </svg>`;
 

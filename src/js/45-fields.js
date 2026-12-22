@@ -24,7 +24,6 @@ function keyTex(spec, it) {
   if (spec.k === 'subj') return mi(spec.v + '=' + spec.key);
   return '';
 }
-const unitTex = u => u ? '\\;\\text{' + String(u).replace(/%/g, '\\%').replace(/€/g, '€').replace(/²/g, '}^2\\text{').replace(/³/g, '}^3\\text{') + '}' : '';
 function answerHtml(spec) {
   if (spec.k === 'formula') return '<code class="xcode">' + esc(tabNorm(spec.key)) + '</code>' + (spec.fill ? ' <span class="muted">в ' + spec.at + ', затем копия до ' + spec.fill + '</span>' : '');
   if (spec.k === 'sheet') {
@@ -41,17 +40,16 @@ function answerHtml(spec) {
   if (spec.k === 'order') return '<ol class="ordok">' + spec.items.map(s => '<li>' + bt(s) + '</li>').join('') + '</ol>';
   return K(keyTex(spec) + unitTex(spec.unit));
 }
-/* upto — how many steps are open (lesson mode shows them one by one); null — all of them */
-function solHtml(it, upto, qi) {
-  const all = it.sol || [], n = upto == null ? all.length : Math.min(all.length, Math.max(1, upto));
-  return '<div class="sol">' + all.slice(0, n).map(s => {
-    let h = '<div class="stp">';
-    if (s.ru) h += '<div>' + rt(s.ru) + '</div>';
-    if (s.m) h += '<div class="mth">' + K(mi(s.m) + unitTex(s.u)) + '</div>';
-    if (s.tex) h += '<div class="mth">' + K(s.tex) + '</div>';
-    if (s.svg) h += '<div class="figw">' + s.svg + '</div>';
-    return h + '</div>';
-  }).join('') + '</div>' + (n < all.length ? '<button type="button" class="btn small" ' + (qi == null ? 'id="bStep"' : 'data-stepq="' + qi + '"') + '>Следующий шаг · ' + n + ' из ' + all.length + '</button>' : redacHtml(it));
+/* the whole solution: the review of a mock exam, the printed answers */
+const stepHtml = s => (s.ru ? '<div>' + rt(s.ru) + '</div>' : '') + (s.m ? '<div class="mth">' + K(mi(s.m) + unitTex(s.u)) + '</div>' : '') + (s.tex ? '<div class="mth">' + K(s.tex) + '</div>' : '') + (s.svg ? '<div class="figw">' + s.svg + '</div>' : '');
+const solHtml = it => '<div class="sol">' + (it.sol || []).map(s => '<div class="stp">' + stepHtml(s) + '</div>').join('') + '</div>' + redacHtml(it);
+/* the solution on screen, step by step: n steps are open; the answer and «как записать» — after the last one.
+   qi — the question of a problem or of a lesson: its button «Следующий шаг» is here (in a topic it is in the bottom panel) */
+function solSteps(it, n, qi) {
+  const nm = hlNames(it), all = it.sol || [], k = Math.min(all.length, Math.max(1, n || 1)), end = k >= all.length;
+  return '<div class="sol solst' + (all.length > 1 ? '' : ' one') + '">' + all.slice(0, k).map((s, i) => '<div class="stp' + (i === k - 1 && k > 1 ? ' new' : '') + '"><b class="stn">' + (i + 1) + '</b><div class="stb">' + stepRich(s, nm) + '</div></div>').join('') + '</div>' +
+    (end ? '<div class="ansline">Ответ: ' + answerHtml(it.ans) + '</div>' + redacHtml(it)
+      : qi == null ? '' : '<div class="row"><button type="button" class="btn" data-stepq="' + qi + '">Следующий шаг · ' + (k + 1) + ' из ' + all.length + '</button><button type="button" class="btn ghost" data-stepq="' + qi + '" data-all="1">Всё сразу</button></div>');
 }
 /* «Как записать на экзамене»: the model answer in French (Partie 2) */
 function redacHtml(it) {
@@ -135,7 +133,7 @@ function wireFields(root, vals, lockAll) {
       if (inp.dataset.sub) { const o = jsonOr(vals[id], {}); o[inp.dataset.sub] = inp.value; vals[id] = JSON.stringify(o); } else vals[id] = inp.value;
       updatePreview(inp); if (ON_INPUT) ON_INPUT(id);
     });
-    inp.addEventListener('focus', () => { if (inp.readOnly) return; ACTIVE = inp; showKb(FIELD_VARS[inp.dataset.field] || [], FIELD_SPEC[inp.dataset.field]); });
+    inp.addEventListener('focus', () => { if (inp.readOnly) return; ACTIVE = inp; if (inDock(inp)) KB_OFF = false; showKb(FIELD_VARS[inp.dataset.field] || [], FIELD_SPEC[inp.dataset.field]); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enterKey(); } });
   });
   $$('[data-sopt]', root).filter(once).forEach(b => b.addEventListener('click', () => {
@@ -178,32 +176,64 @@ const KEYS = [
   ['7'], ['8'], ['9'], ['+', 'op'], ['−', 'op', '-'], ['(', 'op'], [')', 'op'], ['^', 'op'], ['⌫', 'op', 'BK'],
   ['4'], ['5'], ['6'], ['×', 'op', '×'], ['/', 'op'], ['√', 'op'], ['x²', 'op', '^2'], [';', 'op', ' ; '], ['=', 'op'],
   ['1'], ['2'], ['3'], ['0'], [',', 'op', ','], ['π', 'op', 'π'], ['%', 'op', '%'], ['←', 'op', 'L'], ['→', 'op', 'R']];
+/* two columns (from 1100 px): the panel and the keypad are on the right and cover nothing of the statement */
+const twoCols = () => { const s = $('.tside'); return !!s && getComputedStyle(s).position === 'fixed'; };
+const inDock = el => !!(el && el.closest && el.closest('#dock'));
+/* the field that is typed into must be seen above the keypad (the field of the bottom panel always is) */
+function kbRoom() {
+  if (!ACTIVE || inDock(ACTIVE)) return;
+  const dk = $('#dock'), r = ACTIVE.getBoundingClientRect(), lim = window.innerHeight - 80 - (twoCols() ? 0 : $('#kb').offsetHeight + (dk ? dk.offsetHeight : 0));
+  if (r.bottom > lim) window.scrollBy({ top: r.bottom - lim, behavior: 'smooth' });
+}
+/* the field of the bottom panel is ready to type at once: on a touch screen our keypad is open from the start.
+   The student has hidden the keypad (P.kbOff) — it stays hidden for the next tasks, until the button of the panel or a tap on the field. */
+let KB_OFF = false;
+function openField(inp, fresh, force) {
+  if (!inp || inp.readOnly) return;
+  if (force) KB_OFF = false;
+  if (!ownKb()) { if (fresh || force) { if (force || !matchMedia('(pointer: coarse)').matches) inp.focus({ preventScroll: true }); } return; }
+  if (KB_OFF) return;
+  ACTIVE = inp; showKb(FIELD_VARS[inp.dataset.field] || [], FIELD_SPEC[inp.dataset.field]);
+  /* a very small phone and the big keypad of formulas: the statement would not be seen — the keypad opens by a tap on the field */
+  if (!force && !twoCols() && innerHeight - $('#kb').offsetHeight - $('#dock').offsetHeight - $('#appbar').offsetHeight < 230) return hideKb();
+  inp.focus({ preventScroll: true });
+}
+/* the keyboard of the phone itself («Обычная» in the settings, the search): it lies over the page and the page does not know its
+   height — only the visible area gets smaller. The bottom panel with the answer field stands on it, as on our own keypad. */
+function phoneKb() {
+  const v = window.visualViewport, own = $('#kb') && !$('#kb').hidden; if (own) return;
+  const h = v && v.scale < 1.05 && matchMedia('(pointer: coarse)').matches ? Math.round(innerHeight - v.height - v.offsetTop) : 0, on = h > 120;
+  document.documentElement.classList.toggle('kbon', on); document.documentElement.style.setProperty('--kb-h', (on ? h : 0) + 'px');
+}
+if (window.visualViewport) ['resize', 'scroll'].forEach(n => visualViewport.addEventListener(n, phoneKb));
 function showKb(vars, spec) {
   const kb = $('#kb');
-  if (!ownKb()) { kb.hidden = true; document.documentElement.style.setProperty('--kb-h', '0px'); if (ACTIVE && ACTIVE.inputMode === 'none') ACTIVE.inputMode = 'text'; return; }
+  if (!ownKb()) { kb.hidden = true; phoneKb(); if (ACTIVE && ACTIVE.inputMode === 'none') ACTIVE.inputMode = 'text'; return; }
   if (isTabSpec(spec)) {
     kb.innerHTML = kbTabHtml(spec); kb.hidden = false; document.documentElement.classList.add('kbon');
     document.documentElement.style.setProperty('--kb-h', kb.offsetHeight + 'px');
     $$('.k', kb).forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => keyPress(b.dataset.k)); });
-    if (ACTIVE) { const r = ACTIVE.getBoundingClientRect(); const lim = window.innerHeight - kb.offsetHeight - 80; if (r.bottom > lim) window.scrollBy({ top: r.bottom - lim, behavior: 'smooth' }); }
+    kbRoom();
     return;
   }
   const vs = (vars || []).slice(0, 4);
   let h = '<div class="in">' + KEYS.map(([l, c, v]) => '<button type="button" class="k ' + (c || '') + '" data-k="' + esc(v || l) + '" aria-label="' + esc(l) + '">' + l + '</button>').join('');
   vs.forEach(v => h += '<button type="button" class="k v" data-k="' + v + '">' + v + '</button>');
-  h += '<button type="button" class="k op fn hide" data-k="HIDE" style="grid-column:span ' + (9 - vs.length - 3) + '" aria-label="Скрыть клавиатуру">' + ico('kb') + '<span>скрыть</span></button>';
-  h += '<button type="button" class="k go" data-k="ENTER" style="grid-column:span 3">' + (window.KB_GO || 'Проверить') + '</button></div>';
+  /* in a topic «Проверить» and «скрыть» are in the bottom panel (KB_GO = null): the last row is only the letters */
+  if (window.KB_GO !== null || !inDock(ACTIVE)) h += '<button type="button" class="k op fn hide" data-k="HIDE" style="grid-column:span ' + (9 - vs.length - 4) + '" aria-label="Скрыть клавиатуру">' + ico('kb') + '<span>скрыть</span></button>' +
+    '<button type="button" class="k go" data-k="ENTER" style="grid-column:span 4">' + (window.KB_GO || 'Проверить') + '</button>';
+  h += '</div>';
   kb.innerHTML = h; kb.hidden = false; document.documentElement.classList.add('kbon');
   document.documentElement.style.setProperty('--kb-h', kb.offsetHeight + 'px');
   $$('.k', kb).forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => keyPress(b.dataset.k)); });
-  if (ACTIVE) { const r = ACTIVE.getBoundingClientRect(); const lim = window.innerHeight - kb.offsetHeight - 80; if (r.bottom > lim) window.scrollBy({ top: r.bottom - lim, behavior: 'smooth' }); }
+  kbRoom();
 }
 function hideKb() { const kb = $('#kb'); if (kb) kb.hidden = true; document.documentElement.classList.remove('kbon'); document.documentElement.style.setProperty('--kb-h', '0px'); if (ACTIVE) ACTIVE.blur(); ACTIVE = null; }
-document.addEventListener('pointerdown', e => { if (!ACTIVE) return; if (e.target.closest('#kb') || e.target.closest('input.inp, input.xin, .xlive') || e.target.closest('button')) return; hideKb(); });
+document.addEventListener('pointerdown', e => { if (!ACTIVE || inDock(ACTIVE)) return; if (e.target.closest('#kb') || e.target.closest('input.inp, input.xin, .xlive') || e.target.closest('button')) return; hideKb(); });
 function keyPress(k) {
   const el = ACTIVE; if (!el) return;
   if (k === 'ENTER') return el.dataset.xin ? xsEnter(el.dataset.xin) : enterKey();
-  if (k === 'HIDE') return hideKb();
+  if (k === 'HIDE') { KB_OFF = inDock(el); return hideKb(); }
   const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
   if (k === 'BK') { if (s === e && s > 0) el.setRangeText('', s - 1, s, 'end'); else el.setRangeText('', s, e, 'end'); }
   else if (k === 'L') { const p = Math.max(0, s - 1); el.setSelectionRange(p, p); }

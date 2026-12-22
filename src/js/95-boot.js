@@ -84,6 +84,8 @@ function boot() {
   $('#tKb').onclick = () => { if (!DB) return; DB.kbd = !DB.kbd; save(); $('#tKb').setAttribute('aria-pressed', DB.kbd ? 'true' : 'false'); $$('input.inp[data-field]').forEach(i => { i.inputMode = ownKb() ? 'none' : 'text'; }); hideKb(); toast(DB.kbd ? 'Обычная клавиатура' : 'Математическая клавиатура'); };
   $('#tabbar').innerHTML = TABS.map(([h, ic, t]) => '<button type="button" class="tab">' + ico(ic) + '<span>' + t + '</span></button>').join('');
   $$('.tab').forEach((t, i) => t.onclick = () => go(TABS[i][0]));
+  const abH = () => document.documentElement.style.setProperty('--ab-h', $('#appbar').offsetHeight + 'px');   /* a long name of a topic takes two lines */
+  abH(); if (window.ResizeObserver) new ResizeObserver(abH).observe($('#appbar'));
   addEventListener('scroll', () => $('#appbar').classList.toggle('sc', scrollY > 4), { passive: true });
   autoSignIn();
   scrxWatch();
