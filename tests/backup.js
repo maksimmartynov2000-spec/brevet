@@ -133,18 +133,31 @@ function yearDb() {
     d.sk[ids[0]] = Object.assign({}, d.sk[ids[0]], { m: 1, r: '00111', s: 3, md: day0, due: S.plusDays(day0, 3) });
     d.sk[ids[1]] = Object.assign({}, d.sk[ids[1]], { m: 1, r: '01111111', s: 7, md: day0, due: S.plusDays(day0, 3) });
     d.ls = {};
-    const u8 = S.packV3(d), oldU8 = Uint8Array.from([...u8.slice(0, u8.length - 3)]);     /* without the mark of the rule, the lessons (none: one byte) and the check byte */
+    const u8 = S.packV3(d), oldU8 = Uint8Array.from([...u8.slice(0, u8.length - 4)]);     /* without the mark of the rule, the lessons (none: one byte), the settings and the check byte */
     let sum = 0; for (const b of oldU8) sum = (sum + b) % 251;
     const fromOld = S.unpackV3(Uint8Array.from([...oldU8, sum])), fromNew = S.unpackV3(u8);
     ok(fromOld.sk[ids[0]].m === 0 && fromOld.sk[ids[0]].s === 3 && fromOld.sk[ids[1]].m === 1 && fromNew.sk[ids[0]].m === 1,
       'код прежней версии: освоение по трём подряд снимается (серия сохраняется), семь подряд — остаётся; новый код освоение не трогает');
     /* a code of v3 (with the mark of the rule, before the lessons): read, no lessons, mastery kept */
-    const v3U8 = Uint8Array.from([...u8.slice(0, u8.length - 2)]); let s3 = 0; for (const b of v3U8) s3 = (s3 + b) % 251;
+    const v3U8 = Uint8Array.from([...u8.slice(0, u8.length - 3)]); let s3 = 0; for (const b of v3U8) s3 = (s3 + b) % 251;
     const fromV3 = S.unpackV3(Uint8Array.from([...v3U8, s3]));
     ok(fromV3.sk[ids[0]].m === 1 && Object.keys(fromV3.ls).length === 0 && S.sanitizeDb(fromV3).ls && !Object.keys(S.sanitizeDb(fromV3).ls).length, 'код версии без уроков читается: уроков нет, освоение на месте');
     /* the lessons are the last part of the code: what a version before them reads stays the same */
     const withLs = S.packV3(Object.assign(JSON.parse(JSON.stringify(d)), { ls: db.ls })), r1 = S.unpackV3(withLs);
-    ok(withLs.length > u8.length && JSON.stringify(r1.sk) === JSON.stringify(fromNew.sk) && withLs.slice(0, u8.length - 2).every((b, i) => b === u8[i]), 'уроки дописаны в самый конец кода: всё, что было до них, байт в байт как раньше');
+    ok(withLs.length > u8.length && JSON.stringify(r1.sk) === JSON.stringify(fromNew.sk) && withLs.slice(0, u8.length - 3).every((b, i) => b === u8[i]), 'уроки дописаны в самый конец кода: всё, что было до них, байт в байт как раньше');
+  }
+  /* settings: one byte after the lessons */
+  {
+    const d = JSON.parse(JSON.stringify(db)); let bad = 0;
+    for (const kbd of [false, true]) for (const vib of [true, false]) for (const pinAsk of [true, false]) for (const th of ['', 'auto', 'light', 'dark']) {
+      const x = S.sanitizeDb(S.unpackV3(S.packV3(Object.assign(d, { kbd, vib, pinAsk, th }))));
+      if (x.kbd !== kbd || x.vib !== vib || x.pinAsk !== pinAsk || x.th !== th) bad++;
+    }
+    ok(!bad, 'настройки (клавиатура, вибрация, вопрос о PIN, тема) возвращаются из кода во всех 32 сочетаниях');
+    const u8 = S.packV3(d), noSet = u8.slice(0, u8.length - 2); let sum = 0; for (const b of noSet) sum = (sum + b) % 251;
+    const o = S.sanitizeDb(S.unpackV3(Uint8Array.from([...noSet, sum])));
+    ok(o.kbd === false && o.vib === true && o.pinAsk === true && o.th === '' && LESSON_IDS.every((id) => o.ls[id]), 'код без настроек (прежней версии) читается: настройки обычные, прогресс и уроки на месте');
+    ok(S.sanitizeDb({ name: 'А', th: '<b>' }).th === '', 'неизвестная тема оформления отбрасывается');
   }
   /* lessons through a merge: done on either device stays done, with the earlier day */
   {

@@ -437,6 +437,28 @@ const textSizes = (page) => page.evaluate(() => {
     ok(await st.isVisible('#bReport'), 'в разборе есть «Нашёл ошибку в задании? Сообщить»');
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
 
+    /* settings travel with the code to a new device, and never change where the student already works */
+    {
+      const [c1, a1] = await mk(); await signIn(a1, 'Вера', '2468');
+      await a1.evaluate(() => { record(TOPICS[0].id, true); go('#/settings'); }); await a1.waitForTimeout(200);
+      for (const q of ['kbd:1', 'theme:dark', 'pinAsk:0']) { await a1.click('[data-act="' + q + '"]'); await a1.waitForTimeout(80); }
+      const sets = () => [DB.name, totalTasks(), DB.kbd, DB.pinAsk, DB.th, LS.get('theme', null), document.documentElement.dataset.theme || '', !!profOf(DB.id).pin].join('|');
+      const codeA = await a1.evaluate(() => codeText());
+      const paste = async (p, code) => { await p.fill('#mvCode', code); await p.click('#mvGo'); await p.waitForTimeout(250); };
+      const [c2, n1] = await mk(); await n1.click('#npMove'); await n1.waitForTimeout(150); await paste(n1, codeA); await n1.click('#shYes'); await n1.waitForTimeout(400);
+      const s2 = await n1.evaluate(sets);
+      ok(s2 === 'Вера|1|true|false|dark|dark|dark|false', 'новое устройство: вместе с прогрессом приехали клавиатура, «спрашивать PIN» и тёмная тема; сам PIN — нет' + (s2 ? ' (' + s2 + ')' : ''));
+      const [c3, n2] = await mk(); await signIn(n2, 'Вера'); await nav(n2, '#/me'); await n2.click('#bPaste'); await paste(n2, codeA); await n2.click('#rsGo'); await n2.waitForTimeout(300);
+      const s3 = await n2.evaluate(sets); ok(s3 === 'Вера|1|true|false|dark|dark|dark|false', 'имя введено заново, а код вставлен потом — настройки тоже приехали (' + s3 + ')');
+      const [c4, t1] = await mk(); await signIn(t1, 'Тимур'); await t1.evaluate(() => setTheme('light')); await nav(t1, '#/me'); await t1.click('#bPaste'); await paste(t1, codeA); await t1.click('#shYes'); await t1.waitForTimeout(300);
+      const s4 = await t1.evaluate(sets); ok(s4 === 'Вера|1|true|false|dark|light|light|false', 'у репетитора тема его устройства не меняется (' + s4 + ')');
+      const codeT = await t1.evaluate(() => { record(TOPICS[1].id, true); return codeText(); });
+      await a1.click('[data-act="kbd:0"]'); await a1.click('[data-act="theme:light"]'); await nav(a1, '#/me'); await a1.evaluate(() => pasteSheet()); await paste(a1, codeT); await a1.click('#rsGo'); await a1.waitForTimeout(300);
+      const s1 = await a1.evaluate(sets); ok(s1 === 'Вера|2|false|false|light|light|light|true', 'код от репетитора добавил прогресс, а настройки и PIN ученика остались свои (' + s1 + ')');
+      ok(!errs.length, 'обмен настройками без ошибок JS ' + errs.slice(0, 3).join('; '));
+      for (const c of [c1, c2, c3, c4]) await c.close();
+    }
+
     console.log('Печать и PDF:');
     await tu.evaluate(() => { window.print = () => { window.__printed = document.body.className + '|' + document.title; }; });
     for (const [tab, kind] of [['f', 'f'], ['m', 'f'], ['a', 'a'], ['p', 'p'], ['b', 'b']]) {

@@ -48,7 +48,8 @@ function newDb(name) {
     wu: null,          /* today's warm-up (stays on the device) */
     tips: {},          /* one-time hints already shown */
     ls: {},            /* lessons «с нуля» done: lesson id → when (the tableur, Scratch) */
-    kbd: false, vib: true, pinAsk: true
+    kbd: false, vib: true, pinAsk: true,
+    th: ''             /* the theme this student chose ('' — not chosen); the device itself follows brevet:theme */
   };
 }
 /* topics mastered under the old rule (3 right in a row) keep the mastery only if their last answers already hold MASTER_N right
