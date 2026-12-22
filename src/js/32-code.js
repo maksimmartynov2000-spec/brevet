@@ -2,13 +2,21 @@
    The progress lives on the device only. The code carries it between the student and the tutor:
    the tutor pastes the student's code, they work at the lesson, the tutor's code goes back.
    A code or a file never wipes anything: it is merged into what is already there. */
-function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: DB }; }
+function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB) }) }; }
 const okId = k => /^[a-z0-9.\-_]{1,60}$/i.test(k);
 const okDay = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
 const EX_MODES = ['p1', 'p2', 'blanc', 'quick', 'diag'];
 const HW_KINDS = ['t', 'p', 'x'];
 /* badges in a fixed order: the progress code refers to them by number — append only */
 const BADGE_IDS = ['first', 't100', 't500', 't1500', 's3', 's7', 's30', 'diag', 'ch', 'pb10', 'blanc', 'b14', 'b17', 'all', 'hw5', 'w20', 'rev30'];
+
+/* settings travel with the progress (keyboard, vibration, asking for the PIN, theme), the PIN itself does not.
+   They are taken only by a student who is new on the device: where the student already works, the settings stay as they are there —
+   otherwise a code sent back by the tutor would bring the tutor's settings. */
+const THS = ['', 'auto', 'light', 'dark'];
+/* the theme belongs to the device; it is this student's own choice when nobody else studies there */
+const themeOf = d => d.th || (profiles().length === 1 ? LS.get('theme', '') : '');
+const isBlank = d => !dbTasks(d) && !d.imp && !d.kbd && d.vib !== false && d.pinAsk !== false && !d.th;
 
 /* strict check of what comes from outside: only known fields of known shapes; src = the id of the student on the other device */
 function sanitizeDb(d) {
@@ -27,7 +35,7 @@ function sanitizeDb(d) {
   if (isObj(d.badges)) for (const k in d.badges) if (okId(k)) out.badges[k] = T(d.badges[k]);
   if (Array.isArray(d.exams)) out.exams = d.exams.slice(-30).filter(isObj).map(e => ({ mode: EX_MODES.includes(e.mode) ? e.mode : 'quick', t0: T(e.t0), t1: T(e.t1), p1: num(e.p1, 0, 6), p2: num(e.p2, 0, 12), note: num(e.note, 0, 20), max: num(e.max, 0, 20), n: num(e.n, 0, 500), ok: num(e.ok, 0, 500), weak: Array.isArray(e.weak) ? e.weak.filter(okId).slice(0, 12) : [] }));
   if (isObj(d.diag)) out.diag = { at: T(d.diag.at), n: num(d.diag.n, 0, 100), ok: num(d.diag.ok, 0, 100) };
-  out.goal = num(d.goal, 0, 200); out.bs = num(d.bs, 0, 1000); out.kbd = !!d.kbd; out.vib = d.vib !== false; out.pinAsk = d.pinAsk !== false;
+  out.goal = num(d.goal, 0, 200); out.bs = num(d.bs, 0, 1000); out.kbd = !!d.kbd; out.vib = d.vib !== false; out.pinAsk = d.pinAsk !== false; out.th = THS.includes(d.th) ? d.th : '';
   if (isObj(d.tips)) for (const k in d.tips) if (okId(k)) out.tips[k] = 1;
   if (isObj(d.bk)) out.bk = { at: T(d.bk.at), n: num(d.bk.n, 0, 1e7) };
   out.imp = T(d.imp);
@@ -102,9 +110,11 @@ function dbSummary(d) {
 }
 function applyIncoming(inc, why) {
   snapshot(why || 'перед загрузкой копии');
-  const keep = { id: DB.id, name: DB.name, created: Math.min(DB.created || Date.now(), inc.created || Date.now()), kbd: DB.kbd, vib: DB.vib, pinAsk: DB.pinAsk, tips: DB.tips, cur: DB.cur, last: DB.last, plan: null, wu: DB.wu, goal: DB.goal || inc.goal || 0 };
+  const fresh = isBlank(DB), set = fresh ? inc : DB;
+  const keep = { id: DB.id, name: DB.name, created: Math.min(DB.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: DB.tips, cur: DB.cur, last: DB.last, plan: null, wu: DB.wu, goal: DB.goal || inc.goal || 0 };
   DB = Object.assign(mergeDb(DB, inc), keep, { v: DBV, snapDay: DB.snapDay, imp: Date.now() });
   save();
+  if (fresh && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
 }
 
 /* ===================== THE CODE =====================
@@ -198,6 +208,8 @@ function packV3(d) {
   /* added in v4: lessons «с нуля» done — their numbers and days */
   const ls = Object.keys(d.ls || {}).filter(k => idx.has(k) && d.ls[k]);
   w.vu(ls.length); ls.forEach(k => { w.vu(idx.get(k)); w.vu(t2day(d.ls[k])); });
+  /* added on 22.12.2026: settings in one byte — bits 0–2: the phone's keyboard, vibration off, no PIN at every start; bits 3–4: the theme */
+  w.u8((d.kbd ? 1 : 0) | (d.vib === false ? 2 : 0) | (d.pinAsk === false ? 4 : 0) | (Math.max(0, THS.indexOf(themeOf(d))) << 3));
   let sum = 0; for (const b of w.a) sum = (sum + b) % 251;
   w.a.push(sum);
   return Uint8Array.from(w.a);
@@ -238,6 +250,7 @@ function unpackV3(u8) {
     for (let n = r.vu(); n > 0; n--) { const k = d2k(r.vu()); d.rd[k] = r.u8(); }
     d.rule = r.left() > 0 ? r.u8() : 3;          /* a code of a version that mastered topics after 3 right answers */
     if (r.left() > 0) for (let n = r.vu(); n > 0; n--) { const id = IDX[r.vu()], day = r.vu(); if (id) d.ls[id] = day2t(day) || 1; }      /* lessons (v4) */
+    if (r.left() > 0) { const b = r.u8(); d.kbd = !!(b & 1); d.vib = !(b & 2); d.pinAsk = !(b & 4); d.th = THS[(b >> 3) & 3]; }
   } catch (e) { throw new Error(BAD); }
   if (d.rule < MASTER_N) oldRuleMastery(d.sk);
   return d;

@@ -318,7 +318,7 @@ function viewSettings() {
     if (k === 'kbd') DB.kbd = v === '1';
     if (k === 'vib') { DB.vib = v === '1'; vib(20); }
     if (k === 'pinAsk') DB.pinAsk = v === '1';
-    if (k === 'theme') setTheme(v);
+    if (k === 'theme') { DB.th = v; setTheme(v); }
     save(); viewSettings();
   });
   $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
@@ -330,7 +330,7 @@ function viewSettings() {
   $$('[data-snap]').forEach(b => b.onclick = () => {
     const s = sn[+b.dataset.snap];
     confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.', 'Вернуть', () => {
-      snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); toast('Готово'); go('#/');
+      snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay, th: DB.th || '' }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); toast('Готово'); go('#/');
     });
   });
 }
