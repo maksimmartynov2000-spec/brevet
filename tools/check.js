@@ -61,7 +61,7 @@ const SITE = path.join(ROOT, '.work', 'site-' + process.pid);
 process.on('exit', () => fs.rmSync(SITE, { recursive: true, force: true }));
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(HTML ? path.resolve(HTML) : path.join(ROOT, 'index.html'), 'utf8');
-for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'html2canvas.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
+for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'apple-touch-icon-v2.png', 'html2canvas.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
 const put = (build) => fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
@@ -955,6 +955,12 @@ const textSizes = (page) => page.evaluate(() => {
     await ctx.setOffline(true);
     await page.reload(); await page.waitForTimeout(600);
     ok(await page.evaluate(() => !!window.__brevet && document.querySelector('#app').children.length > 0), 'без сети приложение открывается');
+    const ic = await page.evaluate(async () => {
+      const man = await (await fetch('manifest.webmanifest')).json(), want = man.icons.map(i => [i.src, i.sizes]).concat([...document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]')].map(l => [l.getAttribute('href'), l.sizes.value || '180x180']));
+      const bad = []; for (const [src, size] of want) { const im = new Image(); im.src = src; await im.decode().catch(() => {}); if (im.naturalWidth + 'x' + im.naturalHeight !== size) bad.push(src); }
+      return { n: want.length, bad };
+    });
+    ok(ic.n === 5 && !ic.bad.length, 'значки из manifest и страницы на месте, нужного размера и открываются без сети' + (ic.bad.length ? ': ' + ic.bad.join(', ') : ''));
     await ctx.close();
   }
 

@@ -252,7 +252,7 @@ function splashHide() {
   splashStart();
   const loaded = new Promise(r => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => {}) : Promise.resolve();
-  const icon = new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = 'icon-192.png'; });   /* the icon — into the browser's cache */
+  const icon = new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = 'icon-192-v2.png'; });   /* the icon — into the browser's cache */
   const after = ms => new Promise(r => setTimeout(r, Math.max(0, ms - performance.now())));
   const ready = Promise.all([loaded, fonts, icon]);
   ready.then(() => after(SPLASH_MS)).then(finish, finish);
