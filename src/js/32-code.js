@@ -1,5 +1,5 @@
 /* ===================== PROGRESS AS A CODE OR A FILE =====================
-   The progress lives on the device only. The code carries it between the student and the tutor:
+   The code carries the progress between the student and the tutor:
    the tutor pastes the student's code, they work at the lesson, the tutor's code goes back.
    A code or a file never wipes anything: it is merged into what is already there. */
 function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB) }) }; }
@@ -57,14 +57,24 @@ function olderTotals(d, cut) {
 }
 /* two copies of one student's progress → one. For each topic the more recent answer decides its state;
    counts never go down, so nothing that was done is lost. */
+/* Which of two records is newer. The code keeps the time to the minute (of a word — to the day), so a copy that has travelled is «older» than itself:
+   the times are compared as the code writes them; the same minute — the record with more answers wins, then any fixed order, the same on every device. */
+function newerOf(x, y, tm, key) {
+  const p = [tm(x.t || 0), ...key(x)], q = [tm(y.t || 0), ...key(y)];
+  for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return q[i] > p[i] ? y : x;
+  return x;
+}
+const skKey = s => [s.a || 0, s.m ? 1 : 0, s.s || 0, s.r || '', s.rv || 0, t2day(s.due), t2day(s.md), Math.round((s.tm || 0) / 2)];
+const pbKey = s => [s.n || 0, Math.floor(100 * (s.last || 0))];
+const vcKey = s => [s.n || 0, s.s || 0, t2day(s.due)];
 function mergeDb(a, b) {
   const o = JSON.parse(JSON.stringify(a));
   for (const k in b.sk) {
     const x = o.sk[k], y = b.sk[k]; if (!x) { o.sk[k] = y; continue; }
-    const nw = (y.t || 0) > (x.t || 0) ? y : x;
-    o.sk[k] = { a: Math.max(x.a || 0, y.a || 0), c: Math.max(x.c || 0, y.c || 0), s: nw.s || 0, m: nw.m ? 1 : 0, t: nw.t || 0, d: x.d && y.d ? 1 : 0, r: nw.r || '', md: nw.md || 0, rv: nw.rv || 0, due: nw.due || 0, tm: nw.tm || x.tm || y.tm || 0 };
+    const nw = newerOf(x, y, t2m, skKey);
+    o.sk[k] = { a: Math.max(x.a || 0, y.a || 0), c: Math.max(x.c || 0, y.c || 0), s: nw.s || 0, m: nw.m ? 1 : 0, t: t2m(x.t) === t2m(y.t) ? Math.max(x.t || 0, y.t || 0) : nw.t || 0, d: x.d && y.d ? 1 : 0, r: nw.r || '', md: nw.md || 0, rv: nw.rv || 0, due: nw.due || 0, tm: nw.tm || x.tm || y.tm || 0 };
   }
-  for (const k in b.pb) { const x = o.pb[k], y = b.pb[k]; o.pb[k] = !x ? y : { n: Math.max(x.n, y.n), best: Math.max(x.best, y.best), last: (x.t || 0) >= (y.t || 0) ? x.last : y.last, t: Math.max(x.t || 0, y.t || 0) }; }
+  for (const k in b.pb) { const x = o.pb[k], y = b.pb[k]; o.pb[k] = !x ? y : { n: Math.max(x.n, y.n), best: Math.max(x.best, y.best), last: newerOf(x, y, t2m, pbKey).last, t: Math.max(x.t || 0, y.t || 0) }; }
   /* days: the totals before the common cut must not be counted twice */
   const cut = [a.old && a.old.upto, b.old && b.old.upto].filter(Boolean).sort().pop();
   for (const k in b.days) o.days[k] = Math.max(o.days[k] || 0, b.days[k]);
@@ -78,12 +88,12 @@ function mergeDb(a, b) {
   for (const k in b.badges) o.badges[k] = o.badges[k] ? Math.min(o.badges[k], b.badges[k]) : b.badges[k];
   const seen = new Set(o.exams.map(e => Math.floor(e.t0 / 60000) + '|' + e.mode)); b.exams.forEach(e => { if (!seen.has(Math.floor(e.t0 / 60000) + '|' + e.mode)) o.exams.push(e); });
   o.exams.sort((x, y) => x.t0 - y.t0); o.exams = o.exams.slice(-30);
-  if (!o.diag && b.diag) o.diag = b.diag;
+  if (b.diag && (!o.diag || newerOf({ t: o.diag.at, k: o.diag }, { t: b.diag.at, k: b.diag }, t2day, z => [z.k.n || 0, z.k.ok || 0]).k === b.diag)) o.diag = b.diag;
   o.bs = Math.max(o.bs || 0, b.bs || 0);
   o.bk = { at: Math.max((o.bk || {}).at || 0, (b.bk || {}).at || 0), n: Math.max((o.bk || {}).n || 0, (b.bk || {}).n || 0) };
   o.imp = Math.max(o.imp || 0, b.imp || 0);
   o.vc = o.vc || {};
-  for (const k in b.vc || {}) { const x = o.vc[k], y = b.vc[k]; if (!x) { o.vc[k] = y; continue; } const nw = (y.t || 0) > (x.t || 0) ? y : x; o.vc[k] = { n: Math.max(x.n || 0, y.n || 0), t: nw.t || 0, s: nw.s || 0, due: nw.due || 0 }; }
+  for (const k in b.vc || {}) { const x = o.vc[k], y = b.vc[k]; if (!x) { o.vc[k] = y; continue; } const nw = newerOf(x, y, t2day, vcKey); o.vc[k] = { n: Math.max(x.n || 0, y.n || 0), t: t2day(x.t) === t2day(y.t) ? Math.max(x.t || 0, y.t || 0) : nw.t || 0, s: nw.s || 0, due: nw.due || 0 }; }
   /* homework: the newer assignment is the current one; the same assignment keeps the larger counts */
   const ha = o.hw, hb = b.hw;
   if (hb && (!ha || hb.id > ha.id)) { if (ha) pushHwh(o, ha); o.hw = JSON.parse(JSON.stringify(hb)); }
@@ -108,13 +118,17 @@ const dbTasks = d => Object.values(d.days || {}).reduce((s, x) => s + x, 0) + (d
 function dbSummary(d) {
   return { tasks: dbTasks(d), topics: Object.keys(d.sk || {}).filter(k => d.sk[k].m && TOPICS.some(t => t.id === k)).length, exams: (d.exams || []).length, probs: Object.keys(d.pb || {}).length, words: Object.keys(d.vc || {}).length, last: d.saved || 0 };
 }
+/* inc is added to db (the same object stays: a running mock exam holds on to it). What belongs to this device is kept */
+function mergeInto(db, inc) {
+  const fresh = isBlank(db), set = fresh ? inc : db;
+  const keep = { id: db.id, name: db.name, created: Math.min(db.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: db.tips, cur: db.cur, last: db.last, plan: null, wu: db.wu, goal: db.goal || inc.goal || 0, cr: db.cr || null, snapDay: db.snapDay, v: DBV };
+  Object.assign(db, mergeDb(db, inc), keep);
+  if (fresh && db === DB && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
+}
 function applyIncoming(inc, why) {
   snapshot(why || 'перед загрузкой копии');
-  const fresh = isBlank(DB), set = fresh ? inc : DB;
-  const keep = { id: DB.id, name: DB.name, created: Math.min(DB.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: DB.tips, cur: DB.cur, last: DB.last, plan: null, wu: DB.wu, goal: DB.goal || inc.goal || 0 };
-  DB = Object.assign(mergeDb(DB, inc), keep, { v: DBV, snapDay: DB.snapDay, imp: Date.now() });
+  mergeInto(DB, inc); DB.imp = Date.now();
   save();
-  if (fresh && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
 }
 
 /* ===================== THE CODE =====================
@@ -295,7 +309,7 @@ function exportFile() {
   const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); };
   let file = null; try { file = new File([blob], nm, { type: 'application/json' }); } catch (e) { /* old browser */ }
   if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
-    navigator.share({ files: [file], title: nm }).then(() => { done(); toast('Копия сохранена'); route(); }).catch(err => { if (err && err.name !== 'AbortError') { download(blob, nm); done(); } });
+    shareIt({ files: [file], title: nm }).then(() => { done(); toast('Копия сохранена'); route(); }).catch(err => { if (err && err.name !== 'AbortError') { download(blob, nm); done(); } });
     return;
   }
   download(blob, nm); done(); route();

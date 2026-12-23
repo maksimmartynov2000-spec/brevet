@@ -1,9 +1,10 @@
 /* ===================== STORAGE: profiles, progress, copies =====================
-   Everything lives on the device (localStorage). Several apps share the site maksimmartynov2000-spec.github.io,
+   Everything lives on the device (localStorage); a student with a personal code also has it in the cloud (36-cloud.js). Several apps share the site maksimmartynov2000-spec.github.io,
    so every key starts with «brevet:».
      brevet:profiles     — [{ id, name, pin: { s, h } | null, at }]   who studies on this device
      brevet:db:<id>      — the whole progress of one student (saved after every answer)
      brevet:snap:<id>    — up to 3 earlier copies of it: one per day and one before every restore
+     brevet:cloud:<id>   — the connection to the cloud: the personal code and what has been sent (36-cloud.js)
      brevet:theme        — light / dark / auto for the device
      brevet:lab:<id>:tb | al — the sandboxes («Песочница»): a free sheet and a free Scratch (not in the progress code)
    Nothing is ever deleted silently: a restore or a transfer first keeps the current progress as a copy. */
@@ -47,6 +48,7 @@ function newDb(name) {
     rd: {},            /* 'YYYY-MM-DD' → readiness that day, % */
     wu: null,          /* today's warm-up (stays on the device) */
     tips: {},          /* one-time hints already shown */
+    cr: null,          /* the cloud: [device number, number of the server's record already merged into this very copy] (36-cloud.js; not in the progress code) */
     ls: {},            /* lessons «с нуля» done: lesson id → when (the tableur, Scratch) */
     kbd: false, vib: true, pinAsk: true,
     th: ''             /* the theme this student chose ('' — not chosen); the device itself follows brevet:theme */
@@ -94,6 +96,7 @@ function save() {
   if (!ok) { trimSnaps(DB.id, 1); ok = LS.set('db:' + DB.id, DB); }
   if (!ok) { trimSnaps(DB.id, 0); ok = LS.set('db:' + DB.id, DB); }
   if (ok !== !SAVE_FAIL) { SAVE_FAIL = !ok; if (typeof syncWarn === 'function') syncWarn(); }
+  if (typeof cloudTouch === 'function') cloudTouch();
   return ok;
 }
 /* typing in a test: save a moment later, and for sure when the app is hidden */
@@ -135,6 +138,7 @@ function openProfile(id) {
   LS.set('last', id); SS.set('in', id);
   if (!raw || old) save();
   askPersist();
+  if (typeof cloudSync === 'function') cloudSync(id, 'force');
   return DB;
 }
 /* id: when a student's progress arrives from another device, the profile keeps that student's id,
@@ -145,7 +149,7 @@ async function createProfile(name, pin, id) {
   LS.set('db:' + db.id, db);
   return openProfile(db.id);
 }
-function signOut() { if (DB) save(); DB = null; SS.set('in', null); }
+function signOut() { const id = DB && DB.id; if (DB) save(); DB = null; SS.set('in', null); if (id) cloudSync(id, 'leave'); }
 const profOf = id => profiles().find(p => p.id === id);
 async function setPin(pin) {
   const ps = profiles(); const p = ps.find(x => x.id === DB.id); if (!p) return;

@@ -382,10 +382,10 @@ function renderProblem(fresh) {
 function reportIssue(where, it, vals) {
   const plain = x => String(x == null ? '' : x).replace(/\$\$?([^$]*)\$\$?/g, '$1');
   const key = fieldsOf(it.ans).map(f => f.spec.k === 'mcq' ? plain(f.spec.opts[f.spec.c].fr) : f.spec.k === 'order' ? 'порядок шагов' : keyInput(f.spec)).join(' | ');
-  const text = 'Brevet · ошибка в задании\n' + where + '\nУсловие: ' + plain(it.q.fr) + (it.m ? ' ' + it.m : '') + '\nОтвет ученика: ' + (vals.filter(v => v !== '' && v != null).join(' | ') || '—') + '\nОтвет приложения: ' + key + '\nВерсия ' + (BUILD || 'dev');
+  const text = 'Brevet · ошибка в задании\n' + where + '\nУсловие: ' + plain(it.q.fr) + (it.m ? ' ' + it.m : '') + '\nОтвет ученика: ' + (vals.filter(v => v !== '' && v != null).join(' | ') || '—') + '\nОтвет приложения: ' + key + '\nВерсия ' + VERSION;
   const sh = openSheet('<h3>Сообщить об ошибке</h3><p class="muted">Отправь это ' + esc(APP.tutorTo) + ' и коротко напиши, что не так. По номеру задание найдётся и исправится.</p><textarea class="inp plain code" rows="5" readonly aria-label="описание задания">' + esc(text) + '</textarea><div class="row">' + (navigator.share ? '<button class="btn primary" id="rpShare">' + ico('share') + 'Отправить</button>' : '') + '<button class="btn' + (navigator.share ? '' : ' primary') + '" id="rpCopy">Скопировать</button></div>');
   $('#rpCopy', sh).onclick = () => { copyText(text); closeSheet(); };
-  if ($('#rpShare', sh)) $('#rpShare', sh).onclick = () => navigator.share({ text }).then(closeSheet).catch(() => { /* closed */ });
+  if ($('#rpShare', sh)) $('#rpShare', sh).onclick = () => shareIt({ text }).then(closeSheet).catch(() => { /* closed */ });
 }
 function checkProblemQ(qi) {
   const S = Q2.st[qi], q = Q2.p.qs[qi]; if (S.done) return;

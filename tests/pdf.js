@@ -18,6 +18,7 @@ const PREV = path.join(ROOT, '.work', 'prev', 'pdf.html');
 fs.mkdirSync(OUT, { recursive: true });
 execFileSync('python3', [path.join(ROOT, 'tools', 'build.py'), '--out=' + PREV], { stdio: 'inherit' });
 
+const MARK = '2026-01-01·00000000';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
@@ -25,6 +26,9 @@ const server = http.createServer((req, res) => {
   const allowed = f === PREV || ['sw.js', 'html2canvas.js', 'manifest.webmanifest', 'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'apple-touch-icon-v2.png'].includes(path.basename(f));
   if (!allowed || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  /* a debug build has no mark («dev») and does not install sw.js: here both files get one, as tools/stamp.py does for the site */
+  if (f === PREV) return void res.end(fs.readFileSync(f, 'utf8').replace(/(name="app-build" content=")[^"]*/, '$1' + MARK));
+  if (path.basename(f) === 'sw.js') return void res.end(fs.readFileSync(f, 'utf8').replace(/^(const BUILD = ')[^']*/m, '$1' + MARK));
   res.end(fs.readFileSync(f));
 });
 

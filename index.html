@@ -2,7 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-22·f0d98dc4">
+<meta name="app-build" content="2026-12-24·8bede13b">
+<meta name="app-version" content="16">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
@@ -20,10 +21,15 @@
 <!--
   Brevet — подготовка к бревету по математике (DNB 2027) для учеников, которые говорят по-русски.
   Этот файл собран из исходников в src/ командой python3 tools/build.py — руками его не править.
-  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
-  а приложение сравнивает её со свежим index.html на сайте и обновляется само.
+  Версия для людей (app-version) — целое число: каждый PR, который меняет приложение, поднимает его на 1.
+  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py — ту же, что в sw.js.
+  sw.js хранит копию приложения на устройстве и скачивает новую версию в фоне (src/js/94-update.js).
 -->
-<script>try{var t=JSON.parse(localStorage.getItem('brevet:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+<script>
+/* true — the page was opened by an update in the background, false — an ordinary start. After an update there is no splash: the student
+   comes back to the same screen. It stays in <head>, so that it is known before the first screen. */
+window.appUpdated=/[?&]app-v=/.test(location.search);if(window.appUpdated)document.documentElement.classList.add('nosplash');
+try{var t=JSON.parse(localStorage.getItem('brevet:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
 /* the splash — only at the first start of the day (src/js/93-splash.js): decided before anything is painted. A touch during loading is remembered */
 (function(d,s){try{if(!/[?&]scene=/.test(location.search)&&localStorage.getItem('brevet:splashday')===JSON.stringify([d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')))document.documentElement.classList.add('nosplash')}catch(e){}
 addEventListener('click',s=function(){window.__spTap=1},{once:true})})(new Date)</script>
@@ -531,6 +537,9 @@ details.chsec>summary{cursor:pointer;list-style-position:inside}
 .btn,.card,.tab,.lrow,.prow,.exchip,.opt,.skill,.scrow,.seg,.subj,.tgl,.uchip,.k{transition:background-color .15s,border-color .15s,opacity .15s}
 .btn:active,button.card:active,.lrow:active,.prow:active,.exchip:active,.opt:active,.skill:active,.scrow:active,.seg:active,.tgl:active{opacity:.82}
 @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#npErr,#clErr{margin:10px 0}
+#npCode,#clCode,#npPin{margin-top:8px}
+#npCode{margin-bottom:12px}
 .fb.pop{animation:pop .2s ease-out}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}}
 .shake{animation:shake .28s ease}
@@ -725,11 +734,6 @@ a.fplan{color:var(--focus-ink)}
 textarea.code{font-family:var(--f-mono);font-size:13px;word-break:break-all}
 .theory .frn{font-family:var(--f-body);font-weight:400;font-size:14px}
 .theory .mth{font-size:18px;overflow-x:auto}
-/* «Вышла новая версия» */
-#updbar{position:fixed;left:50%;bottom:calc(16px + var(--tab-h) + var(--kb-h) + var(--dk));transform:translateX(-50%);width:min(560px,calc(100% - 32px));display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-up);z-index:60}
-#updbar span{flex:1;line-height:1.3;font-size:16px}
-#updbar small{display:block;color:var(--muted);font-size:14px}
-#updbar .x{border:0;background:transparent;color:var(--muted);font-size:20px;min-width:44px;min-height:44px;cursor:pointer}
 .ansbox:not(.multi)>.part{border-left:0;padding-left:0}
 .k.hide{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;color:var(--muted)}.k.hide .ico{width:20px;height:20px}
 /* readable small print: nothing under 12 px */
@@ -847,7 +851,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
   @page{size:A4;margin:14mm 14mm 15mm}
   :root,:root[data-theme="dark"],:root:not([data-theme="light"]){--paper:#fff;--card:#fff;--ink:#16181d;color-scheme:light}
   html,body{background:#fff!important;color:#16181d!important}
-  .appbar,.tabbar,.kb,.toast,#updbar,#sheet,.cele,#wpop,.prtool,#splash,.confetti{display:none!important}
+  .appbar,.tabbar,.kb,.toast,#sheet,.cele,#wpop,.prtool,#splash,.confetti{display:none!important}
   .page{max-width:none!important;padding:0!important;margin:0!important;display:block!important}
   #app{display:block!important;animation:none!important}
   #app.prview>*{animation:none!important}
@@ -1208,7 +1212,7 @@ html.kbon:has(#dock) .kb{border-top:0;padding-top:2px}
   html.hasdraft .draft{display:block;flex:1 1 auto;min-height:0}
   html.hasdraft .dock{position:static;flex:0 0 auto;padding-inline:16px;padding-top:10px}
   html.hasdraft .kb{left:var(--tx);border-top:0}
-  html.hasdraft .toast,html.hasdraft #updbar{left:calc((84px + var(--tx))/2)}
+  html.hasdraft .toast{left:calc((84px + var(--tx))/2)}
 }
 
 /* ===================== v5: «Сегодня», the lists, «Я» ===================== */
@@ -23313,11 +23317,12 @@ fiche({ ch: 'tb', id: 'tb.tableur', ru: 'Электронная таблица',
 
 /* ===== js/30-store.js ===== */
 /* ===================== STORAGE: profiles, progress, copies =====================
-   Everything lives on the device (localStorage). Several apps share the site maksimmartynov2000-spec.github.io,
+   Everything lives on the device (localStorage); a student with a personal code also has it in the cloud (36-cloud.js). Several apps share the site maksimmartynov2000-spec.github.io,
    so every key starts with «brevet:».
      brevet:profiles     — [{ id, name, pin: { s, h } | null, at }]   who studies on this device
      brevet:db:<id>      — the whole progress of one student (saved after every answer)
      brevet:snap:<id>    — up to 3 earlier copies of it: one per day and one before every restore
+     brevet:cloud:<id>   — the connection to the cloud: the personal code and what has been sent (36-cloud.js)
      brevet:theme        — light / dark / auto for the device
      brevet:lab:<id>:tb | al — the sandboxes («Песочница»): a free sheet and a free Scratch (not in the progress code)
    Nothing is ever deleted silently: a restore or a transfer first keeps the current progress as a copy. */
@@ -23361,6 +23366,7 @@ function newDb(name) {
     rd: {},            /* 'YYYY-MM-DD' → readiness that day, % */
     wu: null,          /* today's warm-up (stays on the device) */
     tips: {},          /* one-time hints already shown */
+    cr: null,          /* the cloud: [device number, number of the server's record already merged into this very copy] (36-cloud.js; not in the progress code) */
     ls: {},            /* lessons «с нуля» done: lesson id → when (the tableur, Scratch) */
     kbd: false, vib: true, pinAsk: true,
     th: ''             /* the theme this student chose ('' — not chosen); the device itself follows brevet:theme */
@@ -23408,6 +23414,7 @@ function save() {
   if (!ok) { trimSnaps(DB.id, 1); ok = LS.set('db:' + DB.id, DB); }
   if (!ok) { trimSnaps(DB.id, 0); ok = LS.set('db:' + DB.id, DB); }
   if (ok !== !SAVE_FAIL) { SAVE_FAIL = !ok; if (typeof syncWarn === 'function') syncWarn(); }
+  if (typeof cloudTouch === 'function') cloudTouch();
   return ok;
 }
 /* typing in a test: save a moment later, and for sure when the app is hidden */
@@ -23449,6 +23456,7 @@ function openProfile(id) {
   LS.set('last', id); SS.set('in', id);
   if (!raw || old) save();
   askPersist();
+  if (typeof cloudSync === 'function') cloudSync(id, 'force');
   return DB;
 }
 /* id: when a student's progress arrives from another device, the profile keeps that student's id,
@@ -23459,7 +23467,7 @@ async function createProfile(name, pin, id) {
   LS.set('db:' + db.id, db);
   return openProfile(db.id);
 }
-function signOut() { if (DB) save(); DB = null; SS.set('in', null); }
+function signOut() { const id = DB && DB.id; if (DB) save(); DB = null; SS.set('in', null); if (id) cloudSync(id, 'leave'); }
 const profOf = id => profiles().find(p => p.id === id);
 async function setPin(pin) {
   const ps = profiles(); const p = ps.find(x => x.id === DB.id); if (!p) return;
@@ -23479,7 +23487,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 
 /* ===== js/32-code.js ===== */
 /* ===================== PROGRESS AS A CODE OR A FILE =====================
-   The progress lives on the device only. The code carries it between the student and the tutor:
+   The code carries the progress between the student and the tutor:
    the tutor pastes the student's code, they work at the lesson, the tutor's code goes back.
    A code or a file never wipes anything: it is merged into what is already there. */
 function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB) }) }; }
@@ -23537,14 +23545,24 @@ function olderTotals(d, cut) {
 }
 /* two copies of one student's progress → one. For each topic the more recent answer decides its state;
    counts never go down, so nothing that was done is lost. */
+/* Which of two records is newer. The code keeps the time to the minute (of a word — to the day), so a copy that has travelled is «older» than itself:
+   the times are compared as the code writes them; the same minute — the record with more answers wins, then any fixed order, the same on every device. */
+function newerOf(x, y, tm, key) {
+  const p = [tm(x.t || 0), ...key(x)], q = [tm(y.t || 0), ...key(y)];
+  for (let i = 0; i < p.length; i++) if (p[i] !== q[i]) return q[i] > p[i] ? y : x;
+  return x;
+}
+const skKey = s => [s.a || 0, s.m ? 1 : 0, s.s || 0, s.r || '', s.rv || 0, t2day(s.due), t2day(s.md), Math.round((s.tm || 0) / 2)];
+const pbKey = s => [s.n || 0, Math.floor(100 * (s.last || 0))];
+const vcKey = s => [s.n || 0, s.s || 0, t2day(s.due)];
 function mergeDb(a, b) {
   const o = JSON.parse(JSON.stringify(a));
   for (const k in b.sk) {
     const x = o.sk[k], y = b.sk[k]; if (!x) { o.sk[k] = y; continue; }
-    const nw = (y.t || 0) > (x.t || 0) ? y : x;
-    o.sk[k] = { a: Math.max(x.a || 0, y.a || 0), c: Math.max(x.c || 0, y.c || 0), s: nw.s || 0, m: nw.m ? 1 : 0, t: nw.t || 0, d: x.d && y.d ? 1 : 0, r: nw.r || '', md: nw.md || 0, rv: nw.rv || 0, due: nw.due || 0, tm: nw.tm || x.tm || y.tm || 0 };
+    const nw = newerOf(x, y, t2m, skKey);
+    o.sk[k] = { a: Math.max(x.a || 0, y.a || 0), c: Math.max(x.c || 0, y.c || 0), s: nw.s || 0, m: nw.m ? 1 : 0, t: t2m(x.t) === t2m(y.t) ? Math.max(x.t || 0, y.t || 0) : nw.t || 0, d: x.d && y.d ? 1 : 0, r: nw.r || '', md: nw.md || 0, rv: nw.rv || 0, due: nw.due || 0, tm: nw.tm || x.tm || y.tm || 0 };
   }
-  for (const k in b.pb) { const x = o.pb[k], y = b.pb[k]; o.pb[k] = !x ? y : { n: Math.max(x.n, y.n), best: Math.max(x.best, y.best), last: (x.t || 0) >= (y.t || 0) ? x.last : y.last, t: Math.max(x.t || 0, y.t || 0) }; }
+  for (const k in b.pb) { const x = o.pb[k], y = b.pb[k]; o.pb[k] = !x ? y : { n: Math.max(x.n, y.n), best: Math.max(x.best, y.best), last: newerOf(x, y, t2m, pbKey).last, t: Math.max(x.t || 0, y.t || 0) }; }
   /* days: the totals before the common cut must not be counted twice */
   const cut = [a.old && a.old.upto, b.old && b.old.upto].filter(Boolean).sort().pop();
   for (const k in b.days) o.days[k] = Math.max(o.days[k] || 0, b.days[k]);
@@ -23558,12 +23576,12 @@ function mergeDb(a, b) {
   for (const k in b.badges) o.badges[k] = o.badges[k] ? Math.min(o.badges[k], b.badges[k]) : b.badges[k];
   const seen = new Set(o.exams.map(e => Math.floor(e.t0 / 60000) + '|' + e.mode)); b.exams.forEach(e => { if (!seen.has(Math.floor(e.t0 / 60000) + '|' + e.mode)) o.exams.push(e); });
   o.exams.sort((x, y) => x.t0 - y.t0); o.exams = o.exams.slice(-30);
-  if (!o.diag && b.diag) o.diag = b.diag;
+  if (b.diag && (!o.diag || newerOf({ t: o.diag.at, k: o.diag }, { t: b.diag.at, k: b.diag }, t2day, z => [z.k.n || 0, z.k.ok || 0]).k === b.diag)) o.diag = b.diag;
   o.bs = Math.max(o.bs || 0, b.bs || 0);
   o.bk = { at: Math.max((o.bk || {}).at || 0, (b.bk || {}).at || 0), n: Math.max((o.bk || {}).n || 0, (b.bk || {}).n || 0) };
   o.imp = Math.max(o.imp || 0, b.imp || 0);
   o.vc = o.vc || {};
-  for (const k in b.vc || {}) { const x = o.vc[k], y = b.vc[k]; if (!x) { o.vc[k] = y; continue; } const nw = (y.t || 0) > (x.t || 0) ? y : x; o.vc[k] = { n: Math.max(x.n || 0, y.n || 0), t: nw.t || 0, s: nw.s || 0, due: nw.due || 0 }; }
+  for (const k in b.vc || {}) { const x = o.vc[k], y = b.vc[k]; if (!x) { o.vc[k] = y; continue; } const nw = newerOf(x, y, t2day, vcKey); o.vc[k] = { n: Math.max(x.n || 0, y.n || 0), t: t2day(x.t) === t2day(y.t) ? Math.max(x.t || 0, y.t || 0) : nw.t || 0, s: nw.s || 0, due: nw.due || 0 }; }
   /* homework: the newer assignment is the current one; the same assignment keeps the larger counts */
   const ha = o.hw, hb = b.hw;
   if (hb && (!ha || hb.id > ha.id)) { if (ha) pushHwh(o, ha); o.hw = JSON.parse(JSON.stringify(hb)); }
@@ -23588,13 +23606,17 @@ const dbTasks = d => Object.values(d.days || {}).reduce((s, x) => s + x, 0) + (d
 function dbSummary(d) {
   return { tasks: dbTasks(d), topics: Object.keys(d.sk || {}).filter(k => d.sk[k].m && TOPICS.some(t => t.id === k)).length, exams: (d.exams || []).length, probs: Object.keys(d.pb || {}).length, words: Object.keys(d.vc || {}).length, last: d.saved || 0 };
 }
+/* inc is added to db (the same object stays: a running mock exam holds on to it). What belongs to this device is kept */
+function mergeInto(db, inc) {
+  const fresh = isBlank(db), set = fresh ? inc : db;
+  const keep = { id: db.id, name: db.name, created: Math.min(db.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: db.tips, cur: db.cur, last: db.last, plan: null, wu: db.wu, goal: db.goal || inc.goal || 0, cr: db.cr || null, snapDay: db.snapDay, v: DBV };
+  Object.assign(db, mergeDb(db, inc), keep);
+  if (fresh && db === DB && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
+}
 function applyIncoming(inc, why) {
   snapshot(why || 'перед загрузкой копии');
-  const fresh = isBlank(DB), set = fresh ? inc : DB;
-  const keep = { id: DB.id, name: DB.name, created: Math.min(DB.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: DB.tips, cur: DB.cur, last: DB.last, plan: null, wu: DB.wu, goal: DB.goal || inc.goal || 0 };
-  DB = Object.assign(mergeDb(DB, inc), keep, { v: DBV, snapDay: DB.snapDay, imp: Date.now() });
+  mergeInto(DB, inc); DB.imp = Date.now();
   save();
-  if (fresh && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
 }
 
 /* ===================== THE CODE =====================
@@ -23775,12 +23797,181 @@ function exportFile() {
   const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); };
   let file = null; try { file = new File([blob], nm, { type: 'application/json' }); } catch (e) { /* old browser */ }
   if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
-    navigator.share({ files: [file], title: nm }).then(() => { done(); toast('Копия сохранена'); route(); }).catch(err => { if (err && err.name !== 'AbortError') { download(blob, nm); done(); } });
+    shareIt({ files: [file], title: nm }).then(() => { done(); toast('Копия сохранена'); route(); }).catch(err => { if (err && err.name !== 'AbortError') { download(blob, nm); done(); } });
     return;
   }
   download(blob, nm); done(); route();
 }
 function download(blob, nm) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Файл сохранён: ' + nm); }
+
+/* ===== js/36-cloud.js ===== */
+/* ===================== PROGRESS IN THE CLOUD (owner's decision, 24.12.2026) =====================
+   If the student wishes: with a personal code (the tutor gives it) the progress is also kept on the server and goes to the student's
+   other devices. Without a code, without a connection and at any error of the server everything works on the device as before.
+   What is sent: the personal code, a random number of the device and the progress code BRV3 without the student's name.
+   Never sent: the name, the PIN, the sandboxes.
+
+   The server keeps one record per code — the whole progress — and its number, rev.
+     { code, app: 'brv', device, rev, data }   data — BRV3; without data it is a question «what is there?»
+     ← asked:   { ok: 1, rev, data }            no record yet: rev 0, data null
+     ← written: { ok: 1, rev }
+     ← the record on the server is newer than rev: { ok: 0, error: 'rev', rev, data } — merge (mergeDb) and send again
+
+   A write replaces the record, so it may be sent only by a device that has already merged the record with this very number. Therefore the
+   number is kept INSIDE the progress (DB.cr = [device number, rev]): a copy brought back or a failed save brings its own older number,
+   the server answers «rev», and nothing newer is overwritten.
+
+   brevet:cloud:<id> = { code, dev, sum, at, err, dirty } — not in the progress, so neither the code BRV3 nor a file copy has it.
+     sum — what the server holds, as a short number; at — when it was saved (ms); err — the last error; dirty — something is not sent yet */
+const CLOUD_URL = 'https://trainer-sync.math-trainers.workers.dev/v1/sync';
+const CLOUD_APP = 'brv';
+const CLOUD_MAX = 12000;     /* characters of data the server takes; a year of studies is under 4096 */
+
+/* ---------- the personal code: 8 characters without 0/O, 1/I/L, that look alike ---------- */
+const CLOUD_CYR = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X' };
+function normCloudCode(text) {
+  const s = [...String(text || '').toUpperCase().replace(/[\s\-–—]/g, '')].map(c => CLOUD_CYR[c] || c).join('');
+  return /^[2-9A-HJKMNP-Z]{8}$/.test(s) ? s : null;
+}
+const showCloudCode = s => s.slice(0, 4) + '-' + s.slice(4);
+function newDevice() { const abc = 'abcdefghijklmnopqrstuvwxyz0123456789'; return [...crypto.getRandomValues(new Uint8Array(20))].map(x => abc[x % 36]).join(''); }
+
+/* ---------- the connection of a profile ---------- */
+const CLD = {};              /* profile id → its connection, read once */
+function cleanCloud(c) {
+  if (!isObj(c) || !normCloudCode(c.code) || !/^[a-z0-9]{8,32}$/.test(c.dev)) return null;
+  return { code: normCloudCode(c.code), dev: c.dev, sum: typeof c.sum === 'string' ? c.sum : '', at: +c.at || 0, err: typeof c.err === 'string' ? c.err : '', dirty: !!c.dirty };
+}
+const cloudOf = id => (id in CLD ? CLD[id] : (CLD[id] = cleanCloud(LS.get('cloud:' + id, null))));
+function cloudPut(id, c) { CLD[id] = c; if (c) LS.set('cloud:' + id, c); else LS.del('cloud:' + id); }
+/* the progress of a profile: the open one, or as it lies on the device (an older format waits until its student opens it) */
+const cloudDb = id => (DB && DB.id === id ? DB : (d => (isObj(d) && d.v === DBV ? d : null))(LS.get('db:' + id, null)));
+const cloudRev = (db, c) => (Array.isArray(db.cr) && db.cr[0] === c.dev ? db.cr[1] : 0);
+let CLOUD_MUTE = false;      /* a save made by the cloud itself */
+function cloudKeep(id, db, c, rev) {
+  db.cr = [c.dev, rev];
+  if (db !== DB) return void LS.set('db:' + id, db);
+  CLOUD_MUTE = true; try { save(); } finally { CLOUD_MUTE = false; }
+}
+
+/* ---------- what is sent ----------
+   BRV3 with an empty name. The entries go in a fixed order, so that two devices with the same progress write the same code. */
+function cloudNorm(db) {
+  const by = o => Object.fromEntries(Object.entries(o || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+  const vc = by(db.vc); for (const k in vc) vc[k] = Object.assign({}, vc[k], { t: vc[k].t ? day2t(t2day(vc[k].t)) : 0 });
+  return Object.assign({}, db, { name: '', sk: by(db.sk), pb: by(db.pb), ls: by(db.ls), badges: by(db.badges), vc });
+}
+const cloudData = db => progressCode(cloudNorm(db));
+/* the settings and the profile id may differ from device to device: they travel with the progress but are not a reason to send it */
+const cloudSum = db => fnv32(progressCode(Object.assign(cloudNorm(db), { id: '', kbd: false, vib: true, pinAsk: true, th: 'auto' }))).toString(36);
+/* the answer of the server → a clean progress, null — cannot be read */
+function cloudRead(data) {
+  const m = /^BRV3\.([A-Za-z0-9_-]+)$/.exec(data || ''); if (!m) return null;
+  try { return sanitizeDb(unpackV3(unb64url(m[1]))); } catch (e) { return null; }
+}
+const hasWork = d => dbTasks(d) > 0 || ['sk', 'pb', 'vc', 'ls'].some(k => Object.keys(d[k] || {}).length > 0) || (d.exams || []).length > 0;
+
+/* ---------- the request ---------- */
+async function cloudPost(body, leaving) {
+  const text = JSON.stringify(body), res = await cloudOnce(text, leaving, 10000);
+  /* a request sometimes hangs on its way: once more, for longer. If the first one did arrive, the server answers «rev» with our own record */
+  return res.error === 'net' && !leaving && navigator.onLine !== false ? cloudOnce(text, false, 20000) : res;
+}
+async function cloudOnce(text, leaving, ms) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(() => ctl && ctl.abort(), ms);
+  try {
+    const r = await fetch(CLOUD_URL, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', referrerPolicy: 'origin', cache: 'no-store', keepalive: !!leaving, signal: ctl ? ctl.signal : undefined });
+    const j = await r.json(), revOk = j && Number.isInteger(j.rev) && j.rev >= 0;
+    if (j && j.ok && revOk) return { ok: 1, rev: j.rev, data: typeof j.data === 'string' ? j.data : null };
+    if (j && j.error === 'rev' && revOk) return { ok: 0, error: 'rev', rev: j.rev, data: typeof j.data === 'string' ? j.data : null };
+    return { ok: 0, error: j && typeof j.error === 'string' && j.error !== 'rev' ? j.error : 'busy' };
+  } catch (e) { return { ok: 0, error: 'net' }; } finally { clearTimeout(tm); }
+}
+const CLOUD_ERR = {
+  net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.',
+  code: 'Такого личного кода нет. Проверь код или спроси новый у репетитора.',
+  off: 'Этот личный код отключён. Спроси у репетитора.',
+  devices: 'К этому коду подключено слишком много устройств. Напиши репетитору.',
+  often: 'Слишком много попыток подряд. Подожди минуту.',
+  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напиши репетитору.'
+};
+const cloudErr = e => CLOUD_ERR[e] || 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.';
+const CLOUD_STOP = ['code', 'off', 'devices', 'data'];      /* will not pass by itself: tried only at the start and by the button */
+
+/* ---------- the exchange ----------
+   how: 'force' — by the button and at the start, 'open' — the app is opened again, 'leave' — it is put away, none — by the timer */
+const cloudGoing = new Set();
+let cloudTm = 0, cloudFails = 0, cloudShown = () => {};      /* the screen is refreshed by 80-views.js */
+async function cloudSync(id, how) {
+  const c = cloudOf(id);
+  if (!c || !cloudDb(id) || (how !== 'force' && CLOUD_STOP.includes(c.err)) || (cloudGoing.has(c.dev) && how !== 'leave')) return;
+  const ask = how === 'force' || how === 'open';
+  if (!ask && cloudSum(cloudDb(id)) === c.sum) { if (c.dirty) { c.dirty = false; cloudPut(id, c); } return; }      /* nothing new to send */
+  cloudGoing.add(c.dev);
+  let changed = false, err = 'busy';
+  try {
+    for (let k = 0; k < 5; k++) {
+      const db = cloudDb(id), sum = cloudSum(db), rev = cloudRev(db, c), body = { code: c.code, app: CLOUD_APP, device: c.dev, rev };
+      if (k > 0 || !ask) {
+        if (sum === c.sum) { err = ''; break; }
+        body.data = cloudData(db); if (body.data.length > CLOUD_MAX) { err = 'size'; break; }
+      }
+      const res = await cloudPost(body, how === 'leave');
+      if (cloudOf(id) !== c || !cloudDb(id)) return;      /* meanwhile the code was changed or switched off */
+      if (!res.ok && res.error !== 'rev') { err = res.error; break; }
+      if (res.ok && body.data) { cloudKeep(id, cloudDb(id), c, res.rev); c.sum = sum; continue; }
+      /* what the server holds */
+      if (res.data == null) { c.sum = ''; cloudKeep(id, cloudDb(id), c, res.rev); continue; }
+      const inc = cloudRead(res.data); if (!inc) { err = 'data'; break; }
+      const now = cloudDb(id), was = cloudSum(now);
+      mergeInto(now, inc); cloudKeep(id, now, c, res.rev); c.sum = cloudSum(inc);
+      if (cloudSum(now) !== was) changed = true;
+    }
+  } finally { cloudGoing.delete(c.dev); }
+  if (err) cloudFails++; else { cloudFails = 0; c.at = Date.now(); }
+  c.err = err; c.dirty = cloudSum(cloudDb(id)) !== c.sum; cloudPut(id, c);
+  cloudShown(id, changed);
+  if (c.dirty) cloudLater();
+}
+/* 10 seconds after an answer; when it fails — less and less often, up to 10 minutes */
+function cloudLater() { if (!cloudTm) cloudTm = setTimeout(() => { cloudTm = 0; cloudAll(); }, Math.min(600000, 10000 * 2 ** Math.min(cloudFails, 6))); }
+/* the student who is signed in, and the others of this device if something of theirs has not been sent */
+function cloudAll(how) { profiles().forEach(p => { const c = cloudOf(p.id), open = DB && DB.id === p.id; if (c && (c.dirty || (open && how))) cloudSync(p.id, open || how === 'leave' || how === 'force' ? how : 'open'); }); }
+/* called by save() */
+function cloudTouch() {
+  const c = !CLOUD_MUTE && cloudOf(DB.id); if (!c) return;
+  if (!c.dirty) { c.dirty = true; cloudPut(DB.id, c); }
+  cloudLater();
+}
+function cloudStart() {
+  cloudAll('force');
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') cloudAll('open'); else cloudAll('leave'); });
+  window.addEventListener('pagehide', () => cloudAll('leave'));
+  window.addEventListener('online', () => { cloudFails = 0; cloudAll('open'); });
+}
+
+/* ---------- to connect: first ask the server what it holds, then — perhaps after the student has seen it — cloudLink ----------
+   → { err } or { c, inc }: inc — the progress on the server, null when there is none. Nothing is changed on the device yet. */
+async function cloudAsk(text, id) {
+  const code = normCloudCode(text);
+  if (!code) return { err: 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.' };
+  const twin = profiles().find(p => p.id !== id && cloudOf(p.id) && cloudOf(p.id).code === code);
+  if (twin) return { err: 'Этот код уже у ученика «' + twin.name + '» на этом устройстве. У каждого ученика свой код.' };
+  const c = { code, dev: newDevice(), sum: '', at: 0, err: '', dirty: true };
+  const res = await cloudPost({ code, app: CLOUD_APP, device: c.dev, rev: 0 });
+  if (!res.ok && res.error !== 'rev') return { err: res.error === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуй, когда будет интернет.' : CLOUD_ERR[res.error] || 'Облако сейчас не отвечает. Попробуй позже.' };
+  if (res.data == null) return { c, inc: null };
+  const inc = cloudRead(res.data);
+  return inc ? { c, inc } : { err: CLOUD_ERR.data };
+}
+/* the open profile is connected; inc is merged into it. The first exchange follows at once */
+function cloudLink(c, inc) {
+  if (hasWork(DB)) snapshot('перед подключением облака');
+  if (inc) mergeInto(DB, inc);
+  DB.cr = null; cloudPut(DB.id, c); save();
+  return cloudSync(DB.id, 'force');
+}
+function cloudDrop() { cloudPut(DB.id, null); DB.cr = null; save(); }
 
 /* ===== js/40-ui.js ===== */
 /* ===================== UI CORE: dom helpers, icons, dates, chrome, router, sheets ===================== */
@@ -23883,6 +24074,9 @@ function confetti() {
     if (k < 2.2) requestAnimationFrame(fr); else cv.remove();
   })(t0);
 }
+/* the share menu of the device; while it is open, no update */
+let SHARING = 0;
+function shareIt(d) { SHARING++; return new Promise(r => r(navigator.share(d))).finally(() => { SHARING--; }); }
 /* calm full-screen note when something big is done; several in a row are shown one after another */
 const CELE = [];
 let QUIET = false;            /* automatic checks switch the celebrations off */
@@ -25489,10 +25683,10 @@ function renderProblem(fresh) {
 function reportIssue(where, it, vals) {
   const plain = x => String(x == null ? '' : x).replace(/\$\$?([^$]*)\$\$?/g, '$1');
   const key = fieldsOf(it.ans).map(f => f.spec.k === 'mcq' ? plain(f.spec.opts[f.spec.c].fr) : f.spec.k === 'order' ? 'порядок шагов' : keyInput(f.spec)).join(' | ');
-  const text = 'Brevet · ошибка в задании\n' + where + '\nУсловие: ' + plain(it.q.fr) + (it.m ? ' ' + it.m : '') + '\nОтвет ученика: ' + (vals.filter(v => v !== '' && v != null).join(' | ') || '—') + '\nОтвет приложения: ' + key + '\nВерсия ' + (BUILD || 'dev');
+  const text = 'Brevet · ошибка в задании\n' + where + '\nУсловие: ' + plain(it.q.fr) + (it.m ? ' ' + it.m : '') + '\nОтвет ученика: ' + (vals.filter(v => v !== '' && v != null).join(' | ') || '—') + '\nОтвет приложения: ' + key + '\nВерсия ' + VERSION;
   const sh = openSheet('<h3>Сообщить об ошибке</h3><p class="muted">Отправь это ' + esc(APP.tutorTo) + ' и коротко напиши, что не так. По номеру задание найдётся и исправится.</p><textarea class="inp plain code" rows="5" readonly aria-label="описание задания">' + esc(text) + '</textarea><div class="row">' + (navigator.share ? '<button class="btn primary" id="rpShare">' + ico('share') + 'Отправить</button>' : '') + '<button class="btn' + (navigator.share ? '' : ' primary') + '" id="rpCopy">Скопировать</button></div>');
   $('#rpCopy', sh).onclick = () => { copyText(text); closeSheet(); };
-  if ($('#rpShare', sh)) $('#rpShare', sh).onclick = () => navigator.share({ text }).then(closeSheet).catch(() => { /* closed */ });
+  if ($('#rpShare', sh)) $('#rpShare', sh).onclick = () => shareIt({ text }).then(closeSheet).catch(() => { /* closed */ });
 }
 function checkProblemQ(qi) {
   const S = Q2.st[qi], q = Q2.p.qs[qi]; if (S.done) return;
@@ -26361,7 +26555,7 @@ function pdfSave(f) {
    fresh — called right from a tap; otherwise the tap may have been seconds ago and the browser may refuse the menu */
 async function pdfSend(r, fresh) {
   if (!pdfCanShare(r.file)) { pdfSave(r.file); return 'saved'; }
-  try { await navigator.share({ files: [r.file], title: r.title }); return 'sent'; }
+  try { await shareIt({ files: [r.file], title: r.title }); return 'sent'; }
   catch (e) { return e && e.name === 'AbortError' ? 'closed' : fresh ? 'fail' : 'later'; }
 }
 /* a file made before, straight from a tap; one menu at a time */
@@ -26517,10 +26711,15 @@ function viewLogin() {
   if ($('#bMove')) $('#bMove').onclick = pasteCode;
   wireNewProfile();
 }
+/* the personal code of the cloud (36-cloud.js): the field is the same at the entrance and in «Я» */
+const CLOUD_UI = { edit: false, text: '', err: '', show: false, busy: false };
+const codeInput = (id, v) => '<input class="inp plain" id="' + id + '" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="личный код" value="' + esc(v) + '"' + (CLOUD_UI.busy ? ' disabled' : '') + '>';
 function newProfileForm() {
   return '<section class="card" id="npf"><h3>Как тебя зовут?</h3><input class="inp plain" id="npName" maxlength="30" autocomplete="given-name" placeholder="Имя" inputmode="text" enterkeyhint="next">' +
     '<h3 class="mt">PIN из 4 цифр</h3><p class="muted">Чтобы никто другой не зашёл под твоим именем. Можно без PIN — поставить его позже в настройках.</p>' +
     '<input class="inp plain pin" id="npPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="••••" enterkeyhint="done">' +
+    '<h3 class="mt">Личный код</h3><p class="muted">Если репетитор дал личный код, введи его — твой прогресс сразу загрузится. Нет кода — оставь пустым.</p>' + codeInput('npCode', '') +
+    '<div class="fb bad" id="npErr" role="alert" hidden></div>' +
     '<div class="row"><button class="btn primary big wide" id="npGo">Начать</button></div><button class="btn ghost" id="npMove">Уже занимался на другом устройстве? Вставить код</button></section>';
 }
 function wireNewProfile() {
@@ -26530,10 +26729,26 @@ function wireNewProfile() {
   go1.onclick = async () => {
     const nm = normName(name.value); if (!nm) { name.focus(); return toast('Напиши имя'); }
     if (pin.value && pin.value.length !== 4) { pin.focus(); return toast('PIN — ровно 4 цифры (или оставь пустым)'); }
-    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
-    await createProfile(nm, pin.value || null);
+    const code = $('#npCode').value.trim();
+    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве' + (code ? '. Открой этот профиль и введи код в разделе «Я»' : ''), code ? 5000 : 0);
+    if (!code) await createProfile(nm, pin.value || null);
+    else {
+      /* the code is checked first: until the server has accepted it, nothing is created */
+      const fail = m => { const e = $('#npErr'); if (e) { e.textContent = m; e.hidden = false; } }, pn = pin.value || null;
+      if (CLOUD_UI.busy) return;
+      CLOUD_UI.busy = true; go1.disabled = true; go1.textContent = 'Проверяю…'; $('#npErr').hidden = true;
+      let r; try { r = await cloudAsk(code, null); } finally { CLOUD_UI.busy = false; go1.disabled = false; go1.textContent = 'Начать'; }
+      if (!go1.isConnected) return;                       /* the student has gone to another screen */
+      if (r.err) return fail(r.err);
+      const same = r.inc && r.inc.src && profOf(r.inc.src);
+      if (same) return fail('Ученик с этим прогрессом уже есть на устройстве: «' + same.name + '». Открой этот профиль и введи код в разделе «Я».');
+      await createProfile(nm, pn, r.inc && r.inc.src);
+      cloudLink(r.c, r.inc);
+      toast(r.inc ? 'Прогресс загружен' : 'Личный код подключён');
+    }
     document.documentElement.classList.remove('nologin'); go(loginNext());
   };
+  $('#npCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go1.click(); } });
   if ($('#npMove')) $('#npMove').onclick = pasteCode;
 }
 function enterProfile(id) {
@@ -26573,7 +26788,7 @@ function forgotPin(p) {
 }
 
 /* ---------- the progress code: the student sends it to the tutor, the tutor sends it back ----------
-   Progress lives only on the device. The code carries all of it: the tutor pastes it on his device,
+   The code carries all of the progress: the tutor pastes it on his device,
    continues with the student at the lesson, then sends his code back — the student pastes it and goes on.
    A code always finds «its» student by the id (or the name) and only adds to the progress, never wipes it. */
 function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + progressCode(); }
@@ -26581,7 +26796,7 @@ function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLoca
 function sendCode() {
   if (!DB) return;
   const text = codeText(), done = msg => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); toast(msg, 3500); route(); };
-  if (navigator.share) return void navigator.share({ text }).then(() => done('Код отправлен')).catch(e => { if (!e || e.name !== 'AbortError') codeSheet(text, done); });
+  if (navigator.share) return void shareIt({ text }).then(() => done('Код отправлен')).catch(e => { if (!e || e.name !== 'AbortError') codeSheet(text, done); });
   if (navigator.clipboard && navigator.clipboard.writeText) return void navigator.clipboard.writeText(text).then(() => done('Код скопирован — вставь его в сообщение'), () => codeSheet(text, done));
   codeSheet(text, done);
 }
@@ -26626,12 +26841,13 @@ function takeProgress(inc) {
   confirmSheet('Код ученика «' + target.name + '»', 'Это прогресс ученика «' + esc(target.name) + '». Открыть его профиль и добавить прогресс из кода?', 'Открыть', open);
 }
 /* before anything is changed: what is here now and what the copy holds */
-function previewRestore(inc) {
+function previewRestore(inc, o) {
+  o = o || { col: 'В коде', go: () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); } };
   const a = dbSummary(DB), b = dbSummary(inc);
   const row = (t, x, y) => '<tr><td>' + t + '</td><td>' + x + '</td><td>' + y + '</td></tr>';
-  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>В коде</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
+  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>' + o.col + '</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
     '<p class="muted">Ничего не сотрётся: прогресс объединится, а нынешний сохранится копией в «Настройках».</p><div class="row"><button class="btn primary" id="rsGo">Объединить</button><button class="btn ghost" id="rsNo">Отмена</button></div>');
-  $('#rsGo', sh).onclick = () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); };
+  $('#rsGo', sh).onclick = o.go;
   $('#rsNo', sh).onclick = () => { closeSheet(); route(); };
 }
 
@@ -26658,7 +26874,7 @@ function viewToday() {
   h += warnHtml();
   if (DB.cur) { const md = MODES[DB.cur.mode]; h += '<a class="card rcard late" href="#/exam/run"><span class="lic">' + ico('timer') + '</span><span class="lt"><b>Продолжить: ' + esc(md.ru) + '</b><span class="muted">' + (DB.cur.parts[DB.cur.part].end ? 'Время идёт: осталось ' + mmss((DB.cur.parts[DB.cur.part].end - Date.now()) / 1000) : 'Без таймера') + '</span></span></a>'; }
   h += contHtml();
-  if (backupDue()) h += '<section class="card bkl"><span>' + (DB.bk.at ? 'Пора отправить код прогресса ' + esc(APP.tutorTo) : 'Прогресс только на этом устройстве — отправь код ' + esc(APP.tutorTo)) + '</span><button class="btn small" id="bCode">Отправить</button></section>';
+  if (!cloudOf(DB.id) && backupDue()) h += '<section class="card bkl"><span>' + (DB.bk.at ? 'Пора отправить код прогресса ' + esc(APP.tutorTo) : 'Прогресс только на этом устройстве — отправь код ' + esc(APP.tutorTo)) + '</span><button class="btn small" id="bCode">Отправить</button></section>';
   if (isIOS() && !isStandalone()) h += '<a class="card rcard late" href="#/install"><span class="lic">' + ico('phone') + '</span><span class="lt"><b>Добавь Brevet на экран «Домой»</b><span class="muted">Safari стирает прогресс, если неделю не заходить.</span></span></a>';
   /* the statistics of the day */
   const ok = Math.min(n, lg.ok || 0), min = Math.round((lg.sec || 0) / 60);
@@ -26781,16 +26997,63 @@ function viewMe() {
   let h = '<section class="card mehero"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + '</span><span class="muted">до бревета ' + dn(days) + ' · ' + esc(APP.examLabel) + '</span></span></section>';
   h += '<section class="card"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><button type="button" id="bReady" aria-expanded="false"><b>' + r.p + '%</b><span><u>готовность</u>' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></button></div>' +
     '<p class="meta" id="rdHow" hidden>Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + '). Тема освоена после ' + MASTER_N + ' верных ответов подряд.</p>' + weekChart() + '</section>';
-  h += '<section class="card"><h3>Код прогресса</h3><p class="muted">Прогресс только на этом устройстве. ' + (DB.bk.at ? 'Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Код ещё не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
+  /* connected to the cloud: the code is only a spare way — at the very bottom */
+  const cloud = !!cloudOf(DB.id);
+  const codeCard = '<section class="card" id="codes"><h3>' + (cloud ? 'Запасной код' : 'Код прогресса') + '</h3><p class="muted">' + (cloud ? 'Прогресс хранится на этом устройстве и в облаке. Код можно отправить и вставить, как раньше. ' : 'Прогресс только на этом устройстве. ') + (DB.bk.at ? 'Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Код ещё не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
+  h += (cloud ? '' : codeCard) + '<section class="card" id="cloud">' + cloudHtml() + '</section>';
   h += '<div class="lst">' + [['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
     ['#/pr', 'save', 'Печать и PDF', 'лист по теме, вариант Partie 1, задача, Brevet blanc — файлом PDF'],
     ['#/settings', 'gear', 'Настройки', 'имя, PIN, клавиатура, тема, копии']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
-  h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>';
+  h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>' + (cloud ? codeCard : '');
   shell(h);
   $('#bSwitch').onclick = () => { signOut(); go('#/login'); };
-  $('#bCode').onclick = sendCode; $('#bPaste').onclick = pasteCode;
+  $('#bCode').onclick = sendCode; $('#bPaste').onclick = pasteCode; cloudWire();
   $('#bReady').onclick = () => { const x = $('#rdHow'); x.hidden = !x.hidden; $('#bReady').setAttribute('aria-expanded', String(!x.hidden)); };
 }
+/* ---------- «Облако»: the personal code of this student ---------- */
+function cloudHtml() {
+  const c = cloudOf(DB.id), U = CLOUD_UI;
+  let h = '<h3>Облако' + (c ? ' <span class="pill ' + (c.err ? 'r' : 'g') + '">' + (c.err ? 'не сохранено' : 'подключено') + '</span>' : '') + '</h3>';
+  if (U.edit) return h + '<p class="muted">Введи личный код — его даёт репетитор. У каждого ученика свой код.</p>' + codeInput('clCode', U.text) + (U.err ? '<div class="fb bad" id="clErr" role="alert">' + esc(U.err) + '</div>' : '') +
+    '<div class="row"><button class="btn primary" id="clGo"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? 'Проверяю…' : 'Подключить') + '</button><button class="btn ghost" id="clNo"' + (U.busy ? ' disabled' : '') + '>Отмена</button></div>';
+  if (!c) return h + '<p class="muted">Если репетитор дал личный код, прогресс будет сохраняться ещё и в облаке, без имени, и откроется на любом твоём устройстве.</p><div class="row"><button class="btn" id="clEdit">Ввести личный код</button></div>';
+  return h + '<p class="muted">' + (c.at ? 'Сохранено ' + new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.' : 'Ещё не сохранено.') + (c.dirty && !c.err ? ' Новые ответы отправятся сами.' : '') + ' Чтобы продолжить на другом устройстве, введи там тот же код.</p>' +
+    (c.err ? '<div class="fb near" id="clErr">' + esc(cloudErr(c.err)) + '</div>' : '') + (U.show ? '<p>Личный код: <b id="clMine">' + showCloudCode(c.code) + '</b></p>' : '') +
+    '<div class="row"><button class="btn" id="clNow">Сохранить сейчас</button>' + (U.show ? '' : '<button class="btn" id="clShow">Показать код</button>') + '<button class="btn" id="clEdit">Другой код</button><button class="btn danger" id="clOff">Отключить</button></div>';
+}
+function cloudDraw() { const el = $('#cloud'); if (el && DB) { el.innerHTML = cloudHtml(); cloudWire(); } }
+function cloudWire() {
+  const U = CLOUD_UI, on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
+  on('clEdit', () => { Object.assign(U, { edit: true, text: '', err: '' }); cloudDraw(); $('#clCode').focus(); });
+  on('clNo', () => { U.edit = false; cloudDraw(); });
+  on('clShow', () => { U.show = true; cloudDraw(); });
+  on('clGo', cloudConnect);
+  on('clNow', () => { const id = DB.id; cloudSync(id, 'force').then(() => { const c = cloudOf(id); if (c && !c.err) toast(c.dirty ? 'Отправляю…' : 'Сохранено в облаке'); }); });
+  on('clOff', () => confirmSheet('Отключить облако?', 'Прогресс останется на этом устройстве, новые ответы в облако уходить не будут. Подключиться снова можно тем же кодом.', 'Отключить', () => { cloudDrop(); viewMe(); }));
+  const i = $('#clCode'); if (!i) return;
+  i.addEventListener('input', () => { U.text = i.value; });
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cloudConnect(); } });
+}
+async function cloudConnect() {
+  const U = CLOUD_UI, id = DB.id, was = cloudOf(id); if (U.busy) return;
+  if (was && normCloudCode(U.text) === was.code) { U.edit = false; cloudDraw(); return void cloudSync(id, 'force'); }
+  U.busy = true; U.err = ''; cloudDraw();
+  let r; try { r = await cloudAsk(U.text, id); } finally { U.busy = false; }
+  if (!DB || DB.id !== id || !U.edit) return;
+  if (r.err) { U.err = r.err; return cloudDraw(); }
+  const link = () => { U.edit = U.show = false; closeSheet(); cloudLink(r.c, r.inc); toast('Личный код подключён'); if (location.hash === '#/me') viewMe(); };
+  cloudDraw();
+  /* there is progress both here and on the server: first the student sees what will change */
+  if (r.inc && hasWork(DB) && hasWork(r.inc) && cloudSum(r.inc) !== cloudSum(DB)) return previewRestore(r.inc, { col: 'В облаке', go: link });
+  link();
+}
+/* the server has answered: the lists and «Я» show the new state; a task on screen, a sheet and a field being typed in are left alone */
+cloudShown = (id, changed) => {
+  if (!DB || DB.id !== id || $('#sheet') || $('#clCode')) return;
+  const a = document.activeElement;
+  if (changed && /^(#\/?|#\/prog|#\/me|#\/ch\/[\w.-]+|#\/officiel)?$/.test(location.hash) && !(a && a.matches('input, textarea, select')) && !($('#pq') && $('#pq').value)) { const y = window.scrollY; route(); window.scrollTo(0, y); }
+  else if (location.hash === '#/me') cloudDraw();
+};
 function weekChart() {
   const days = []; const d = today0(); d.setDate(d.getDate() - 13);
   for (let i = 0; i < 14; i++) { days.push(ymd(d)); d.setDate(d.getDate() + 1); }
@@ -26810,7 +27073,7 @@ function viewSettings() {
   h += '<div class="setr"><b>Тема оформления</b><div class="row">' + THEMES.map(t => opt(LS.get('theme', 'auto') === t, THEME_RU[t][0].toUpperCase() + THEME_RU[t].slice(1), 'theme:' + t)).join('') + '</div></div></section>';
   h += '<section class="card"><b>Копии прогресса</b><p class="muted">Приложение само делает копию раз в день и перед каждой загрузкой кода.</p><div class="row">' + (sn.length ? '<button class="btn small" id="dSnaps">' + ico('redo') + 'Вернуть копию</button>' : '') + '<button class="btn small" id="dSave">' + ico('save') + 'Сохранить файл</button><label class="btn small" for="dFile">' + ico('load') + 'Загрузить файл</label><input type="file" id="dFile" accept=".json,application/json" hidden></div><div class="lst" id="dList" hidden>' +
     sn.map((s, i) => '<button class="lrow" data-snap="' + i + '"><span class="lt"><b>' + new Date(s.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '</b><span class="muted">' + esc(s.why || '') + ' · заданий: ' + dbSummary(s.db).tasks + '</span></span></button>').join('') + '</div></section>';
-  h += '<section class="card"><b>Версия</b><p class="meta" style="margin:4px 0 8px">' + esc(BUILD || 'dev') + ' · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'работает без интернета' : 'нужен интернет при первом запуске') + '</p><button class="btn small" id="stUpd">Проверить обновление</button></section>';
+  h += '<section class="card"><b>О приложении</b><p class="meta" style="margin:4px 0 8px">' + 'Версия ' + esc(VERSION) + ' · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'работает без интернета' : 'нужен интернет при первом запуске') + '</p><button class="btn small" id="stUpd">Проверить обновление</button></section>';
   shell(h);
   $('#stSave').onclick = () => { renameProfile($('#stName').value); toast('Сохранено'); viewSettings(); };
   $$('[data-act]').forEach(b => b.onclick = () => {
@@ -26823,13 +27086,13 @@ function viewSettings() {
   });
   $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
   if ($('#stPinOff')) $('#stPinOff').onclick = () => confirmSheet('Убрать PIN?', 'Войти в профиль на этом устройстве сможет любой.', 'Убрать', async () => { await setPin(null); viewSettings(); }, true);
-  $('#stUpd').onclick = async () => { if (!UPD_ON) return toast('Проверка работает только на сайте'); toast('Проверяю…', 1200); const f = await updCheck(true); if (!f) toast('Это последняя версия'); };
+  $('#stUpd').onclick = updManual;
   $('#dSave').onclick = exportFile;
   $('#dFile').onchange = e => loadFile(e.target.files[0]);
   if ($('#dSnaps')) $('#dSnaps').onclick = () => { $('#dList').hidden = !$('#dList').hidden; };
   $$('[data-snap]').forEach(b => b.onclick = () => {
     const s = sn[+b.dataset.snap];
-    confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.', 'Вернуть', () => {
+    confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.' + (cloudOf(DB.id) ? ' То, что уже сохранено в облаке, добавится снова.' : ''), 'Вернуть', () => {
       snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay, th: DB.th || '' }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); toast('Готово'); go('#/');
     });
   });
@@ -26876,7 +27139,7 @@ ROUTES.push(
   [/^#\/exam$/, () => viewExam()],
   [/^#\/exam\/run$/, () => viewExamRun()],
   [/^#\/exam\/res$/, () => viewExamResult()],
-  [/^#\/me$/, () => viewMe()],
+  [/^#\/me$/, () => { if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { edit: false, show: false }); viewMe(); }],
   [/^#\/settings$/, () => viewSettings()],
   [/^#\/data$/, () => go('#/settings')],
   [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])]
@@ -27152,76 +27415,157 @@ function splashHide() {
   afterSplash(() => removeEventListener('keydown', go));
 }
 
-/* ===== js/95-boot.js ===== */
-/* ===================== SELF-UPDATE (from the pages-template) =====================
-   At the top of index.html there is <meta name="app-build">, set by tools/stamp.py.
-   On opening, on coming back to the app and every 10 minutes the app downloads the first 4 KB of the fresh
-   index.html and compares the marks. A new build: if the student is not busy — reload at once,
-   if busy (typing, a test is running, see window.appBusy) — a bar «Обновить». */
-const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';
-const UPD_ON = !!BUILD && BUILD !== 'dev' && /^https?:$/.test(location.protocol);
-const UPD_KEY = 'brevet:upd';
-let updNew = null, updAt = 0, updBusy = false, updGoing = false;
-window.appBusy = window.appBusy || (() => false);
+/* ===== js/94-update.js ===== */
+/* ===================== UPDATE IN THE BACKGROUND (from the pages-template) =====================
+   sw.js downloads a new version while the app is in use: nothing is shown and nothing is reloaded under the fingers.
+   Once downloaded it is switched on when the app is put away; if that was too early — when the student comes back;
+   or by itself at the next start. The screen and the scroll come back to their places, without the splash. */
+const BUILD = (document.querySelector('meta[name="app-build"]') || {}).content || '';      /* the mark of the build — for the update only */
+const VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '—';  /* a whole number — for people */
+const UPD_ON = !!BUILD && BUILD !== 'dev' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+const BASE = new URL('./', location.href).pathname;      /* the address of the app: on github.io every app has its own keys */
+const sess = {
+  get(k) { try { return JSON.parse(sessionStorage.getItem('app:' + BASE + ':' + k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem('app:' + BASE + ':' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { sessionStorage.removeItem('app:' + BASE + ':' + k); } catch (e) { /* no storage */ } }
+};
+let updNew = '';             /* the mark of the downloaded version that waits to be switched on */
+let updReg = null;
+
+/* the cursor waits in the answer field by itself when a task opens: while the field is empty the student is not typing yet */
+const idleField = a => a.matches('#app input[data-field]') && !a.value;
 function isBusy() {
   const a = document.activeElement;
-  if (a && (a.matches('input, textarea, select') || a.isContentEditable)) return true;
-  if ($('#sheet')) return true;
-  try { return !!window.appBusy(); } catch (e) { return false; }
+  if (a && (a.matches('input, textarea, select') || a.isContentEditable) && !a.readOnly && !idleField(a)) return true;
+  try { return !!window.appBusy(); } catch (e) { return true; }      /* not clear whether busy — do not disturb */
 }
-const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
-const updPut = v => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* no storage */ } };
-async function updCheck(force) {
-  if (!UPD_ON || updBusy || updGoing || (!force && Date.now() - updAt < 60000) || navigator.onLine === false) return null;
-  updBusy = true; updAt = Date.now();
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const tm = setTimeout(() => ctl && ctl.abort(), 9000);
-  let found = null;
+/* which version is on the device — sw.js answers */
+function updAsk() {
+  const c = navigator.serviceWorker.controller; if (!c) return;
+  const ch = new MessageChannel();
+  ch.port1.onmessage = e => {
+    updNew = typeof e.data === 'string' && e.data !== BUILD ? e.data : '';
+    if (document.visibilityState !== 'visible') updGo();
+  };
+  c.postMessage('build', [ch.port2]);
+}
+/* Is there a newer version on the site: the browser compares the short sw.js, the rest is downloaded only if there is one.
+   → true — there is, false — no, null — could not check */
+async function updCheck() {
+  if (!UPD_ON || navigator.onLine === false) return null;
   try {
-    /* ?upd=time — to get past the caches of the browser, of GitHub Pages and of the offline copy */
-    const r = await fetch(location.pathname + '?upd=' + Date.now(), { cache: 'no-store', headers: { Range: 'bytes=0-4095' }, signal: ctl ? ctl.signal : undefined });
-    let txt = '';
-    if (r.body && r.body.getReader && typeof TextDecoder === 'function') {
-      const rd = r.body.getReader(), dec = new TextDecoder();
-      while (txt.length < 16384) { const x = await rd.read(); if (x.done) break; txt += dec.decode(x.value, { stream: true }); if (/name="app-build" content="[^"]*"/.test(txt)) break; }
-      try { rd.cancel(); } catch (e) { /* closed */ }
-    } else txt = (await r.text()).slice(0, 16384);
-    const m = (r.ok || r.status === 206) && txt.match(/name="app-build" content="([^"]+)"/);
-    if (m && m[1] !== BUILD && m[1] !== 'dev') { found = updNew = m[1]; updTick(); }
-  } catch (e) { /* offline — next time */ }
-  clearTimeout(tm); updBusy = false;
-  return found;
+    if (updReg) await updReg.update();
+    else { updReg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); updAsk(); }
+    return !!(updNew || (updReg.active && (updReg.installing || updReg.waiting)));
+  } catch (e) { return null; }
 }
-function updTick() {
-  if (!updNew || updGoing) return;
-  const tried = updGet();
-  const looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
-  if (isBusy() || looping) updBar(true); else updGo();
-}
+/* the address without the service mark (v=… was put by the versions before 16); the other parameters (?scene=3) stay */
+const updQuery = () => location.search.slice(1).split('&').filter(p => p && !/^(app-v=|v=\d{4}-\d\d-\d\d(·|%C2%B7))/i.test(p));
+
 function updGo() {
-  if (!updNew || updGoing) return;
-  updGoing = true; if (DB) save();
-  const tried = updGet();
-  updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
-  toast('Обновляю приложение…', 2000);
-  setTimeout(() => location.replace(location.pathname + '?v=' + encodeURIComponent(updNew) + location.hash), 600);
+  if (!updNew || isBusy()) return false;
+  const was = sess.get('upd');
+  if (was && was.to === updNew && Date.now() - was.at < 600000) return false;      /* tried just now and the version is still the same: no going round in circles */
+  if (DB && !save()) return false;
+  let screen;
+  try { screen = window.appScreen.save(); } catch (e) { return false; }      /* the screen cannot be kept — the version is switched on at the next start */
+  if (!sess.set('back', { screen, y: Math.round(window.scrollY), at: Date.now() }) || !sess.set('upd', { to: updNew, at: Date.now() })) return false;
+  location.replace(location.pathname + '?' + updQuery().concat('app-v=' + encodeURIComponent(updNew)).join('&') + location.hash);
+  return true;
 }
-function updBar(on) {
-  let el = document.getElementById('updbar');
-  if (!on) { if (el) el.remove(); return; }
-  if (el) return;
-  el = document.createElement('div'); el.id = 'updbar'; el.setAttribute('role', 'status');
-  el.innerHTML = '<span><b>Вышла новая версия</b><small>Ответы сохранены, обновление займёт пару секунд</small></span><button type="button" class="btn primary" data-upd="go">Обновить</button><button type="button" class="x" data-upd="x" aria-label="Позже">✕</button>';
-  el.addEventListener('click', e => { const b = e.target.closest('[data-upd]'); if (!b) return; if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; } });
-  document.body.appendChild(el);
+/* opened after an update: the screen and the scroll come back */
+async function updBack() {
+  const back = sess.get('back'); sess.del('back');
+  const q = updQuery().join('&');
+  if (location.search.slice(1) !== q) { try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) { /* fine */ } }
+  if (!window.appUpdated || !back || Date.now() - back.at > 864e5) return;
+  try { const wait = back.screen == null ? null : window.appScreen.restore(back.screen); if (wait && wait.then) await wait; } catch (e) { /* the first screen stays */ }
+  window.scrollTo({ top: back.y || 0, behavior: 'instant' });
+}
+/* called when the first screen is drawn */
+function updStart() {
+  updBack();
+  if (!UPD_ON) return;
+  navigator.serviceWorker.addEventListener('controllerchange', updAsk);
+  updCheck();
+  /* from the home screen the app is often not opened anew but goes on from where it was — it would not look for a new version by itself */
+  document.addEventListener('visibilitychange', () => { if (!updGo() && document.visibilityState === 'visible') updCheck(); });
+  window.addEventListener('pageshow', e => { if (e.persisted && !updGo()) updCheck(); });
+  window.addEventListener('online', updCheck);
+  setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
+}
+async function updManual() {
+  if (!UPD_ON) return toast('Проверка работает только на сайте');
+  toast('Проверяю…', 1200);
+  const r = await updCheck();
+  toast(r === null ? 'Не получилось проверить. Есть ли интернет?' : r ? 'Есть новая версия — включится, когда свернёшь приложение' : 'Это последняя версия', 3500);
 }
 
-/* ---------- offline: sw.js keeps a copy of the page ---------- */
-function swStart() {
-  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-  navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
+/* ---------- what the app tells the update ----------
+   No update while: the splash is on; a sheet or a congratulation is open; the share menu is open; a PDF is being made; the personal code is
+   being typed or checked; a mock exam, a lesson or a sandbox is on screen; an answer has been begun or something is written on the draft;
+   the progress cannot be saved on the device (it would be lost with the page). */
+{
+  const was = window.appBusy;
+  const begun = (vals, done) => !done && Object.values(vals || {}).some(v => v != null && v !== '');
+  const typing = () => {
+    if ($$('#npf input').some(i => i.value)) return true;
+    if (DRAFT && DRAFT.el.isConnected && DRAFT.lines.length) return true;
+    if (/^#\/t\//.test(location.hash) && P && P.it) return begun(P.vals, P.done) || (!P.done && WIDEQ(P.it));
+    if (/^#\/pb\//.test(location.hash) && Q2) return Q2.st.some(S => begun(S.vals, S.done));
+    return false;
+  };
+  window.appBusy = () => !splashGone || SAVE_FAIL || SHARING > 0 || CLOUD_UI.busy || !!$('#clCode') || !!$('#sheet') || !!$('.cele') || !!was() || typing();
 }
+/* The student's screen: the address says which one it is, the rest is what the address does not know — the very same task with its answer,
+   the steps open, «Перевод», the search, the sheet being chosen for printing. restore gets what the previous version kept: what is unknown is skipped. */
+const itSum = it => fnv32(JSON.stringify(it));
+const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
+window.appScreen = {
+  save() {
+    const h = location.hash, s = { who: DB ? DB.id : null, hash: h };
+    if (/^#\/t\//.test(h) && P && P.it) { s.p = { sum: itSum(P.it), ago: Date.now() - P.t0 - P.away - (P.hid ? Date.now() - P.hid : 0) }; PKEEP.forEach(k => { s.p[k] = P[k]; }); }
+    if (/^#\/pb\//.test(h) && Q2) s.q = { id: Q2.id, seed: Q2.seed, sum: itSum(Q2.p), tr: Q2.tr, trc: Q2.trc, saved: Q2.saved, st: Q2.st };
+    if (h === '#/prog' && $('#pq')) s.pq = $('#pq').value;
+    if (h === '#/mots/rev' && WREV) s.rev = WREV;
+    if (/^#\/pr(\/|$)/.test(h)) { s.prb = PRB; s.pro = PRO; }
+    if (h === '#/officiel') s.tr = OFFTR;
+    if (h === '#/exam/res') s.tr = RESTR;
+    if ($('#rdHow')) s.how = !$('#rdHow').hidden;
+    s.open = $$('#app details').map(d => d.open);
+    return s;
+  },
+  restore(s) {
+    if (!isObj(s) || s.hash !== location.hash || s.who !== (DB ? DB.id : null)) return;
+    const num = x => typeof x === 'number' && isFinite(x);
+    if (isObj(s.p) && P && TP(s.p.id) && num(s.p.seed) && num(s.p.vi) && isObj(s.p.vals) && (s.p.mode === P.mode)) {
+      let it = null; try { it = TP(s.p.id).gen(mkRng(s.p.seed), s.p.vi); } catch (e) { /* the type is no longer there */ }
+      /* the new version asks this question in another way: a fresh task stays on screen, the answer given before is already counted */
+      if (it && itSum(it) === s.p.sum) {
+        PKEEP.forEach(k => { P[k] = s.p[k]; });
+        Object.assign(P, { it, t0: Date.now() - Math.max(0, +s.p.ago || 0), away: 0, hid: document.visibilityState === 'hidden' ? Date.now() : 0, switched: null });
+        renderPractice(true);
+      }
+    }
+    if (isObj(s.q) && Q2 && s.q.id === Q2.id && num(s.q.seed) && Array.isArray(s.q.st)) {
+      let p = null; try { p = PB(s.q.id).gen(mkRng(s.q.seed)); } catch (e) { /* the same */ }
+      if (p && itSum(p) === s.q.sum && s.q.st.length === p.qs.length && s.q.st.every(S => isObj(S) && isObj(S.vals))) {
+        Q2 = { id: s.q.id, seed: s.q.seed, p, tr: !!s.q.tr, trc: !!s.q.trc, saved: !!s.q.saved, st: s.q.st }; renderProblem(true);
+      }
+    }
+    if (typeof s.pq === 'string' && s.pq && $('#pq')) { $('#pq').value = s.pq; $('#pq').dispatchEvent(new Event('input')); }
+    if (isObj(s.rev) && location.hash === '#/mots/rev' && Array.isArray(s.rev.q) && s.rev.q.every(k => DB.vc[k] && lexByLemma(k)) && num(s.rev.i) && num(s.rev.ok)) { WREV = s.rev; viewMotsRev(); }
+    if (isObj(s.prb) && isObj(s.prb.mix) && isObj(s.pro)) { PRB = Object.assign({}, PRB, s.prb); PRO = { sol: !!s.pro.sol, ru: !!s.pro.ru }; route(); }
+    if (s.tr === true && VIEW.tr && !VIEW.trOn && (location.hash === '#/officiel' || location.hash === '#/exam/res')) setTr(true);
+    if (s.how && $('#bReady')) $('#bReady').click();
+    if (Array.isArray(s.open)) { const ds = $$('#app details'); if (ds.length === s.open.length) ds.forEach((d, i) => { d.open = !!s.open[i]; }); }
+    /* the height of the page depends on the fonts and on the frame after them: scroll when they are ready (a fraction of a second) */
+    const frame = () => new Promise(r => setTimeout(r, 60));
+    return document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]).then(frame) : frame();
+  }
+};
 
+/* ===== js/95-boot.js ===== */
 /* ===================== START ===================== */
 function autoSignIn() {
   const inId = SS.get('in'); if (inId && profOf(inId)) return openProfile(inId);
@@ -27245,23 +27589,14 @@ function boot() {
   autoSignIn();
   scrxWatch();
   route();
-  if (UPD_ON) {
-    const was = updGet();
-    if (was && was.to === BUILD) { updPut(null); afterSplash(() => setTimeout(() => toast('Приложение обновлено'), 300)); }
-    if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine */ } }
-    setTimeout(() => updCheck(true), 1500);
-    setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(true); });
-    addEventListener('pageshow', e => { if (e.persisted) updCheck(true); });
-    addEventListener('online', () => updCheck(true));
-  }
-  swStart();
+  cloudStart();                /* before updStart: when the app is put away, the progress is sent first, then the new version is switched on */
+  updStart();
   window.__t1 = performance.now();
 }
 boot();
 
 /* for the automatic checks (tools/check.js, tests/) */
-window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: () => updCheck(true), busy: isBusy, splashGone: () => splashGone, get scene() { return splashScene; } };
+window.__upd = { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, check: updCheck, busy: isBusy, splashGone: () => splashGone, get scene() { return splashScene; } };
 window.__brevet = { TOPICS, PROBLEMS, CHAPTERS, get DB() { return DB; }, go, route, newExam, handIn, record, mkRng, grade, keyInput, gradeField,
   quiet() { QUIET = true; CELE.length = 0; $$('.cele').forEach(e => e.remove()); },
   /* a given question on screen: topic id, type number, seed — for tools/preview.js and for finding a reported task */
