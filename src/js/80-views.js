@@ -17,10 +17,15 @@ function viewLogin() {
   if ($('#bMove')) $('#bMove').onclick = pasteCode;
   wireNewProfile();
 }
+/* the personal code of the cloud (36-cloud.js): the field is the same at the entrance and in «Я» */
+const CLOUD_UI = { edit: false, text: '', err: '', show: false, busy: false };
+const codeInput = (id, v) => '<input class="inp plain" id="' + id + '" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="личный код" value="' + esc(v) + '"' + (CLOUD_UI.busy ? ' disabled' : '') + '>';
 function newProfileForm() {
   return '<section class="card" id="npf"><h3>Как тебя зовут?</h3><input class="inp plain" id="npName" maxlength="30" autocomplete="given-name" placeholder="Имя" inputmode="text" enterkeyhint="next">' +
     '<h3 class="mt">PIN из 4 цифр</h3><p class="muted">Чтобы никто другой не зашёл под твоим именем. Можно без PIN — поставить его позже в настройках.</p>' +
     '<input class="inp plain pin" id="npPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="••••" enterkeyhint="done">' +
+    '<h3 class="mt">Личный код</h3><p class="muted">Если репетитор дал личный код, введи его — твой прогресс сразу загрузится. Нет кода — оставь пустым.</p>' + codeInput('npCode', '') +
+    '<div class="fb bad" id="npErr" role="alert" hidden></div>' +
     '<div class="row"><button class="btn primary big wide" id="npGo">Начать</button></div><button class="btn ghost" id="npMove">Уже занимался на другом устройстве? Вставить код</button></section>';
 }
 function wireNewProfile() {
@@ -30,10 +35,26 @@ function wireNewProfile() {
   go1.onclick = async () => {
     const nm = normName(name.value); if (!nm) { name.focus(); return toast('Напиши имя'); }
     if (pin.value && pin.value.length !== 4) { pin.focus(); return toast('PIN — ровно 4 цифры (или оставь пустым)'); }
-    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
-    await createProfile(nm, pin.value || null);
+    const code = $('#npCode').value.trim();
+    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве' + (code ? '. Открой этот профиль и введи код в разделе «Я»' : ''), code ? 5000 : 0);
+    if (!code) await createProfile(nm, pin.value || null);
+    else {
+      /* the code is checked first: until the server has accepted it, nothing is created */
+      const fail = m => { const e = $('#npErr'); if (e) { e.textContent = m; e.hidden = false; } }, pn = pin.value || null;
+      if (CLOUD_UI.busy) return;
+      CLOUD_UI.busy = true; go1.disabled = true; go1.textContent = 'Проверяю…'; $('#npErr').hidden = true;
+      let r; try { r = await cloudAsk(code, null); } finally { CLOUD_UI.busy = false; go1.disabled = false; go1.textContent = 'Начать'; }
+      if (!go1.isConnected) return;                       /* the student has gone to another screen */
+      if (r.err) return fail(r.err);
+      const same = r.inc && r.inc.src && profOf(r.inc.src);
+      if (same) return fail('Ученик с этим прогрессом уже есть на устройстве: «' + same.name + '». Открой этот профиль и введи код в разделе «Я».');
+      await createProfile(nm, pn, r.inc && r.inc.src);
+      cloudLink(r.c, r.inc);
+      toast(r.inc ? 'Прогресс загружен' : 'Личный код подключён');
+    }
     document.documentElement.classList.remove('nologin'); go(loginNext());
   };
+  $('#npCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go1.click(); } });
   if ($('#npMove')) $('#npMove').onclick = pasteCode;
 }
 function enterProfile(id) {
@@ -73,7 +94,7 @@ function forgotPin(p) {
 }
 
 /* ---------- the progress code: the student sends it to the tutor, the tutor sends it back ----------
-   Progress lives only on the device. The code carries all of it: the tutor pastes it on his device,
+   The code carries all of the progress: the tutor pastes it on his device,
    continues with the student at the lesson, then sends his code back — the student pastes it and goes on.
    A code always finds «its» student by the id (or the name) and only adds to the progress, never wipes it. */
 function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + progressCode(); }
@@ -81,7 +102,7 @@ function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLoca
 function sendCode() {
   if (!DB) return;
   const text = codeText(), done = msg => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); toast(msg, 3500); route(); };
-  if (navigator.share) return void navigator.share({ text }).then(() => done('Код отправлен')).catch(e => { if (!e || e.name !== 'AbortError') codeSheet(text, done); });
+  if (navigator.share) return void shareIt({ text }).then(() => done('Код отправлен')).catch(e => { if (!e || e.name !== 'AbortError') codeSheet(text, done); });
   if (navigator.clipboard && navigator.clipboard.writeText) return void navigator.clipboard.writeText(text).then(() => done('Код скопирован — вставь его в сообщение'), () => codeSheet(text, done));
   codeSheet(text, done);
 }
@@ -126,12 +147,13 @@ function takeProgress(inc) {
   confirmSheet('Код ученика «' + target.name + '»', 'Это прогресс ученика «' + esc(target.name) + '». Открыть его профиль и добавить прогресс из кода?', 'Открыть', open);
 }
 /* before anything is changed: what is here now and what the copy holds */
-function previewRestore(inc) {
+function previewRestore(inc, o) {
+  o = o || { col: 'В коде', go: () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); } };
   const a = dbSummary(DB), b = dbSummary(inc);
   const row = (t, x, y) => '<tr><td>' + t + '</td><td>' + x + '</td><td>' + y + '</td></tr>';
-  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>В коде</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
+  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>' + o.col + '</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
     '<p class="muted">Ничего не сотрётся: прогресс объединится, а нынешний сохранится копией в «Настройках».</p><div class="row"><button class="btn primary" id="rsGo">Объединить</button><button class="btn ghost" id="rsNo">Отмена</button></div>');
-  $('#rsGo', sh).onclick = () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); };
+  $('#rsGo', sh).onclick = o.go;
   $('#rsNo', sh).onclick = () => { closeSheet(); route(); };
 }
 
@@ -158,7 +180,7 @@ function viewToday() {
   h += warnHtml();
   if (DB.cur) { const md = MODES[DB.cur.mode]; h += '<a class="card rcard late" href="#/exam/run"><span class="lic">' + ico('timer') + '</span><span class="lt"><b>Продолжить: ' + esc(md.ru) + '</b><span class="muted">' + (DB.cur.parts[DB.cur.part].end ? 'Время идёт: осталось ' + mmss((DB.cur.parts[DB.cur.part].end - Date.now()) / 1000) : 'Без таймера') + '</span></span></a>'; }
   h += contHtml();
-  if (backupDue()) h += '<section class="card bkl"><span>' + (DB.bk.at ? 'Пора отправить код прогресса ' + esc(APP.tutorTo) : 'Прогресс только на этом устройстве — отправь код ' + esc(APP.tutorTo)) + '</span><button class="btn small" id="bCode">Отправить</button></section>';
+  if (!cloudOf(DB.id) && backupDue()) h += '<section class="card bkl"><span>' + (DB.bk.at ? 'Пора отправить код прогресса ' + esc(APP.tutorTo) : 'Прогресс только на этом устройстве — отправь код ' + esc(APP.tutorTo)) + '</span><button class="btn small" id="bCode">Отправить</button></section>';
   if (isIOS() && !isStandalone()) h += '<a class="card rcard late" href="#/install"><span class="lic">' + ico('phone') + '</span><span class="lt"><b>Добавь Brevet на экран «Домой»</b><span class="muted">Safari стирает прогресс, если неделю не заходить.</span></span></a>';
   /* the statistics of the day */
   const ok = Math.min(n, lg.ok || 0), min = Math.round((lg.sec || 0) / 60);
@@ -281,16 +303,63 @@ function viewMe() {
   let h = '<section class="card mehero"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + '</span><span class="muted">до бревета ' + dn(days) + ' · ' + esc(APP.examLabel) + '</span></span></section>';
   h += '<section class="card"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><button type="button" id="bReady" aria-expanded="false"><b>' + r.p + '%</b><span><u>готовность</u>' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></button></div>' +
     '<p class="meta" id="rdHow" hidden>Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + '). Тема освоена после ' + MASTER_N + ' верных ответов подряд.</p>' + weekChart() + '</section>';
-  h += '<section class="card"><h3>Код прогресса</h3><p class="muted">Прогресс только на этом устройстве. ' + (DB.bk.at ? 'Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Код ещё не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
+  /* connected to the cloud: the code is only a spare way — at the very bottom */
+  const cloud = !!cloudOf(DB.id);
+  const codeCard = '<section class="card" id="codes"><h3>' + (cloud ? 'Запасной код' : 'Код прогресса') + '</h3><p class="muted">' + (cloud ? 'Прогресс хранится на этом устройстве и в облаке. Код можно отправить и вставить, как раньше. ' : 'Прогресс только на этом устройстве. ') + (DB.bk.at ? 'Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Код ещё не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
+  h += (cloud ? '' : codeCard) + '<section class="card" id="cloud">' + cloudHtml() + '</section>';
   h += '<div class="lst">' + [['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
     ['#/pr', 'save', 'Печать и PDF', 'лист по теме, вариант Partie 1, задача, Brevet blanc — файлом PDF'],
     ['#/settings', 'gear', 'Настройки', 'имя, PIN, клавиатура, тема, копии']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
-  h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>';
+  h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>' + (cloud ? codeCard : '');
   shell(h);
   $('#bSwitch').onclick = () => { signOut(); go('#/login'); };
-  $('#bCode').onclick = sendCode; $('#bPaste').onclick = pasteCode;
+  $('#bCode').onclick = sendCode; $('#bPaste').onclick = pasteCode; cloudWire();
   $('#bReady').onclick = () => { const x = $('#rdHow'); x.hidden = !x.hidden; $('#bReady').setAttribute('aria-expanded', String(!x.hidden)); };
 }
+/* ---------- «Облако»: the personal code of this student ---------- */
+function cloudHtml() {
+  const c = cloudOf(DB.id), U = CLOUD_UI;
+  let h = '<h3>Облако' + (c ? ' <span class="pill ' + (c.err ? 'r' : 'g') + '">' + (c.err ? 'не сохранено' : 'подключено') + '</span>' : '') + '</h3>';
+  if (U.edit) return h + '<p class="muted">Введи личный код — его даёт репетитор. У каждого ученика свой код.</p>' + codeInput('clCode', U.text) + (U.err ? '<div class="fb bad" id="clErr" role="alert">' + esc(U.err) + '</div>' : '') +
+    '<div class="row"><button class="btn primary" id="clGo"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? 'Проверяю…' : 'Подключить') + '</button><button class="btn ghost" id="clNo"' + (U.busy ? ' disabled' : '') + '>Отмена</button></div>';
+  if (!c) return h + '<p class="muted">Если репетитор дал личный код, прогресс будет сохраняться ещё и в облаке, без имени, и откроется на любом твоём устройстве.</p><div class="row"><button class="btn" id="clEdit">Ввести личный код</button></div>';
+  return h + '<p class="muted">' + (c.at ? 'Сохранено ' + new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.' : 'Ещё не сохранено.') + (c.dirty && !c.err ? ' Новые ответы отправятся сами.' : '') + ' Чтобы продолжить на другом устройстве, введи там тот же код.</p>' +
+    (c.err ? '<div class="fb near" id="clErr">' + esc(cloudErr(c.err)) + '</div>' : '') + (U.show ? '<p>Личный код: <b id="clMine">' + showCloudCode(c.code) + '</b></p>' : '') +
+    '<div class="row"><button class="btn" id="clNow">Сохранить сейчас</button>' + (U.show ? '' : '<button class="btn" id="clShow">Показать код</button>') + '<button class="btn" id="clEdit">Другой код</button><button class="btn danger" id="clOff">Отключить</button></div>';
+}
+function cloudDraw() { const el = $('#cloud'); if (el && DB) { el.innerHTML = cloudHtml(); cloudWire(); } }
+function cloudWire() {
+  const U = CLOUD_UI, on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
+  on('clEdit', () => { Object.assign(U, { edit: true, text: '', err: '' }); cloudDraw(); $('#clCode').focus(); });
+  on('clNo', () => { U.edit = false; cloudDraw(); });
+  on('clShow', () => { U.show = true; cloudDraw(); });
+  on('clGo', cloudConnect);
+  on('clNow', () => { const id = DB.id; cloudSync(id, 'force').then(() => { const c = cloudOf(id); if (c && !c.err) toast(c.dirty ? 'Отправляю…' : 'Сохранено в облаке'); }); });
+  on('clOff', () => confirmSheet('Отключить облако?', 'Прогресс останется на этом устройстве, новые ответы в облако уходить не будут. Подключиться снова можно тем же кодом.', 'Отключить', () => { cloudDrop(); viewMe(); }));
+  const i = $('#clCode'); if (!i) return;
+  i.addEventListener('input', () => { U.text = i.value; });
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cloudConnect(); } });
+}
+async function cloudConnect() {
+  const U = CLOUD_UI, id = DB.id, was = cloudOf(id); if (U.busy) return;
+  if (was && normCloudCode(U.text) === was.code) { U.edit = false; cloudDraw(); return void cloudSync(id, 'force'); }
+  U.busy = true; U.err = ''; cloudDraw();
+  let r; try { r = await cloudAsk(U.text, id); } finally { U.busy = false; }
+  if (!DB || DB.id !== id || !U.edit) return;
+  if (r.err) { U.err = r.err; return cloudDraw(); }
+  const link = () => { U.edit = U.show = false; closeSheet(); cloudLink(r.c, r.inc); toast('Личный код подключён'); if (location.hash === '#/me') viewMe(); };
+  cloudDraw();
+  /* there is progress both here and on the server: first the student sees what will change */
+  if (r.inc && hasWork(DB) && hasWork(r.inc) && cloudSum(r.inc) !== cloudSum(DB)) return previewRestore(r.inc, { col: 'В облаке', go: link });
+  link();
+}
+/* the server has answered: the lists and «Я» show the new state; a task on screen, a sheet and a field being typed in are left alone */
+cloudShown = (id, changed) => {
+  if (!DB || DB.id !== id || $('#sheet') || $('#clCode')) return;
+  const a = document.activeElement;
+  if (changed && /^(#\/?|#\/prog|#\/me|#\/ch\/[\w.-]+|#\/officiel)?$/.test(location.hash) && !(a && a.matches('input, textarea, select')) && !($('#pq') && $('#pq').value)) { const y = window.scrollY; route(); window.scrollTo(0, y); }
+  else if (location.hash === '#/me') cloudDraw();
+};
 function weekChart() {
   const days = []; const d = today0(); d.setDate(d.getDate() - 13);
   for (let i = 0; i < 14; i++) { days.push(ymd(d)); d.setDate(d.getDate() + 1); }
@@ -310,7 +379,7 @@ function viewSettings() {
   h += '<div class="setr"><b>Тема оформления</b><div class="row">' + THEMES.map(t => opt(LS.get('theme', 'auto') === t, THEME_RU[t][0].toUpperCase() + THEME_RU[t].slice(1), 'theme:' + t)).join('') + '</div></div></section>';
   h += '<section class="card"><b>Копии прогресса</b><p class="muted">Приложение само делает копию раз в день и перед каждой загрузкой кода.</p><div class="row">' + (sn.length ? '<button class="btn small" id="dSnaps">' + ico('redo') + 'Вернуть копию</button>' : '') + '<button class="btn small" id="dSave">' + ico('save') + 'Сохранить файл</button><label class="btn small" for="dFile">' + ico('load') + 'Загрузить файл</label><input type="file" id="dFile" accept=".json,application/json" hidden></div><div class="lst" id="dList" hidden>' +
     sn.map((s, i) => '<button class="lrow" data-snap="' + i + '"><span class="lt"><b>' + new Date(s.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '</b><span class="muted">' + esc(s.why || '') + ' · заданий: ' + dbSummary(s.db).tasks + '</span></span></button>').join('') + '</div></section>';
-  h += '<section class="card"><b>Версия</b><p class="meta" style="margin:4px 0 8px">' + esc(BUILD || 'dev') + ' · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'работает без интернета' : 'нужен интернет при первом запуске') + '</p><button class="btn small" id="stUpd">Проверить обновление</button></section>';
+  h += '<section class="card"><b>О приложении</b><p class="meta" style="margin:4px 0 8px">' + 'Версия ' + esc(VERSION) + ' · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'работает без интернета' : 'нужен интернет при первом запуске') + '</p><button class="btn small" id="stUpd">Проверить обновление</button></section>';
   shell(h);
   $('#stSave').onclick = () => { renameProfile($('#stName').value); toast('Сохранено'); viewSettings(); };
   $$('[data-act]').forEach(b => b.onclick = () => {
@@ -323,13 +392,13 @@ function viewSettings() {
   });
   $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
   if ($('#stPinOff')) $('#stPinOff').onclick = () => confirmSheet('Убрать PIN?', 'Войти в профиль на этом устройстве сможет любой.', 'Убрать', async () => { await setPin(null); viewSettings(); }, true);
-  $('#stUpd').onclick = async () => { if (!UPD_ON) return toast('Проверка работает только на сайте'); toast('Проверяю…', 1200); const f = await updCheck(true); if (!f) toast('Это последняя версия'); };
+  $('#stUpd').onclick = updManual;
   $('#dSave').onclick = exportFile;
   $('#dFile').onchange = e => loadFile(e.target.files[0]);
   if ($('#dSnaps')) $('#dSnaps').onclick = () => { $('#dList').hidden = !$('#dList').hidden; };
   $$('[data-snap]').forEach(b => b.onclick = () => {
     const s = sn[+b.dataset.snap];
-    confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.', 'Вернуть', () => {
+    confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.' + (cloudOf(DB.id) ? ' То, что уже сохранено в облаке, добавится снова.' : ''), 'Вернуть', () => {
       snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay, th: DB.th || '' }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); toast('Готово'); go('#/');
     });
   });
@@ -376,7 +445,7 @@ ROUTES.push(
   [/^#\/exam$/, () => viewExam()],
   [/^#\/exam\/run$/, () => viewExamRun()],
   [/^#\/exam\/res$/, () => viewExamResult()],
-  [/^#\/me$/, () => viewMe()],
+  [/^#\/me$/, () => { if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { edit: false, show: false }); viewMe(); }],
   [/^#\/settings$/, () => viewSettings()],
   [/^#\/data$/, () => go('#/settings')],
   [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])]

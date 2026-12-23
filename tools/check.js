@@ -1,9 +1,9 @@
 // Проверка перед коммитом: вид на всех устройствах, все задания на экране, обучение, обмен кодом, домашнее задание,
-// экраны репетитора, печать, самообновление и работа без интернета.
+// экраны репетитора, печать, обновление в фоне, облако и работа без интернета.
 // Запуск: node tools/check.js            (нужен Playwright; скриншоты — в .work/check/)
 //         node tools/check.js quick      — без прогона всех тем и задач на экране
 //         node tools/check.js --html=.work/prev/x.html   — проверить другую сборку (см. tools/build.py --out=)
-//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline
+//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline files saves screens from5 cloud
 //  Без --only части идут параллельно, по числу ядер (каждая — своим процессом), итог общий.
 //
 //  1. Вид: телефон 360×640, iPhone 15 (393×852), iPad mini (744×1133), iPad Pro 11 (834×1194 и 1194×834), компьютер (1440×900);
@@ -20,7 +20,10 @@
 //     как выполняется» после ответа, сборка скрипта касаниями и мышью, пробники и печать — только задания «как на экзамене».
 //  8. Черновик на планшете и компьютере: пишется пальцем и мышью, «Отменить», «Стереть», новое задание — чистый лист.
 //  9. Заставка: 6 секунд, только при первом запуске за день, касание пропускает её сразу.
-// 10. Прогресс первой версии открывается и сохраняется копией. Самообновление. Работа без интернета.
+// 10. Прогресс прежних версий (tools/saves.json) открывается целиком, прежний сохраняется копией. Работа без интернета.
+// 11. Обновление в фоне: ничего не показывает и не перезагружает под руками, возвращает тот же экран, ждёт занятого ученика;
+//     переход с версии 5; номер версии и список файлов sw.js (tools/check-update.js).
+// 12. Облако: вход именем и кодом, «Я», что изменится, ошибки, без связи, отключение (сервер — tests/fake-sync.js).
 const { chromium } = require('playwright');
 const http = require('http');
 const fs = require('fs');
@@ -41,7 +44,7 @@ const wantDev = (i) => !DEVN || DEVN.split(',').includes(String(i));
 /* the whole check: the parts run side by side, each in its own process with its own copy of the site */
 if (!ONLY) {
   const { spawn } = require('child_process');
-  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline']]
+  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['screens'], ['cloud']]
     .filter((j) => !QUICK || !['all', 'narrow'].includes(j[0]));
   const t0 = Date.now(), bad = []; let k = 0;
   const next = () => new Promise((res) => {
@@ -62,7 +65,8 @@ process.on('exit', () => fs.rmSync(SITE, { recursive: true, force: true }));
 fs.mkdirSync(SITE, { recursive: true });
 const SRC = fs.readFileSync(HTML ? path.resolve(HTML) : path.join(ROOT, 'index.html'), 'utf8');
 for (const f of ['sw.js', 'manifest.webmanifest', 'icon-192-v2.png', 'icon-512-v2.png', 'icon-maskable-512-v2.png', 'apple-touch-icon-v2.png', 'html2canvas.js']) fs.copyFileSync(path.join(ROOT, f), path.join(SITE, f));
-const put = (build) => fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build));
+/* the mark of the build is one and the same in both files, as after tools/stamp.py */
+const put = (build) => { fs.writeFileSync(path.join(SITE, 'index.html'), SRC.replace(/(name="app-build" content=")[^"]*/, '$1' + build)); fs.writeFileSync(path.join(SITE, 'sw.js'), fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').replace(/^(const BUILD = ')[^']*/m, '$1' + build)); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const p = path.join(SITE, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -931,39 +935,9 @@ const textSizes = (page) => page.evaluate(() => {
     }
   }
 
-  if (want('upd')) {
-    console.log('Самообновление:');
-    const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' });
-    const page = await ctx.newPage();
-    put('2026-01-01·aaaaaaaa');
-    await page.goto(url); await page.waitForTimeout(300); await signIn(page, 'Ника');
-    await page.goto(url + '#/t/' + firstT); await page.waitForTimeout(2200);
-    ok(await page.evaluate(() => window.__upd.on && window.__upd.found === null), 'та же сборка — ничего не происходит');
-    put('2026-01-02·bbbbbbbb');
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    await page.evaluate(() => window.__upd.check());
-    await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-02·bbbbbbbb', null, { timeout: 6000 }).catch(() => {});
-    ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'новая сборка, ученик свободен — обновилось само');
-    ok(!/[?&]v=/.test(page.url()), 'адрес после обновления чистый');
-    ok(await page.evaluate(() => !!(DB && DB.name === 'Ника')), 'после обновления ученик на месте');
-    await page.goto(url + '#/t/' + firstT); await page.waitForTimeout(300);
-    const inp = await page.$('#f0');
-    if (inp) { await page.click('#f0'); await page.fill('#f0', '7'); }
-    put('2026-01-03·cccccccc');
-    await page.evaluate(() => window.__upd.check()); await page.waitForTimeout(600);
-    ok(await page.evaluate(() => window.__upd.build) === '2026-01-02·bbbbbbbb', 'ученик отвечает — не перезагрузилось');
-    ok(await page.isVisible('#updbar'), 'показана плашка «Обновить»');
-    await page.screenshot({ path: path.join(WORK, 'updbar.png') });
-    await page.click('#updbar [data-upd="go"]');
-    await page.waitForFunction(() => window.__upd && window.__upd.build === '2026-01-03·cccccccc', null, { timeout: 6000 }).catch(() => {});
-    ok(await page.evaluate(() => window.__upd.build) === '2026-01-03·cccccccc', 'кнопка «Обновить» — обновилось');
-    await page.evaluate(() => { window.__brevet.newExam('p1'); window.__brevet.go('#/exam/run'); }); await page.waitForTimeout(300);
-    put('2026-01-04·dddddddd');
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    await page.evaluate(() => window.__upd.check()); await page.waitForTimeout(600);
-    ok(await page.evaluate(() => window.__upd.build) === '2026-01-03·cccccccc' && await page.isVisible('#updbar'), 'идёт пробник — не перезагрузилось, плашка');
-    await ctx.close();
-  }
+  /* files and the number of the version, old saves, the update in the background, the cloud — tools/check-update.js */
+  const more = require('./check-update');
+  for (const k of ['files', 'saves', 'upd', 'screens', 'from5', 'cloud']) if (want(k)) await more[k]({ ok, browser, PAGE: SRC, WORK, textSizes });
 
   if (want('offline')) {
     console.log('Без интернета:');

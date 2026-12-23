@@ -98,6 +98,9 @@ function confetti() {
     if (k < 2.2) requestAnimationFrame(fr); else cv.remove();
   })(t0);
 }
+/* the share menu of the device; while it is open, no update */
+let SHARING = 0;
+function shareIt(d) { SHARING++; return new Promise(r => r(navigator.share(d))).finally(() => { SHARING--; }); }
 /* calm full-screen note when something big is done; several in a row are shown one after another */
 const CELE = [];
 let QUIET = false;            /* automatic checks switch the celebrations off */

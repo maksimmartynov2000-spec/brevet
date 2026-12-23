@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="app-build" content="dev">
+<meta name="app-version" content="16">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
@@ -20,10 +21,15 @@
 <!--
   Brevet — подготовка к бревету по математике (DNB 2027) для учеников, которые говорят по-русски.
   Этот файл собран из исходников в src/ командой python3 tools/build.py — руками его не править.
-  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py,
-  а приложение сравнивает её со свежим index.html на сайте и обновляется само.
+  Версия для людей (app-version) — целое число: каждый PR, который меняет приложение, поднимает его на 1.
+  Метка сборки (app-build) должна оставаться в самом начале файла: её ставит tools/stamp.py — ту же, что в sw.js.
+  sw.js хранит копию приложения на устройстве и скачивает новую версию в фоне (src/js/94-update.js).
 -->
-<script>try{var t=JSON.parse(localStorage.getItem('brevet:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+<script>
+/* true — the page was opened by an update in the background, false — an ordinary start. After an update there is no splash: the student
+   comes back to the same screen. It stays in <head>, so that it is known before the first screen. */
+window.appUpdated=/[?&]app-v=/.test(location.search);if(window.appUpdated)document.documentElement.classList.add('nosplash');
+try{var t=JSON.parse(localStorage.getItem('brevet:theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
 /* the splash — only at the first start of the day (src/js/93-splash.js): decided before anything is painted. A touch during loading is remembered */
 (function(d,s){try{if(!/[?&]scene=/.test(location.search)&&localStorage.getItem('brevet:splashday')===JSON.stringify([d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')))document.documentElement.classList.add('nosplash')}catch(e){}
 addEventListener('click',s=function(){window.__spTap=1},{once:true})})(new Date)</script>

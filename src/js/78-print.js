@@ -262,7 +262,7 @@ function pdfSave(f) {
    fresh — called right from a tap; otherwise the tap may have been seconds ago and the browser may refuse the menu */
 async function pdfSend(r, fresh) {
   if (!pdfCanShare(r.file)) { pdfSave(r.file); return 'saved'; }
-  try { await navigator.share({ files: [r.file], title: r.title }); return 'sent'; }
+  try { await shareIt({ files: [r.file], title: r.title }); return 'sent'; }
   catch (e) { return e && e.name === 'AbortError' ? 'closed' : fresh ? 'fail' : 'later'; }
 }
 /* a file made before, straight from a tap; one menu at a time */
