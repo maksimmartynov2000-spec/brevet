@@ -1226,6 +1226,6 @@ svg.arrows{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .arb.dd .arin{padding:38px 6px 0 2px}.arb.dd.two .arin{padding-bottom:36px}.arb.dd .katex{font-size:1.28em}.trs{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:baseline}
 .arb.crs .arin{padding:8px 4px}.arb .eqh{position:relative;z-index:1;background:var(--card);border-radius:6px;padding:0 4px}.arb.sam .arin{padding:42px 4px 44px}
 .arb.frk .arin{display:grid;justify-items:center;gap:34px;padding:4px 4px 2px}.frr{display:flex;gap:16px;align-items:baseline}.frr>span{color:var(--muted);font-size:15.5px}
-.arb.jmp .arin{display:inline-flex;gap:40px;padding:44px 4px 4px}.jv{display:grid;justify-items:center;gap:3px}.jv b{border:1.5px solid var(--line);border-radius:10px;padding:4px 9px;font-size:17px;font-variant-numeric:tabular-nums;background:var(--card)}.jv span{font-size:14px;color:var(--muted)}
+.arb.jmp .arin{display:inline-flex;gap:40px;padding:44px 4px 4px}.arb.jmp.nar .arin{gap:28px;padding:44px 1px 4px}.jv{display:grid;justify-items:center;gap:3px}.jv b{border:1.5px solid var(--line);border-radius:10px;padding:4px 9px;font-size:17px;font-variant-numeric:tabular-nums;background:var(--card)}.jv span{font-size:15px;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.fhx.move .fhs,.fhx.move .fha,.arrows.move .arl,.arrows.move .arh,.arrows.move text{animation:none}}
 @media print{svg.arrows{display:none}}

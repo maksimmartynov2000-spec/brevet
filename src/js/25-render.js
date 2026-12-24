@@ -27,9 +27,11 @@ function rt(s) {
 }
 function rtMath(s) {
   return esc(s).replace(/(\(?)(?:\$\$([^$]+)\$\$|\$([^$]+)\$)((?:[.,;:!?)]|&#39;)*)/g, (m, pre, t, x, post) => {
-    const f = t != null ? K(unEsc(t)) : K(mi(unEsc(x)).replace(/\\dfrac/g, '\\frac'));
+    /* a chain «3n × 5n = 15 × n × n = 15n²» does not fit in a line of a small phone: it may go on after «=», but no side of it is cut */
+    const chain = x && x.length > 18 && x.split('=').length > 2 && !/[<>≤≥≠≈~!&]/.test(x);
+    const tx = y => mi(unEsc(y)).replace(/\\dfrac/g, '\\frac'), f = K(t != null ? unEsc(t) : chain ? x.split('=').map(y => '{' + tx(y) + '}').join('=') : tx(x));
     /* a short formula of a text is not cut in two lines: «y + 5 = 0»; a long one may be, only its brackets and full stop stay with it */
-    if (x && x.length > 26) return pre + (pre ? '\u2060' : '') + f + (post ? '\u2060' : '') + post;
+    if (x && (x.length > 26 || chain)) return pre + (pre ? '\u2060' : '') + f + (post ? '\u2060' : '') + post;
     return pre || post || (x && x.length <= 18) ? '<span class="nw">' + pre + f + post + '</span>' : f;
   });
 }
