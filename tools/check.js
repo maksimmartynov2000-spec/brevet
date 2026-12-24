@@ -263,6 +263,18 @@ const textSizes = (page) => page.evaluate(() => {
         dock.push(...(await dockBad(page)).map((x) => id + ' ' + x)); if (k < 3) sol.push(...(await solBad(page, 360)).out.map((x) => id + ': ' + x));
       }
     }
+    /* the longest formulas found so far, always the same numbers: topic, type, seed (add here whatever turns out to be too wide) */
+    const WIDE = [['cl.reduire', 2, 167], ['cl.reduire', 2, 23], ['pp.pourcent-appliquer', 0, 504], ['pp.pourcent-appliquer', 1, 545]], long = [];
+    for (const w of [360, 375]) {
+      await page.setViewportSize({ width: w, height: 640 });
+      for (const [id, vi, seed] of WIDE) {
+        await nav(page, '#/t/' + id, 80); await page.evaluate((a) => window.__brevet.show(...a), [id, vi, seed]);
+        long.push(...(await solBad(page, w)).out.concat((await textSizes(page)).map((x) => 'мелко: ' + x), await page.evaluate(() => [...document.querySelectorAll('.solbox .jv span')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 15).map(() => 'мелкая подпись'))).map((x) => [w, id, vi, seed].join(' ') + ': ' + x));
+        await page.evaluate(() => document.querySelector('.solbox').scrollIntoView()); await page.screenshot({ path: path.join(WORK, ['wide', w, id, vi, seed].join('-') + '.png') });
+      }
+    }
+    await page.setViewportSize({ width: 360, height: 640 });
+    ok(!long.length, `самые длинные формулы (${WIDE.length} заданий с постоянными числами) помещаются на 360 и 375 px ${[...new Set(long)].slice(0, 6).join('; ')}`);
     for (const id of info.p) { await nav(page, '#/pb/' + id, 120); const sw = await page.evaluate(() => document.documentElement.scrollWidth); if (sw > 360) wide.push(id + ' ' + sw); }
     ok(!wide.length, `темы и задачи не шире экрана (${info.t.length} тем × 6, ${info.p.length} задач) ${wide.slice(0, 6).join('; ')}`);
     ok(!noHint.length, `таблица не помещается целиком — под ней подсказка «сдвиньте влево» (таких было ${cut}) ${[...new Set(noHint)].slice(0, 6).join(', ')}`);
