@@ -47,8 +47,9 @@ function viewLesson(id) {
   chrome({ title: 'Урок', back: '#/ch/' + l.ch, tr: true, words: true, kb: true, task: true, onTr: () => {} });
   let h = lcHeadHtml();
   for (let i = 0; i < LC.k; i++) h += lcStepHtml(i);
-  h += '<div id="lcNavBox">' + lcNavHtml() + '</div>';
-  shell(h, 'lesson');
+  /* «Дальше» is always in the same place, the panel at the bottom of the screen (as in the tasks); the end of the lesson is on the page */
+  h += '<div id="lcNavBox"></div><div class="dock" id="dock"></div>';
+  shell(h, 'lesson'); lcNavPut(); dockWatch();
   for (let i = 0; i < LC.k; i++) lcMount(i);
   lcWireNav();
   if (!$('#app .bi')) $('#tTr').hidden = true;
@@ -142,7 +143,7 @@ function lcCheck(i) {
 function lcNavHtml() {
   const l = LC.l, n = l.steps.length, T = LC.st[LC.k - 1];
   if (T && !T.done) return '';
-  if (LC.k < n) return '<div class="lcnav"><button type="button" class="btn primary big" id="lcNext">' + ico('play') + 'Дальше</button><span class="muted">шаг ' + LC.k + ' из ' + n + '</span></div>';
+  if (LC.k < n) return '<div class="dockr lcnav"><span class="muted">шаг ' + LC.k + ' из ' + n + '</span><button type="button" class="btn primary big" id="lcNext">' + ico('play') + 'Дальше</button></div>';
   const ls = lcOf(l.ch), at = ls.indexOf(l), nx = ls.slice(at + 1).find(x => !lcDone(x.id)) || ls.find(x => x !== l && !lcDone(x.id));
   const tp = chTopics(l.ch).find(t => !isM(t.id));
   return '<section class="nextbox hot lcend"><b class="t">' + ico('check') + ' Урок пройден</b><span class="muted">' + (nx ? 'Следующий урок — «' + esc(nx.ru) + '».' : 'Все уроки главы пройдены — дальше темы главы: там задания как на экзамене.') + '</span><div class="row">' +
@@ -150,8 +151,12 @@ function lcNavHtml() {
     '<a class="btn" href="#/ch/' + l.ch + '">К главе</a></div></section>';
 }
 function lcNavRender() {
-  const box = $('#lcNavBox'); if (!box) return;
-  box.innerHTML = lcNavHtml(); lcWireNav();
+  if (!$('#lcNavBox')) return;
+  lcNavPut(); lcWireNav();
+}
+function lcNavPut() {
+  const h = lcNavHtml(), end = LC.k >= LC.l.steps.length;
+  $('#lcNavBox').innerHTML = end ? h : ''; $('#dock').innerHTML = end ? '' : h;
 }
 function lcWireNav() {
   /* the last step is open (and its task answered): the lesson is done */

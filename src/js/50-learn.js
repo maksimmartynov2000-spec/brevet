@@ -223,7 +223,7 @@ function dockHtml(t, field) {
   if (P.done) {
     if (solLeft()) return '<div class="dockr"><button class="btn" id="bAll">Всё сразу</button><button class="btn primary big" id="bStep">Следующий шаг · ' + (P.step + 1) + ' из ' + solN(P.it) + '</button></div>';
     const nx = P.ev === 'new' && P.mode === t.id ? nextTopic(t.id) : null;
-    return '<div class="dockr">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
+    return '<div class="dockr' + (nx ? ' nxt' : '') + '">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
       (nx ? '<button class="btn" id="bNext">Ещё задание</button><a class="btn primary big" href="#/t/' + nx.id + '">' + ico('play') + 'Следующая тема</a>' : '<button class="btn primary big" id="bNext">' + ico('play') + 'Дальше</button>') + '</div>';
   }
   const go = '<button class="btn primary big" id="bCheck">Проверить</button>';
@@ -314,7 +314,9 @@ function nextBox(t) {
   const s = skOf(t.id);
   if (!P.done || !s.m || P.mode !== t.id) return '';
   const nx = nextTopic(t.id), all = chTopics(t.ch).every(x => isM(x.id));
-  return '<section class="nextbox hot"><b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span><div class="row">' +
+  /* a review passed: the panel has just said so and when the next one is — here only the way on */
+  const told = P.ev === 'kept' && P.ok;
+  return '<section class="nextbox' + (told ? '' : ' hot') + '">' + (told ? '' : '<b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span>') + '<div class="row">' +
     (nx ? '<a class="btn small" href="#/t/' + nx.id + '">Следующая тема: ' + esc(nx.ru) + '</a>'
       : '<a class="btn small" href="#/prog">' + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
