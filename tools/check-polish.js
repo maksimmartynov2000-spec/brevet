@@ -18,7 +18,7 @@ const right = () => { fieldsOf(P.it.ans).forEach((f, i) => { const sp = f.spec; 
 
 async function polish({ ok, browser, url }) {
   console.log('Вид и удобство (версия 18):');
-  const bad = { jump: [], dock: [], head: [], twice: [], small: [], lesson: [], look: [], fiche: [] }, errs = [];
+  const bad = { tip: [], jump: [], dock: [], head: [], twice: [], small: [], lesson: [], look: [], fiche: [] }, errs = [];
   for (const [name, opts] of SIZES) {
     const [ctx, page, er] = await start(browser, url, opts), W = opts.viewport.width, H = opts.viewport.height, T = !!opts.hasTouch;
     const tid = await page.evaluate(() => TOPICS.find((t) => nextTopic(t.id)).id);
@@ -32,6 +32,15 @@ async function polish({ ok, browser, url }) {
       const j = await page.evaluate((id) => { const out = [], q = () => ['appbar', 'abTitle', 'tTr'].map((x) => { const r = document.getElementById(x).getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round).join(); }).join(' '); for (const t of TOPICS) { viewPractice(t.id); const a = q(); setTr(true); if (q() !== a) out.push(t.id); setTr(false); } return out; });
       if (j.length) bad.jump.push(name + ': ' + j.join(', '));
     }
+    /* the hint about the French statement: whole once, then one line; a tap opens it; who saw it in version 17 gets the line at once */
+    const tips = await page.evaluate(async () => {
+      const w = () => new Promise((r) => setTimeout(r, 40)), see = () => { const t = $('.newtip'), s = t && t.querySelector('span'); return !t ? 'нет' : t.offsetHeight <= 46 && s.scrollWidth > 0 && getComputedStyle(s).whiteSpace === 'nowrap' ? 'строка' : 'вся'; };
+      const id = 'ge.thales', out = []; DB.tips = {}; viewPractice(id); await w(); out.push(see()); window.__brevet.quiet && (P.hint = 1, renderPractice()); out.push(see());
+      newQuestion(true); await w(); out.push(see()); if ($('#bTip')) $('#bTip').click(); await w(); out.push(see()); P.hint = 1; renderPractice(); out.push(see());
+      for (let i = 0; i < 4; i++) { newQuestion(true); await w(); } out.push(see());
+      DB.tips = { trN: 1 }; viewPractice(id); await w(); out.push(see()); DB.tips = { tr: 1 }; return out.join(', ');
+    });
+    if (tips !== 'вся, вся, строка, вся, вся, нет, строка') bad.tip.push(name + ': ' + tips);
     /* a review passed: said once */
     await page.evaluate((id) => { closeSheetSafe(); DB.sk[id].due = Date.now() - 1000; function closeSheetSafe() { document.querySelectorAll('.cele').forEach((e) => e.remove()); } }, tid); await go(page, '#/t/' + tid);
     await page.evaluate(right); await page.waitForTimeout(80);
@@ -98,6 +107,7 @@ async function polish({ ok, browser, url }) {
     errs.push(...er.map((e) => name + ': ' + e)); await ctx.close();
   }
   const say = (k, what) => ok(!bad[k].length, what + (bad[k].length ? ' — ' + bad[k].length + ': ' + bad[k].slice(0, 5).join('; ') : ''));
+  say('tip', 'подсказка «Условие по-французски…»: целиком один раз, потом строка, по касанию раскрывается; кто видел — сразу строка');
   say('jump', 'нажали «Перевод» — название темы и шапка не сдвигаются (все темы)');
   say('dock', 'тема освоена: все три кнопки нижней панели внутри экрана'); say('twice', 'повторение пройдено: сказано один раз, ссылка дальше на месте');
   say('head', 'пробник: при прокрутке закреплена узкая строка, таймер виден всегда — и боком, и с клавиатурой'); say('lesson', 'уроки: «Дальше» внизу, широкая, на одном месте; урок проходится до конца');

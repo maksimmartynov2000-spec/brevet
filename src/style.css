@@ -255,6 +255,7 @@ textarea.inp{resize:vertical;font-size:17px;line-height:1.4;font-weight:400}
 .gr .bn{font-size:12.5px;fill:var(--ink)}
 .sol .svgw{margin:6px 0 2px}
 .newtip{display:flex;gap:8px;align-items:flex-start;background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:14.5px;line-height:1.4}.newtip svg{flex:0 0 auto;width:18px;height:18px;margin-top:1px;color:var(--accent-ink)}
+.newtip.one{width:100%;min-height:44px;border:0;align-items:center;text-align:left;font-family:inherit;cursor:pointer}.newtip.one span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;line-height:1.55;max-width:300px}.rcp b{font-family:var(--f-display)}
 .hw{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;background:var(--chip);font-style:italic;line-height:1.45}
 .hw p{margin:2px 0}.hw .hwh{font-style:normal;font-weight:600;color:var(--muted);font-size:13px;margin-top:6px}

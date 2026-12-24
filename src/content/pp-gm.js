@@ -130,7 +130,7 @@ topic({ id: 'pp.tableau', ch: 'pp', lvl: 1, calc: false, variants: 5,
       return { q: L(C.fr(a, x, b, y) + ' ' + C.q(c), C.ru(a, x, b, y) + ' ' + C.qru(c)), ans: C.money ? ppgEurAns(z) : N(fx(z), { unit: C.unit }), sol: [
         C.why + ' Значит, значения можно складывать и вычитать вместе с количествами (линейность): ' + (diff ? '$' + b + '=' + a + '+' + c + '$, поэтому ' + C.w(c) + ' = ' + C.w(b) + ' − ' + C.w(a) + '.' : '$' + c + '=' + a + '+' + b + '$, поэтому ' + C.w(c) + ' = ' + C.w(a) + ' + ' + C.w(b) + '.'),
         [diff ? 'Вычитаем:' : 'Складываем:', (diff ? fx(y) + '-' + fx(x) : fx(x) + '+' + fx(y)) + '=' + fx(z), uT],
-        'Проверка через одну единицу: $' + fx(x) + '÷' + a + '=' + fx(u) + '$ ' + uT + ' на единицу, и $' + c + '×' + fx(u) + '=' + fx(z) + '$ ✓'] };
+        'Проверка через одну единицу: $' + fx(x) + '÷' + a + '=' + fx(u) + '$ ' + (uT === 'g' ? 'г' : uT) + ' на единицу, и $' + c + '×' + fx(u) + '=' + fx(z) + '$ ✓'] };
     }
     /* vi 3: which calculation gives a — the cross product */
     const k = r.pick([2, 3, 4, 5, 1.5, 2.5]), m = r.pick([2, 3, 4, 5, 6].filter(x => x !== k));

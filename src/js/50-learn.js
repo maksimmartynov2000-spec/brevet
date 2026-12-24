@@ -213,6 +213,7 @@ function renderPractice(fresh) {
   on('bSol', showSolution); on('bStep', stepSolution);
   on('bAll', () => { P.step = solN(it); renderPractice(); });
   on('bNext', () => newQuestion());
+  on('bTip', () => { P.tipAll = true; renderPractice(); });
   on('bKb', () => { if ($('#kb').hidden) openField($('#f0'), true, true); else { KB_OFF = true; hideKb(); } });
   wireExtra($('#qcard'), it, P, 'p', () => renderPractice());
   on('bReport', () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k])));
@@ -321,11 +322,13 @@ function nextBox(t) {
       : '<a class="btn small" href="#/prog">' + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
 /* one-time hints: shown until the student has used the thing they describe (or has seen the hint on five tasks).
-   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить». */
+   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить».
+   Whole — only the first time; on the next tasks it is one line of the same text, a tap opens it (P.tipAll). */
 function tipHtml(k, text) {
   if (DB.tips[k] && !(P && P.tip === k)) return '';
-  if (P && P.tip !== k) { P.tip = k; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
-  return '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
+  if (P && P.tip !== k) { P.tip = k; P.tipAll = !DB.tips[k + 'N']; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; saveSoon(); if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
+  return P && !P.tipAll ? '<button type="button" class="newtip one" id="bTip" aria-expanded="false" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></button>'
+    : '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
 }
 function tipOff(k) { if (!DB || DB.tips[k]) return; DB.tips[k] = 1; saveSoon(); }
 /* on a computer the cursor goes straight into the answer field */

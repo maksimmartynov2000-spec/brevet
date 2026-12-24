@@ -55,8 +55,8 @@ topic({ id: 'al.tableur-formule', ch: 'tb', lvl: 1, calc: false, variants: 4,
     }
     /* SOMME and MOYENNE (vi 2: which formula, vi 3: which value) */
     const k = r.ri(4, 6), days = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'].slice(0, k);
-    const C = r.pick([['crêpes vendues', 'проданных блинов', 'Crêpes vendues', 'le nombre de crêpes vendues chaque jour par le foyer du collège', 'сколько блинов продавал каждый день буфет колледжа'],
-      ['visiteurs', 'посетителей', 'Visiteurs', 'le nombre de visiteurs du CDI du collège chaque jour', 'сколько человек приходило каждый день в библиотеку колледжа'],
+    const C = r.pick([['crêpes vendues', 'проданных блинов', 'Crêpes vendues', 'le nombre de crêpes vendues chaque jour par le foyer du collège', 'сколько блинов продавал каждый день буфет коллежа'],
+      ['visiteurs', 'посетителей', 'Visiteurs', 'le nombre de visiteurs du CDI du collège chaque jour', 'сколько человек приходило каждый день в библиотеку коллежа'],
       ['pas (en milliers)', 'шагов (в тысячах)', 'Pas (milliers)', 'le nombre de pas, en milliers, faits chaque jour par un élève', 'сколько тысяч шагов проходил каждый день ученик']]);
     let vals = [], S = 0;
     for (let g = 0; g < 100; g++) { vals = days.map(() => r.ri(C[0] === 'pas (en milliers)' ? 4 : 12, C[0] === 'pas (en milliers)' ? 15 : 60)); S = staSum(vals);

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·4c4f8fb0">
+<meta name="app-build" content="2026-12-24·88497bed">
 <meta name="app-version" content="18">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -295,6 +295,7 @@ textarea.inp{resize:vertical;font-size:17px;line-height:1.4;font-weight:400}
 .gr .bn{font-size:12.5px;fill:var(--ink)}
 .sol .svgw{margin:6px 0 2px}
 .newtip{display:flex;gap:8px;align-items:flex-start;background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:14.5px;line-height:1.4}.newtip svg{flex:0 0 auto;width:18px;height:18px;margin-top:1px;color:var(--accent-ink)}
+.newtip.one{width:100%;min-height:44px;border:0;align-items:center;text-align:left;font-family:inherit;cursor:pointer}.newtip.one span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;line-height:1.55;max-width:300px}.rcp b{font-family:var(--f-display)}
 .hw{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;background:var(--chip);font-style:italic;line-height:1.45}
 .hw p{margin:2px 0}.hw .hwh{font-style:normal;font-weight:600;color:var(--muted);font-size:13px;margin-top:6px}
@@ -17491,7 +17492,7 @@ topic({ id: 'pp.tableau', ch: 'pp', lvl: 1, calc: false, variants: 5,
       return { q: L(C.fr(a, x, b, y) + ' ' + C.q(c), C.ru(a, x, b, y) + ' ' + C.qru(c)), ans: C.money ? ppgEurAns(z) : N(fx(z), { unit: C.unit }), sol: [
         C.why + ' Значит, значения можно складывать и вычитать вместе с количествами (линейность): ' + (diff ? '$' + b + '=' + a + '+' + c + '$, поэтому ' + C.w(c) + ' = ' + C.w(b) + ' − ' + C.w(a) + '.' : '$' + c + '=' + a + '+' + b + '$, поэтому ' + C.w(c) + ' = ' + C.w(a) + ' + ' + C.w(b) + '.'),
         [diff ? 'Вычитаем:' : 'Складываем:', (diff ? fx(y) + '-' + fx(x) : fx(x) + '+' + fx(y)) + '=' + fx(z), uT],
-        'Проверка через одну единицу: $' + fx(x) + '÷' + a + '=' + fx(u) + '$ ' + uT + ' на единицу, и $' + c + '×' + fx(u) + '=' + fx(z) + '$ ✓'] };
+        'Проверка через одну единицу: $' + fx(x) + '÷' + a + '=' + fx(u) + '$ ' + (uT === 'g' ? 'г' : uT) + ' на единицу, и $' + c + '×' + fx(u) + '=' + fx(z) + '$ ✓'] };
     }
     /* vi 3: which calculation gives a — the cross product */
     const k = r.pick([2, 3, 4, 5, 1.5, 2.5]), m = r.pick([2, 3, 4, 5, 6].filter(x => x !== k));
@@ -20634,7 +20635,7 @@ topic({ id: 'st.moyenne-ponderee', ch: 'st', lvl: 2, calc: false, variants: 4,
         buts: [`Le tableau ci-dessous donne le nombre de buts marqués par une équipe de football lors des ${N0} matchs de sa saison. Calculer le nombre moyen de buts par match.`, `В таблице — сколько голов забивала футбольная команда в ${N0} матчах сезона. Вычисли среднее число голов за матч.`],
         notes: [`Le tableau ci-dessous donne les notes obtenues par les ${N0} élèves d'une classe à un contrôle. Calculer la note moyenne de la classe.`, `В таблице — оценки ${staGen(N0, 'ученика', 'учеников')} класса за контрольную. Вычисли средний балл класса.`],
         pointures: [`Le tableau ci-dessous donne la pointure des ${N0} élèves d'une classe de 3e. Calculer la pointure moyenne de ces élèves. Arrondir au dixième.`, `В таблице — размер обуви ${staGen(N0, 'ученика', 'учеников')} класса 3e. Вычисли средний размер обуви. Округли до десятых.`],
-        trajet: [`On a demandé aux ${N0} élèves d'une classe combien de minutes ils mettent pour venir au collège. Les réponses sont données dans le tableau ci-dessous. Calculer le temps de trajet moyen. Arrondir au dixième.`, `Ученикам класса (всего их ${N0}) задали вопрос: сколько минут они добираются до колледжа? Ответы — в таблице. Вычисли среднее время в пути. Округли до десятых.`]
+        trajet: [`On a demandé aux ${N0} élèves d'une classe combien de minutes ils mettent pour venir au collège. Les réponses sont données dans le tableau ci-dessous. Calculer le temps de trajet moyen. Arrondir au dixième.`, `Ученикам класса (всего их ${N0}) задали вопрос: сколько минут они добираются до коллежа? Ответы — в таблице. Вычисли среднее время в пути. Округли до десятых.`]
       }[C];
       const steps = [
         ['Каждое значение встречается столько раз, сколько указано во второй строке, и столько же раз входит в сумму. Поэтому сумма всех ' + N0 + ' значений — это сумма произведений «значение × количество»:', vals.map((v, i) => v + '*' + e[i]).join('+') + '=' + S],
@@ -20741,7 +20742,7 @@ topic({ id: 'st.mediane', ch: 'st', lvl: 1, calc: false, variants: 3,
         : [`Voici les notes obtenues par ${n} élèves à un contrôle : ${staSF(a)}. Déterminer la note médiane.`, `Вот оценки ${n} учеников за контрольную: ${staSR(a)}. Найди медианную оценку.`],
       temp: [`On a relevé la température minimale à ${V[0]} pendant les ${STA_NUM_FR[n]} premiers jours de ${mois[0]} : ${staSF(a, '°C')}. Déterminer la médiane de cette série.`, `Минимальная температура в ${V[1]} в первые ${STA_NUM_RU[n]} дней ${mois[1]}: ${staSR(a, '°C')}. Найди медиану этого ряда.`],
       serie: n % 2 ? [`Déterminer la médiane de la série : ${staSF(a)}.`, `Найди медиану ряда: ${staSR(a)}.`] : [`On considère la série : ${staSF(a)}. Déterminer sa médiane.`, `Дан ряд: ${staSR(a)}. Найди его медиану.`],
-      temps: [`Voici le temps de trajet, en minutes, de ${n} élèves pour venir au collège : ${staSF(a)}. Déterminer la médiane de cette série.`, `Вот сколько минут ${n} учеников добираются до колледжа: ${staSR(a)}. Найди медиану этого ряда.`]
+      temps: [`Voici le temps de trajet, en minutes, de ${n} élèves pour venir au collège : ${staSF(a)}. Déterminer la médiane de cette série.`, `Вот сколько минут ${n} учеников добираются до коллежа: ${staSR(a)}. Найди медиану этого ряда.`]
     }[ctx];
     if (vi < 2) return { q: staL(QN[0], QN[1]), ans: N(fx(med), u ? { unit: u } : {}), sol: st };
     /* QCM: the classic mistakes */
@@ -20817,7 +20818,7 @@ topic({ id: 'st.mediane-tableau', ch: 'st', lvl: 2, calc: false, variants: 4,
       const C = r.pick([
         { fr: "les salaires mensuels des employés d'une entreprise", ru: 'месячных зарплат сотрудников компании', v: r.ri(18, 26) * 100, u: '€', who: ['des employés', 'сотрудников'], verb: ['gagnent', 'получают'],
           moy: ['Le salaire moyen est égal à', 'Средняя зарплата равна'], ext: ["L'écart entre le salaire le plus élevé et le salaire le plus bas est de", 'Разница между самой высокой и самой низкой зарплатой равна'] },
-        { fr: "les temps de trajet des élèves d'un collège", ru: 'времени в пути учеников колледжа', v: r.ri(15, 35), u: 'min', uR: 'мин', who: ['des élèves', 'учеников'], verb: ['mettent', 'тратят на дорогу'],
+        { fr: "les temps de trajet des élèves d'un collège", ru: 'времени в пути учеников коллежа', v: r.ri(15, 35), u: 'min', uR: 'мин', who: ['des élèves', 'учеников'], verb: ['mettent', 'тратят на дорогу'],
           moy: ['Le temps de trajet moyen est égal à', 'Среднее время в пути равно'], ext: ["L'écart entre le trajet le plus long et le trajet le plus court est de", 'Разница между самой долгой и самой короткой дорогой равна'] },
         { fr: "les tailles des joueurs d'un club de basket", ru: 'роста игроков баскетбольного клуба', v: r.ri(176, 194), u: 'cm', uR: 'см', who: ['des joueurs', 'игроков'], verb: ['mesurent', 'имеют рост'],
           moy: ['La taille moyenne est égale à', 'Средний рост равен'], ext: ["L'écart entre le joueur le plus grand et le joueur le plus petit est de", 'Разница в росте между самым высоким и самым низким игроком равна'] }]);
@@ -20956,7 +20957,7 @@ topic({ id: 'st.effectifs-frequences', ch: 'st', lvl: 1, calc: false, variants: 
       const cat = [['à pied', 'пешком', 'À pied'], ['à vélo', 'на велосипеде', 'Vélo'], ['en bus', 'на автобусе', 'Bus'], ['en voiture', 'на машине', 'Voiture']];
       const grp = T === 50 ? ['aux 50 élèves de deux classes de 3e', 'Ученикам двух классов 3e (всего их 50)'] : [`aux ${T} élèves d'une classe`, `Ученикам класса (всего их ${T})`];
       return { q: staL(`On a demandé ${grp[0]} comment ils viennent au collège. Les résultats sont donnés dans le tableau ci-dessous. Quelle est la fréquence, en pourcentage, des élèves qui viennent ${cat[j][0]} ?`,
-        `${grp[1]} задали вопрос, как они добираются до колледжа. Результаты — в таблице. Какова частота (в процентах) учеников, которые добираются ${cat[j][1]}?`),
+        `${grp[1]} задали вопрос, как они добираются до коллежа. Результаты — в таблице. Какова частота (в процентах) учеников, которые добираются ${cat[j][1]}?`),
         fig: staTab([['Moyen de transport'].concat(cat.map(c => c[2])), ['Effectif'].concat(e)]), ans: N(fx(p), { unit: '%' }), sol: [
           ['Частота = количество ÷ общее количество. Всего учеников:', e.join('+') + '=' + T],
           ['Частота:', e[j] + '/' + T + '=' + fx(e[j] / T)],
@@ -20969,8 +20970,8 @@ topic({ id: 'st.effectifs-frequences', ch: 'st', lvl: 1, calc: false, variants: 
       const part = T * fr0[0] / fr0[1], f = fr0[0] / fr0[1], ans = neg ? T - part : part;
       let Q, M;
       if (form === 'pct') {
-        Q = T >= 100 ? [`Dans un collège de ${T} élèves, ${nf(100 * f)} % des élèves participent à un concours de mathématiques. Combien d'élèves ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `В колледже ${staNum(T, 'ученик', 'ученика', 'учеников')}, ${nf(100 * f)} % из них участвуют в математическом конкурсе. Сколько учеников ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`]
-          : [`Parmi les ${T} élèves de 3e d'un collège, ${nf(100 * f)} % participent à un concours de mathématiques. Combien d'élèves de 3e ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `Среди ${staGen(T, 'ученика', 'учеников')} 3e колледжа ${nf(100 * f)} % участвуют в математическом конкурсе. Сколько учеников 3e ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`];
+        Q = T >= 100 ? [`Dans un collège de ${T} élèves, ${nf(100 * f)} % des élèves participent à un concours de mathématiques. Combien d'élèves ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `В коллеже ${staNum(T, 'ученик', 'ученика', 'учеников')}, ${nf(100 * f)} % из них участвуют в математическом конкурсе. Сколько учеников ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`]
+          : [`Parmi les ${T} élèves de 3e d'un collège, ${nf(100 * f)} % participent à un concours de mathématiques. Combien d'élèves de 3e ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `Среди ${staGen(T, 'ученика', 'учеников')} 3e коллежа ${nf(100 * f)} % участвуют в математическом конкурсе. Сколько учеников 3e ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`];
         M = T + '*' + fx(100 * f) + '/100=' + part;
       } else if (form === 'frac') {
         Q = [`Dans une classe de ${T} élèves, les ${staFt(fr0[0], fr0[1])} des élèves déjeunent à la cantine. Combien d'élèves ${neg ? 'ne déjeunent pas' : 'déjeunent'} à la cantine ?`, `В классе ${staNum(T, 'ученик', 'ученика', 'учеников')}, ${staFt(fr0[0], fr0[1])} из них обедают в столовой. Сколько учеников ${neg ? 'не обедают' : 'обедают'} в столовой?`];
@@ -21028,7 +21029,7 @@ topic({ id: 'st.diagrammes', ch: 'st', lvl: 1, calc: false, variants: 5,
       let e = [];
       do { e = sp.map(() => r.ri(2, 11)); } while (new Set(e).size < 4);
       const T = staSum(e), fig = staBars(sp.map(s => s[0]), e, { xt: 'Sport pratiqué' });
-      const intro = ['Le diagramme en barres ci-dessous donne le sport pratiqué par les élèves inscrits à l\'association sportive d\'un collège (un seul sport par élève).', 'На столбчатой диаграмме — каким спортом занимаются ученики спортивной секции колледжа (каждый — одним видом).'];
+      const intro = ['Le diagramme en barres ci-dessous donne le sport pratiqué par les élèves inscrits à l\'association sportive d\'un collège (un seul sport par élève).', 'На столбчатой диаграмме — каким спортом занимаются ученики спортивной секции коллежа (каждый — одним видом).'];
       if (vi === 0) {
         const j = r.ri(0, 4);
         return { q: staL(intro[0] + ` Combien d'élèves pratiquent ${sp[j][1]} ?`, intro[1] + ` Сколько учеников занимаются ${sp[j][2]}?`), fig, ans: N(e[j]), sol: ['Находим столбик «' + sp[j][0] + '» и ведём взгляд от его верха горизонтально к вертикальной оси.', 'Верх столбика — на уровне ' + e[j] + '.'] };
@@ -21066,13 +21067,13 @@ topic({ id: 'st.diagrammes', ch: 'st', lvl: 1, calc: false, variants: 5,
       const hide = kind === 'missing';
       const rows = [['', cats[0][0], cats[1][0], cats[2][0], 'Total'], ['Filles'].concat(a.map((x, i) => (hide && i === j ? '?' : x)), [nF]), ['Garçons'].concat(b, [nG]), ['Total'].concat(c, [T])];
       const fig = tbl(rows.map(rw => rw.map(x => (typeof x === 'number' ? nf(x) : x))), 'side');
-      const intro = [`Le tableau ci-dessous donne la répartition des ${T} élèves de 3e d'un collège selon leur moyen de transport pour venir au collège.`, `В таблице — как ${T} учеников 3e колледжа добираются до колледжа: отдельно девочки («Filles») и мальчики («Garçons»), в строке и столбце «Total» — суммы.`];
+      const intro = [`Le tableau ci-dessous donne la répartition des ${T} élèves de 3e d'un collège selon leur moyen de transport pour venir au collège.`, `В таблице — как ${T} учеников 3e коллежа добираются до коллежа: отдельно девочки («Filles») и мальчики («Garçons»), в строке и столбце «Total» — суммы.`];
       if (kind === 'missing') return { q: staL(intro[0] + ` Combien de filles viennent au collège ${cats[j][1]} ?`, intro[1] + ` Сколько девочек добираются ${cats[j][2]}?`), fig, ans: N(a[j]), sol: [
         'Число девочек, которые добираются ' + cats[j][2] + ', стоит на пересечении строки «Filles» и столбца «' + cats[j][0] + '» — его закрыли знаком «?». Найти его можно двумя способами.',
         ['По строке «Filles»: всего девочек ' + nF + ', вычитаем девочек в двух других столбцах:', nF + '-' + a.filter((x, i) => i !== j).join('-') + '=' + a[j]],
         ['Или по столбцу «' + cats[j][0] + '»: всего ' + staNum(c[j], 'ученик', 'ученика', 'учеников') + ', из них мальчиков ' + b[j] + ':', c[j] + '-' + b[j] + '=' + a[j]],
         'Оба способа дают одно и то же — так можно себя проверить.'] };
-      if (kind === 'pct') return { q: staL(intro[0] + ` Quel pourcentage des élèves de 3e vient au collège ${cats[j][1]} ?`, intro[1] + ` Какой процент учеников 3e добирается до колледжа ${cats[j][2]}?`), fig, ans: N(c[j] * 100 / T, { unit: '%' }), sol: [
+      if (kind === 'pct') return { q: staL(intro[0] + ` Quel pourcentage des élèves de 3e vient au collège ${cats[j][1]} ?`, intro[1] + ` Какой процент учеников 3e добирается до коллежа ${cats[j][2]}?`), fig, ans: N(c[j] * 100 / T, { unit: '%' }), sol: [
         'Нужны все ученики, которые добираются ' + cats[j][2] + ', — и девочки, и мальчики: это строка «Total», столбец «' + cats[j][0] + '»: ' + c[j] + '. Всего учеников — ' + T + ' (клетка «Total» × «Total»).',
         ['Доля этих учеников:', c[j] + '/' + T + '=' + fx(c[j] / T)],
         ['В процентах (процент — сотая доля):', fx(c[j] / T) + '*100=' + fx(c[j] * 100 / T), '%'],
@@ -21089,8 +21090,8 @@ topic({ id: 'st.diagrammes', ch: 'st', lvl: 1, calc: false, variants: 5,
     let e = [];
     do { e = [r.ri(1, 6), r.ri(3, 11), r.ri(3, 12), r.ri(2, 10), r.ri(1, 6)]; } while (new Set(e).size < 4);
     const fig = staBars(null, e, { bounds: b, xt: C === 'taille' ? 'Taille (cm)' : 'Temps de trajet (min)', label: 'histogramme' });
-    const intro = C === 'taille' ? ['L\'histogramme ci-dessous donne la répartition des tailles des élèves de 3e d\'un collège.', 'Гистограмма показывает распределение роста учеников 3e колледжа.']
-      : ['L\'histogramme ci-dessous donne la répartition des temps de trajet entre le domicile et le collège des élèves d\'une classe.', 'Гистограмма показывает, сколько времени ученики класса тратят на дорогу от дома до колледжа.'];
+    const intro = C === 'taille' ? ['L\'histogramme ci-dessous donne la répartition des tailles des élèves de 3e d\'un collège.', 'Гистограмма показывает распределение роста учеников 3e коллежа.']
+      : ['L\'histogramme ci-dessous donne la répartition des temps de trajet entre le domicile et le collège des élèves d\'une classe.', 'Гистограмма показывает, сколько времени ученики класса тратят на дорогу от дома до коллежа.'];
     const t = r.pick(['in', 'in', 'up', 'down']), k = r.ri(1, 3);
     let Q, ans, st;
     if (t === 'in') {
@@ -21128,14 +21129,14 @@ topic({ id: 'st.diagramme-circulaire', ch: 'st', lvl: 2, calc: false, variants: 
     if (vi === 1) {   /* angle ↔ percentage */
       const p = r.pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 60, 65, 70]), dg = 3.6 * p, j = r.ri(0, 3);
       if (r() < 0.5) return { q: staL(`Sur un diagramme circulaire représentant les moyens de transport des élèves d'un collège, le secteur « ${tr[j][0]} » mesure ${fx(dg)}°. Quel pourcentage des élèves vient ${tr[j][1]} ?`,
-        `На круговой диаграмме, показывающей, как ученики колледжа добираются до него, сектор «${tr[j][0]}» имеет угол ${fx(dg)}°. Какой процент учеников добирается ${tr[j][2]}?`),
+        `На круговой диаграмме, показывающей, как ученики коллежа добираются до него, сектор «${tr[j][0]}» имеет угол ${fx(dg)}°. Какой процент учеников добирается ${tr[j][2]}?`),
         ans: N(p, { unit: '%' }), sol: [
           'Весь круг (360°) — это 100 % учеников. Доля сектора = его угол ÷ 360°.',
           ['Доля:', fx(dg) + '/360=' + fx(p / 100)],
           ['В процентах:', fx(p / 100) + '*100=' + p, '%'],
           'Удобный способ: 1 % — это 360° ÷ 100 = 3,6°, и ' + nf(dg) + ' ÷ 3,6 = ' + p + '.'] };
       return { q: staL(`Dans un collège, ${p} % des élèves viennent ${tr[j][1]}. On représente la répartition des moyens de transport par un diagramme circulaire. Quelle est la mesure, en degrés, de l'angle du secteur « ${tr[j][0]} » ?`,
-        `В колледже ${p} % учеников добираются ${tr[j][2]}. Распределение способов изображают круговой диаграммой. Какой угол (в градусах) у сектора «${tr[j][0]}»?`),
+        `В коллеже ${p} % учеников добираются ${tr[j][2]}. Распределение способов изображают круговой диаграммой. Какой угол (в градусах) у сектора «${tr[j][0]}»?`),
         ans: N(fx(dg), { unit: '°' }), sol: [
           '100 % учеников — это весь круг, 360°. Сектор занимает такую же долю круга, какую долю составляют эти ученики.',
           ['Угол:', p + '/100*360=' + fx(dg), '°'],
@@ -21157,7 +21158,7 @@ topic({ id: 'st.diagramme-circulaire', ch: 'st', lvl: 2, calc: false, variants: 
     const niv = r.pick(['5e', '4e', '3e']);
     const CX = r.pick([
       { lg: [['Anglais', 'английский'], ['Espagnol', 'испанский'], ['Allemand', 'немецкий']], h: 'Langue étudiée', fr: 'quelle langue vivante ils étudient', ru: 'какой иностранный язык они изучают' },
-      { lg: [['À pied', 'пешком'], ['Vélo', 'велосипед'], ['Bus', 'автобус']], h: 'Moyen de transport', fr: 'comment ils viennent au collège', ru: 'как они добираются до колледжа' },
+      { lg: [['À pied', 'пешком'], ['Vélo', 'велосипед'], ['Bus', 'автобус']], h: 'Moyen de transport', fr: 'comment ils viennent au collège', ru: 'как они добираются до коллежа' },
       { lg: [['Football', 'футбол'], ['Basket', 'баскетбол'], ['Natation', 'плавание']], h: 'Sport préféré', fr: 'quel est leur sport préféré', ru: 'какой у них любимый вид спорта' }]);
     const lg = CX.lg;
     const TR = [[6, 3, 3], [3, 6, 3], [3, 3, 6], [6, 4, 2], [6, 2, 4], [4, 6, 2], [2, 6, 4], [4, 2, 6], [2, 4, 6], [8, 2, 2], [2, 8, 2], [2, 2, 8], [4, 4, 4], [5, 4, 3], [3, 4, 5], [7, 3, 2]];
@@ -25548,6 +25549,7 @@ function renderPractice(fresh) {
   on('bSol', showSolution); on('bStep', stepSolution);
   on('bAll', () => { P.step = solN(it); renderPractice(); });
   on('bNext', () => newQuestion());
+  on('bTip', () => { P.tipAll = true; renderPractice(); });
   on('bKb', () => { if ($('#kb').hidden) openField($('#f0'), true, true); else { KB_OFF = true; hideKb(); } });
   wireExtra($('#qcard'), it, P, 'p', () => renderPractice());
   on('bReport', () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k])));
@@ -25656,11 +25658,13 @@ function nextBox(t) {
       : '<a class="btn small" href="#/prog">' + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
 /* one-time hints: shown until the student has used the thing they describe (or has seen the hint on five tasks).
-   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить». */
+   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить».
+   Whole — only the first time; on the next tasks it is one line of the same text, a tap opens it (P.tipAll). */
 function tipHtml(k, text) {
   if (DB.tips[k] && !(P && P.tip === k)) return '';
-  if (P && P.tip !== k) { P.tip = k; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
-  return '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
+  if (P && P.tip !== k) { P.tip = k; P.tipAll = !DB.tips[k + 'N']; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; saveSoon(); if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
+  return P && !P.tipAll ? '<button type="button" class="newtip one" id="bTip" aria-expanded="false" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></button>'
+    : '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
 }
 function tipOff(k) { if (!DB || DB.tips[k]) return; DB.tips[k] = 1; saveSoon(); }
 /* on a computer the cursor goes straight into the answer field */
@@ -27568,7 +27572,7 @@ async function updManual() {
 /* The student's screen: the address says which one it is, the rest is what the address does not know — the very same task with its answer,
    the steps open, «Перевод», the search, the sheet being chosen for printing. restore gets what the previous version kept: what is unknown is skipped. */
 const itSum = it => fnv32(JSON.stringify(it));
-const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
+const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'tipAll', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
 window.appScreen = {
   save() {
     const h = location.hash, s = { who: DB ? DB.id : null, hash: h };

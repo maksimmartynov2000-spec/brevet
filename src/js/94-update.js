@@ -102,7 +102,7 @@ async function updManual() {
 /* The student's screen: the address says which one it is, the rest is what the address does not know — the very same task with its answer,
    the steps open, «Перевод», the search, the sheet being chosen for printing. restore gets what the previous version kept: what is unknown is skipped. */
 const itSum = it => fnv32(JSON.stringify(it));
-const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
+const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'tipAll', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
 window.appScreen = {
   save() {
     const h = location.hash, s = { who: DB ? DB.id : null, hash: h };
