@@ -44,8 +44,8 @@ const wantDev = (i) => !DEVN || DEVN.split(',').includes(String(i));
 /* the whole check: the parts run side by side, each in its own process with its own copy of the site */
 if (!ONLY) {
   const { spawn } = require('child_process');
-  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['screens'], ['cloud']]
-    .filter((j) => !QUICK || !['all', 'narrow'].includes(j[0]));
+  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['screens'], ['cloud'], ['polish'], ['lines', '0'], ['lines', '1'], ['lines', '2']]
+    .filter((j) => !QUICK || !['all', 'narrow', 'lines'].includes(j[0]));
   const t0 = Date.now(), bad = []; let k = 0;
   const next = () => new Promise((res) => {
     const j = jobs[k++]; if (!j) return res();
@@ -951,6 +951,7 @@ const textSizes = (page) => page.evaluate(() => {
   const more = require('./check-update');
   for (const k of ['files', 'saves', 'upd', 'screens', 'from5', 'cloud']) if (want(k)) await more[k]({ ok, browser, PAGE: SRC, WORK, textSizes });
 
+  { const PL = require('./check-polish'); for (const k of ['polish', 'lines']) if (want(k)) await PL[k]({ ok, browser, url, wantDev }); }
   if (want('offline')) {
     console.log('Без интернета:');
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } });

@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·2da823d6">
-<meta name="app-version" content="17">
+<meta name="app-build" content="2026-12-24·88497bed">
+<meta name="app-version" content="18">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
@@ -89,18 +89,21 @@ html.isroot .page{max-width:720px}
 @media (min-width:960px) and (orientation:landscape){.page{max-width:1240px}}
 .appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;min-height:56px;padding:calc(6px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));background:var(--paper);border-bottom:1px solid transparent;transition:border-color .2s}
 .appbar.sc{border-bottom-color:var(--line)}
-.ab-back{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--accent-ink);margin-left:-4px;margin-right:6px;cursor:pointer;flex:0 0 auto}
+.ab-back{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--accent-ink);margin-left:-4px;margin-right:2px;cursor:pointer;flex:0 0 auto}
 .ab-back .ico{width:22px;height:22px;stroke-width:2}
 .ab-back:active{background:var(--accent-soft)}
 .ab-title{flex:1;min-width:0;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.isroot .ab-title{font-family:var(--f-display);font-weight:600;font-size:25px;letter-spacing:-.005em}
 .tools{display:flex;gap:8px;align-items:center}
 .appbar .tools{gap:6px;flex:0 0 auto}
-.tgl{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;font-size:15px;font-weight:500;cursor:pointer;min-height:40px;color:var(--muted)}
+.tgl{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px;color:var(--muted)}
 .tgl[aria-pressed="true"]{border-color:var(--accent-ink);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
-.tgl.ic{width:40px;padding:0;display:grid;place-items:center;color:var(--muted)}
+.tgl.ic{width:44px;padding:0;display:grid;place-items:center;color:var(--muted)}
 .tgl.ic[aria-pressed="true"]{color:var(--accent-ink)}
 .tgl .sm{display:none}
+/* pressed, «Перевод» is bolder: its width is kept for that from the start, or a long name of a topic would jump to a second line */
+.appbar #tTr{flex-direction:column}
+#tTr::after{content:"Перевод";font-weight:600;height:0;overflow:hidden;visibility:hidden}
 @media (max-width:370px){html.isroot .ab-title{font-size:22px}.appbar #tKb{display:none}}
 /* bottom bar: flat, attached to the edge */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,150px));justify-content:center;padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));background:var(--card);border-top:1px solid var(--line)}
@@ -129,7 +132,7 @@ details.syn summary{cursor:pointer;color:var(--accent-ink);font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 16px;min-height:46px;cursor:pointer;touch-action:manipulation}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--accent-ink);padding-inline:8px}
-.btn.small{min-height:38px;padding:6px 12px;font-size:15px;border-radius:9px}
+.btn.small{min-height:44px;padding:6px 12px;font-size:15px;border-radius:9px}
 .btn.wide{width:100%}
 .btn.danger{color:var(--bad);border-color:var(--bad-soft)}
 .btn:disabled,.btn[disabled]{opacity:.45;cursor:default}
@@ -193,9 +196,10 @@ b.ext{display:inline-block;font-size:10.5px;font-weight:600;line-height:1;paddin
 .theory p{margin:6px 0}
 .theory .ex{background:var(--chip);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;display:flex;flex-direction:column;gap:9px}
 .theory .ex>div{line-height:1.2}
-.theory details{border-top:1px solid var(--line);padding:10px 0}
+.theory details{border-top:1px solid var(--line)}
+.theory details[open]{padding-bottom:10px}
 .theory details:first-of-type{border-top:0}
-.theory summary{cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:17.5px}
+.theory summary{padding:10px 0;min-height:44px;cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:17.5px}
 .rublk{color:var(--muted);font-size:16px;border-left:2px solid var(--line);padding:2px 0 2px 10px;margin-top:4px}
 .steps{margin:4px 0 8px;padding-left:22px;color:var(--muted)}
 .steps li{margin:2px 0}
@@ -257,7 +261,7 @@ textarea.inp{resize:vertical;font-size:17px;line-height:1.4;font-weight:400}
 .unitrow .inp.uinp{flex:0 0 7.5em;width:7.5em;min-width:0;text-align:center}
 .uchips{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 0 2px;scrollbar-width:none}
 .uchips::-webkit-scrollbar{display:none}
-.uchip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 12px;font-size:15px;font-weight:500;min-height:36px;cursor:pointer;white-space:nowrap}
+.uchip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 12px;font-size:15px;font-weight:500;min-height:44px;cursor:pointer;white-space:nowrap}
 .uchip.on{border-color:var(--accent-ink);background:var(--accent-soft);color:var(--accent-ink)}
 .nextbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
 .nextbox.hot{border-color:var(--ok);background:var(--ok-soft)}
@@ -291,6 +295,7 @@ textarea.inp{resize:vertical;font-size:17px;line-height:1.4;font-weight:400}
 .gr .bn{font-size:12.5px;fill:var(--ink)}
 .sol .svgw{margin:6px 0 2px}
 .newtip{display:flex;gap:8px;align-items:flex-start;background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:8px 11px;margin:0 0 10px;font-size:14.5px;line-height:1.4}.newtip svg{flex:0 0 auto;width:18px;height:18px;margin-top:1px;color:var(--accent-ink)}
+.newtip.one{width:100%;min-height:44px;border:0;align-items:center;text-align:left;font-family:inherit;cursor:pointer}.newtip.one span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;line-height:1.55;max-width:300px}.rcp b{font-family:var(--f-display)}
 .hw{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;background:var(--chip);font-style:italic;line-height:1.45}
 .hw p{margin:2px 0}.hw .hwh{font-style:normal;font-weight:600;color:var(--muted);font-size:13px;margin-top:6px}
@@ -328,7 +333,7 @@ table.pblk tr.pr td{background:var(--warn-soft)}
 .k.w2{grid-column:span 2;font-family:var(--f-body);font-size:15px}
 .k.go{background:var(--accent);color:var(--on-accent);font-weight:600;font-family:var(--f-body);white-space:nowrap;overflow:hidden}
 .k:active{filter:brightness(.94)}
-@media (max-width:420px){.k{font-size:18px;min-height:43px}.kb .in{gap:4px}}
+@media (max-width:420px){.k{font-size:18px;min-height:44px}.kb .in{gap:4px}}
 .k.go{font-size:17px;padding:0 6px}
 @media (max-width:420px){.k.go{font-size:16px}}
 
@@ -445,6 +450,7 @@ button.count{width:100%;text-align:left;cursor:pointer;font:inherit;color:inheri
 .rcard.late{border-color:var(--accent-ink);background:var(--accent-soft)}
 .rcard.sent .lic{background:var(--ok-soft);color:var(--ok)}
 .guide{border-color:var(--accent-ink);background:var(--accent-soft)}
+.gsteps .ico{display:inline-block;vertical-align:-5px}
 .gsteps{margin:6px 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 .planex{margin-top:8px;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-weight:600}
 .planwarn{margin-top:10px;background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.4}
@@ -626,7 +632,7 @@ body{font-size:19px}
 .bi>.l-ru{visibility:hidden}
 html.tr .bi>.l-fr{visibility:hidden}
 html.tr .bi>.l-ru{visibility:visible}
-.appbar .tgl{height:40px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.appbar .tgl{height:44px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 /* question */
 .q .instr{font-size:19px;line-height:1.5}
 .qtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -686,7 +692,8 @@ details.rv .sol{margin-top:8px}
 .ordit{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;font-size:16.5px;cursor:pointer;min-height:48px}
 .ordit .l{flex:0 0 26px;height:26px;border-radius:6px;display:grid;place-items:center;font-size:13.5px;font-weight:600;background:var(--accent);color:var(--on-accent)}
 /* a long formula in a step may break after «=» or a sign (on a small phone it would be wider than the screen) */
-.ordit .nw{white-space:normal}
+.ordit .nw{white-space:normal}.ordit .nw.eq{white-space:nowrap}
+@media (max-width:340px){.opt .nw:not(.eq){white-space:normal}}
 .ordit.on{border-color:var(--accent-ink);background:var(--accent-soft)}
 .ordit.right{border-color:var(--ok);background:var(--ok-soft)}.ordit.right .l{background:var(--ok)}
 .ordit.wrong{border-color:var(--bad);background:var(--bad-soft)}.ordit.wrong .l{background:var(--bad)}
@@ -697,9 +704,11 @@ details.rv .sol{margin-top:8px}
 .pctx{font-size:18px;line-height:1.5}
 .pq{border-left:3px solid var(--accent-soft)}
 /* tests */
-.exhead{position:sticky;top:var(--ab-h);z-index:6}
-.exrowtop{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.exhead p{margin:6px 0 0;font-size:15px}
+.exhead{position:sticky;top:var(--ab-h);z-index:6;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 6px 5px 16px;min-height:46px}
+.exhead.still{position:static}
+.exhead>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-display);font-size:18px}
+.exhead .tmr{font-size:21px;padding:2px 10px}
+.exnote p{margin:6px 0 0;font-size:15px}
 .tmr{font-family:var(--f-display);font-weight:600;font-size:26px;font-variant-numeric:tabular-nums lining-nums;color:var(--accent-ink);background:var(--accent-soft);border-radius:10px;padding:4px 12px;flex:0 0 auto}
 .tmr.low{color:var(--bad);background:var(--bad-soft)}
 .exfoot{padding:10px 12px}
@@ -797,7 +806,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .autoh .instr .bi{width:100%}
 .autoh .lic{width:34px;height:34px;border-radius:8px}
 .autot{display:flex;flex-wrap:wrap;gap:6px}
-.tlink{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14.5px;text-decoration:none;color:inherit;background:var(--card);min-height:36px}
+.tlink{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:14.5px;text-decoration:none;color:inherit;background:var(--card);min-height:44px}
 .tlink .dots i{width:7px;height:7px}
 .hero #pq{margin-top:2px}
 
@@ -919,7 +928,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .xls{display:inline-block;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;vertical-align:top;font-variant-numeric:tabular-nums}
 .xbar{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--chip);padding:4px 6px;font-size:15px;min-width:0}
 .xnm{font-family:var(--f-mono);font-weight:600;min-width:2.6em;text-align:center;padding:2px 6px;border-radius:5px;background:var(--card);border:1px solid var(--line);font-size:14.5px}
-.xfx{font-style:italic;font-family:var(--f-display);color:var(--muted);padding:0 2px}
+.xfx{flex:0 0 auto;white-space:nowrap;font-style:italic;font-family:var(--f-display);color:var(--muted);padding:0 2px}
 .xfm{font-family:var(--f-mono);overflow-wrap:anywhere;font-size:14.5px}
 .xls .xgrid{border-radius:0 0 8px 8px}
 .xls:not(:has(.xbar)) .xgrid{border-radius:8px}
@@ -954,7 +963,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .xmsg:empty{padding:0;min-height:0}
 .xmsg .err,.stmsg .err{color:var(--bad)}
 .xsc{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
-.xsc .xgrid{border-radius:0 0 10px 10px}
+.xsc .xgrid{border-radius:0 0 10px 10px;width:100%}      /* never narrower than the line of formulas above it */
 .xgrid.live td{cursor:pointer;height:38px;min-width:52px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .xgrid.live td.lk{background:color-mix(in srgb,var(--chip) 55%,var(--card))}
 .xgrid.live td.ed{background:var(--card)}
@@ -1030,13 +1039,13 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .sghost{position:fixed;z-index:80;pointer-events:none;opacity:.92;transform:rotate(-1.5deg);box-shadow:var(--shadow-up)}
 .sxed.sdel .sxs{outline:2px dashed var(--bad);outline-offset:2px}
 .sxt{display:flex;flex-wrap:wrap;gap:6px}
-.sxt .btn{min-height:40px;padding:6px 11px}
+.sxt .btn{min-height:44px;padding:6px 11px}
 .sxt .btn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .sxt .btn .ico{width:18px;height:18px}
 .sxp{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
 .spt{display:flex;gap:2px;overflow-x:auto;padding:6px;border-bottom:1px solid var(--line);scrollbar-width:none;background:var(--chip)}
 .spt::-webkit-scrollbar{display:none}
-.spt button{display:flex;align-items:center;gap:6px;flex:0 0 auto;border:0;background:transparent;padding:8px 10px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;min-height:40px;color:var(--ink)}
+.spt button{display:flex;align-items:center;gap:6px;flex:0 0 auto;border:0;background:transparent;padding:8px 10px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;min-height:44px;color:var(--ink)}
 .spt button i{width:12px;height:12px;border-radius:50%;background:var(--c);border:1px solid var(--d)}
 .spt button.on{background:var(--card);box-shadow:0 0 0 1px var(--line);font-weight:600}
 .spb{display:flex;flex-wrap:wrap;gap:8px;padding:10px;align-items:flex-start}
@@ -1068,11 +1077,11 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .stinfo b{color:var(--ink);font-weight:600}
 .stlap:not(:empty){color:var(--warn);font-weight:600}
 .stctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
-.stctl .btn{min-height:40px;padding:6px 12px}
+.stctl .btn{min-height:44px;padding:6px 12px}
 .stctl .sflag{width:17px;height:19px}
 .stctl .btn.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 40%,transparent)}
 .sspd{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.sspd button{border:0;background:var(--card);font-size:13.5px;padding:6px 9px;min-height:38px;cursor:pointer;color:var(--ink)}
+.sspd button{border:0;background:var(--card);font-size:13.5px;padding:6px 9px;min-height:44px;cursor:pointer;color:var(--ink)}
 .sspd button+button{border-left:1px solid var(--line)}
 .sspd button.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
 .stmsg{font-size:14.5px;text-align:center;color:var(--muted);min-height:1.2em}
@@ -1093,7 +1102,7 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:22px;border:0;background:var(--chip);cursor:pointer}
 .iconbtn .ico{width:20px;height:20px}
 .schips{display:flex;flex-wrap:wrap;gap:8px}
-.schip{background:var(--c,#999);border:1px solid var(--d,#777);color:#fff;border-radius:16px;padding:6px 12px;font-size:15px;min-height:40px;cursor:pointer;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
+.schip{background:var(--c,#999);border:1px solid var(--d,#777);color:#fff;border-radius:16px;padding:6px 12px;font-size:15px;min-height:44px;cursor:pointer;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif}
 .scolb{width:44px;height:44px;border-radius:22px;border:2px solid var(--line);cursor:pointer}
 .sval{display:flex;gap:8px}
 .sval .inp{flex:1 1 auto;min-width:0}
@@ -1112,7 +1121,9 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .lcstep{display:flex;flex-direction:column;gap:12px}
 .lctx p{margin:0 0 8px;font-size:16.5px;line-height:1.5}
 .lctx p:last-child{margin-bottom:0}
-.lcnav{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:2px 0 14px}
+.dockr.lcnav{align-items:center;gap:14px}
+.lcnav .muted{flex:0 0 auto;font-size:15.5px;font-variant-numeric:tabular-nums}
+.dock:empty{display:none}
 .lcend{margin-bottom:14px}
 .xtra{margin-top:10px}
 .xtra .btn.on{background:var(--accent-soft);border-color:var(--accent-ink);color:var(--accent-ink)}
@@ -1146,7 +1157,7 @@ html.kbon:has(#dock) .kb{border-top:0;padding-top:2px}
 .dock>*{width:100%;max-width:760px;margin:0 auto}
 #fb:empty{display:none}
 .dockt{display:flex;align-items:center;gap:6px;min-height:36px}
-.tl{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent-ink);font-weight:600;font-size:15.5px;min-height:40px;padding:0 8px;border-radius:9px;cursor:pointer;touch-action:manipulation}
+.tl{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent-ink);font-weight:600;font-size:15.5px;min-height:44px;padding:0 8px;border-radius:9px;cursor:pointer;touch-action:manipulation}
 .tl .ico{width:20px;height:20px}
 .tl:active{background:var(--accent-soft)}
 .tl.kbt{margin-left:auto;color:var(--muted);min-width:44px;justify-content:center}.tl.kbt .ico{width:24px;height:24px}
@@ -1156,6 +1167,8 @@ html.kbon:has(#dock) .kb{border-top:0;padding-top:2px}
 .dockr.fld .btn.big{flex:0 0 auto}
 .dockr .part{flex:1 1 auto;min-width:0;border:0;padding:0;gap:4px;justify-content:flex-end}
 .dockr.fld{align-items:flex-end}
+/* a topic is mastered: three buttons do not fit in one row of a phone — the way on takes the whole width */
+@media (max-width:699px){.dockr.nxt{flex-wrap:wrap}.dockr.nxt .btn{flex:1 1 0}.dockr.nxt .btn.big{flex:1 1 100%;order:-1}}
 .dockr .unitrow{max-width:none}
 .dockr .inp{padding-block:0;height:54px;border-radius:12px;font-size:21px}
 @media (max-width:520px){.dockr.fld:has(.fxrow){flex-wrap:wrap}.dockr.fld:has(.fxrow)>*{flex:1 1 100%}}
@@ -1177,7 +1190,7 @@ html.kbon:has(#dock) .kb{border-top:0;padding-top:2px}
 @keyframes stepin{from{opacity:0;transform:translateY(8px)}}
 .solbox .ansline{background:var(--ok-soft);border-radius:10px;padding:10px 14px}
 .stmt:has(.stick)~.solbox{border-top:0;padding-top:0}
-.figw.stick{position:sticky;top:calc(var(--ab-h) - 1px);z-index:4;background:var(--card);max-width:none;padding:6px 4px 8px;margin:0 -4px;border-bottom:1px solid var(--line)}
+.figw.stick{position:sticky;top:calc(var(--ab-h) - 1px);z-index:4;background:var(--card);width:calc(100% + 8px);max-width:none;padding:6px 4px 8px;margin:0 -4px;border-bottom:1px solid var(--line)}
 .figw.stick>*{max-width:460px}
 .figw.stick svg.fig{max-height:30vh}
 @media (prefers-reduced-motion:reduce){.solst .stp.new{animation:none}}
@@ -3402,14 +3415,34 @@ function rt(s) {
   const p = String(s).split(/(`[^`\n]*`)/);
   return p.length === 1 ? rtMath(s) : p.map((x, i) => (i % 2 ? '<code class="xcode">' + esc(x.slice(1, -1)) + '</code>' : rtMath(x))).join('');
 }
+/* A short equality («EF = 12 mm», «$x$ = 3») and the coordinates of a point («B(−40 ; −80)») are not cut in two lines.
+   Only the way the text is shown changes: the data, the answers and their check never pass here. A long one may still be cut — it must fit in
+   the line of a 320 px phone. A formula is seen here as one sign: \uE000 number \uE001 (LONG — a formula that may itself take two lines). */
+const NW_MAX = 20;
+const NW_SP = '[ \u00a0\u202f]', NW_F = '\uE000\\d+\uE001', NW_UNIT = '(?:mm|cm|dm|dam|hm|km|m|g|kg|mg|t|L|mL|cL|dL|hL|h|min|s|мм|см|дм|км|м|г|кг|л|мл|ч|мин|с)[²³]?(?![\\wÀ-ÿа-яё/])|€|%|°';
+const NW_SIDE = '(?:' + NW_F + '|\\d{1,3}(?:' + NW_SP + '\\d{3})+(?:,\\d+)?|[^\\s=\uE000-\uE002]{1,14})(?:' + NW_SP + '(?:' + NW_UNIT + '))?[.,;:!?)»]*';
+const NW_NUM = '[−-]?[\\wα-ω]{1,5}(?:[.,]\\d+)?';
+const NW_RE = new RegExp('(^|[\\s(«])(' + NW_SIDE + '(?:' + NW_SP + '[=≈]' + NW_SP + NW_SIDE + ')+)|((?:[A-Z](?:&#39;)?)?\\(' + NW_NUM + '(?:' + NW_SP + '?;' + NW_SP + NW_NUM + '){1,2}\\)[.,;:!?]*)', 'g');
 function rtMath(s) {
-  return esc(s).replace(/(\(?)(?:\$\$([^$]+)\$\$|\$([^$]+)\$)((?:[.,;:!?)]|&#39;)*)/g, (m, pre, t, x, post) => {
+  const fs = [], put = (html, len, long) => { fs.push({ html, len }); return long ? '\uE002' + (fs.length - 1) + '\uE001' : '\uE000' + (fs.length - 1) + '\uE001'; };
+  const seen = x => x.replace(/\uE000(\d+)\uE001/g, (m, i) => 'x'.repeat(fs[i].len)).replace(/&#?\w+;/g, "'").length;
+  return rtForm(esc(s), put)
+    .replace(NW_RE, (m, pre, eq, co) => (eq ? pre + (seen(eq) > NW_MAX ? nwChain(eq, seen) : '<span class="nw eq">' + eq + '</span>') : seen(co) > NW_MAX ? m : '<span class="nw eq">' + co + '</span>'))
+    .replace(/[\uE000\uE002](\d+)\uE001/g, (m, i) => fs[i].html);
+}
+/* a long chain «2 ч 30 мин = 5/2 ч = 2,5 ч» goes on in the next line only before «=» */
+const nwChain = (eq, seen) => eq.replace(/([ \u00a0\u202f])([=≈][ \u00a0\u202f](?:(?![ \u00a0\u202f][=≈]).)+)/g, (m, sp, x) => (seen(x) > NW_MAX ? m : ' <span class="nw eq">' + x + '</span>'));
+/* how long a formula looks: the commands of TeX are not seen, a fraction is as wide as its longer part (about a half) */
+const seenLen = x => { const n = unEsc(x).replace(/\\(?:d?frac|widehat|text|times|div|approx|sqrt|mathrm|circ|pi|;|,| )/g, '').replace(/[{}^_$*\s\\]/g, '').length; return /\\d?frac/.test(x) ? Math.ceil(n / 2) : n; };
+function rtForm(s, put) {
+  return s.replace(/(\(?)(?:\$\$([^$]+)\$\$|\$([^$]+)\$)((?:[.,;:!?)]|&#39;)*)/g, (m, pre, t, x, post) => {
     /* a chain «3n × 5n = 15 × n × n = 15n²» does not fit in a line of a small phone: it may go on after «=», but no side of it is cut */
     const chain = x && x.length > 18 && x.split('=').length > 2 && !/[<>≤≥≠≈~!&]/.test(x);
     const tx = y => mi(unEsc(y)).replace(/\\dfrac/g, '\\frac'), f = K(t != null ? unEsc(t) : chain ? x.split('=').map(y => '{' + tx(y) + '}').join('=') : tx(x));
     /* a short formula of a text is not cut in two lines: «y + 5 = 0»; a long one may be, only its brackets and full stop stay with it */
-    if (x && (x.length > 26 || chain)) return pre + (pre ? '\u2060' : '') + f + (post ? '\u2060' : '') + post;
-    return pre || post || (x && x.length <= 18) ? '<span class="nw">' + pre + f + post + '</span>' : f;
+    const len = seenLen(t != null ? t : x) + pre.length + post.length;
+    if ((x && (x.length > 26 || chain)) || (t && len > 16 && t.split('=').length > 2)) return put(pre + (pre ? '\u2060' : '') + f + (post ? '\u2060' : '') + post, len, true);
+    return put(pre || post || (x && x.length <= 18) ? '<span class="nw">' + pre + f + post + '</span>' : f, len);
   });
 }
 /* every formula of a text, as TeX — used by the automatic tests */
@@ -17459,7 +17492,7 @@ topic({ id: 'pp.tableau', ch: 'pp', lvl: 1, calc: false, variants: 5,
       return { q: L(C.fr(a, x, b, y) + ' ' + C.q(c), C.ru(a, x, b, y) + ' ' + C.qru(c)), ans: C.money ? ppgEurAns(z) : N(fx(z), { unit: C.unit }), sol: [
         C.why + ' Значит, значения можно складывать и вычитать вместе с количествами (линейность): ' + (diff ? '$' + b + '=' + a + '+' + c + '$, поэтому ' + C.w(c) + ' = ' + C.w(b) + ' − ' + C.w(a) + '.' : '$' + c + '=' + a + '+' + b + '$, поэтому ' + C.w(c) + ' = ' + C.w(a) + ' + ' + C.w(b) + '.'),
         [diff ? 'Вычитаем:' : 'Складываем:', (diff ? fx(y) + '-' + fx(x) : fx(x) + '+' + fx(y)) + '=' + fx(z), uT],
-        'Проверка через одну единицу: $' + fx(x) + '÷' + a + '=' + fx(u) + '$ ' + uT + ' на единицу, и $' + c + '×' + fx(u) + '=' + fx(z) + '$ ✓'] };
+        'Проверка через одну единицу: $' + fx(x) + '÷' + a + '=' + fx(u) + '$ ' + (uT === 'g' ? 'г' : uT) + ' на единицу, и $' + c + '×' + fx(u) + '=' + fx(z) + '$ ✓'] };
     }
     /* vi 3: which calculation gives a — the cross product */
     const k = r.pick([2, 3, 4, 5, 1.5, 2.5]), m = r.pick([2, 3, 4, 5, 6].filter(x => x !== k));
@@ -20602,7 +20635,7 @@ topic({ id: 'st.moyenne-ponderee', ch: 'st', lvl: 2, calc: false, variants: 4,
         buts: [`Le tableau ci-dessous donne le nombre de buts marqués par une équipe de football lors des ${N0} matchs de sa saison. Calculer le nombre moyen de buts par match.`, `В таблице — сколько голов забивала футбольная команда в ${N0} матчах сезона. Вычисли среднее число голов за матч.`],
         notes: [`Le tableau ci-dessous donne les notes obtenues par les ${N0} élèves d'une classe à un contrôle. Calculer la note moyenne de la classe.`, `В таблице — оценки ${staGen(N0, 'ученика', 'учеников')} класса за контрольную. Вычисли средний балл класса.`],
         pointures: [`Le tableau ci-dessous donne la pointure des ${N0} élèves d'une classe de 3e. Calculer la pointure moyenne de ces élèves. Arrondir au dixième.`, `В таблице — размер обуви ${staGen(N0, 'ученика', 'учеников')} класса 3e. Вычисли средний размер обуви. Округли до десятых.`],
-        trajet: [`On a demandé aux ${N0} élèves d'une classe combien de minutes ils mettent pour venir au collège. Les réponses sont données dans le tableau ci-dessous. Calculer le temps de trajet moyen. Arrondir au dixième.`, `Ученикам класса (всего их ${N0}) задали вопрос: сколько минут они добираются до колледжа? Ответы — в таблице. Вычисли среднее время в пути. Округли до десятых.`]
+        trajet: [`On a demandé aux ${N0} élèves d'une classe combien de minutes ils mettent pour venir au collège. Les réponses sont données dans le tableau ci-dessous. Calculer le temps de trajet moyen. Arrondir au dixième.`, `Ученикам класса (всего их ${N0}) задали вопрос: сколько минут они добираются до коллежа? Ответы — в таблице. Вычисли среднее время в пути. Округли до десятых.`]
       }[C];
       const steps = [
         ['Каждое значение встречается столько раз, сколько указано во второй строке, и столько же раз входит в сумму. Поэтому сумма всех ' + N0 + ' значений — это сумма произведений «значение × количество»:', vals.map((v, i) => v + '*' + e[i]).join('+') + '=' + S],
@@ -20709,7 +20742,7 @@ topic({ id: 'st.mediane', ch: 'st', lvl: 1, calc: false, variants: 3,
         : [`Voici les notes obtenues par ${n} élèves à un contrôle : ${staSF(a)}. Déterminer la note médiane.`, `Вот оценки ${n} учеников за контрольную: ${staSR(a)}. Найди медианную оценку.`],
       temp: [`On a relevé la température minimale à ${V[0]} pendant les ${STA_NUM_FR[n]} premiers jours de ${mois[0]} : ${staSF(a, '°C')}. Déterminer la médiane de cette série.`, `Минимальная температура в ${V[1]} в первые ${STA_NUM_RU[n]} дней ${mois[1]}: ${staSR(a, '°C')}. Найди медиану этого ряда.`],
       serie: n % 2 ? [`Déterminer la médiane de la série : ${staSF(a)}.`, `Найди медиану ряда: ${staSR(a)}.`] : [`On considère la série : ${staSF(a)}. Déterminer sa médiane.`, `Дан ряд: ${staSR(a)}. Найди его медиану.`],
-      temps: [`Voici le temps de trajet, en minutes, de ${n} élèves pour venir au collège : ${staSF(a)}. Déterminer la médiane de cette série.`, `Вот сколько минут ${n} учеников добираются до колледжа: ${staSR(a)}. Найди медиану этого ряда.`]
+      temps: [`Voici le temps de trajet, en minutes, de ${n} élèves pour venir au collège : ${staSF(a)}. Déterminer la médiane de cette série.`, `Вот сколько минут ${n} учеников добираются до коллежа: ${staSR(a)}. Найди медиану этого ряда.`]
     }[ctx];
     if (vi < 2) return { q: staL(QN[0], QN[1]), ans: N(fx(med), u ? { unit: u } : {}), sol: st };
     /* QCM: the classic mistakes */
@@ -20785,7 +20818,7 @@ topic({ id: 'st.mediane-tableau', ch: 'st', lvl: 2, calc: false, variants: 4,
       const C = r.pick([
         { fr: "les salaires mensuels des employés d'une entreprise", ru: 'месячных зарплат сотрудников компании', v: r.ri(18, 26) * 100, u: '€', who: ['des employés', 'сотрудников'], verb: ['gagnent', 'получают'],
           moy: ['Le salaire moyen est égal à', 'Средняя зарплата равна'], ext: ["L'écart entre le salaire le plus élevé et le salaire le plus bas est de", 'Разница между самой высокой и самой низкой зарплатой равна'] },
-        { fr: "les temps de trajet des élèves d'un collège", ru: 'времени в пути учеников колледжа', v: r.ri(15, 35), u: 'min', uR: 'мин', who: ['des élèves', 'учеников'], verb: ['mettent', 'тратят на дорогу'],
+        { fr: "les temps de trajet des élèves d'un collège", ru: 'времени в пути учеников коллежа', v: r.ri(15, 35), u: 'min', uR: 'мин', who: ['des élèves', 'учеников'], verb: ['mettent', 'тратят на дорогу'],
           moy: ['Le temps de trajet moyen est égal à', 'Среднее время в пути равно'], ext: ["L'écart entre le trajet le plus long et le trajet le plus court est de", 'Разница между самой долгой и самой короткой дорогой равна'] },
         { fr: "les tailles des joueurs d'un club de basket", ru: 'роста игроков баскетбольного клуба', v: r.ri(176, 194), u: 'cm', uR: 'см', who: ['des joueurs', 'игроков'], verb: ['mesurent', 'имеют рост'],
           moy: ['La taille moyenne est égale à', 'Средний рост равен'], ext: ["L'écart entre le joueur le plus grand et le joueur le plus petit est de", 'Разница в росте между самым высоким и самым низким игроком равна'] }]);
@@ -20924,7 +20957,7 @@ topic({ id: 'st.effectifs-frequences', ch: 'st', lvl: 1, calc: false, variants: 
       const cat = [['à pied', 'пешком', 'À pied'], ['à vélo', 'на велосипеде', 'Vélo'], ['en bus', 'на автобусе', 'Bus'], ['en voiture', 'на машине', 'Voiture']];
       const grp = T === 50 ? ['aux 50 élèves de deux classes de 3e', 'Ученикам двух классов 3e (всего их 50)'] : [`aux ${T} élèves d'une classe`, `Ученикам класса (всего их ${T})`];
       return { q: staL(`On a demandé ${grp[0]} comment ils viennent au collège. Les résultats sont donnés dans le tableau ci-dessous. Quelle est la fréquence, en pourcentage, des élèves qui viennent ${cat[j][0]} ?`,
-        `${grp[1]} задали вопрос, как они добираются до колледжа. Результаты — в таблице. Какова частота (в процентах) учеников, которые добираются ${cat[j][1]}?`),
+        `${grp[1]} задали вопрос, как они добираются до коллежа. Результаты — в таблице. Какова частота (в процентах) учеников, которые добираются ${cat[j][1]}?`),
         fig: staTab([['Moyen de transport'].concat(cat.map(c => c[2])), ['Effectif'].concat(e)]), ans: N(fx(p), { unit: '%' }), sol: [
           ['Частота = количество ÷ общее количество. Всего учеников:', e.join('+') + '=' + T],
           ['Частота:', e[j] + '/' + T + '=' + fx(e[j] / T)],
@@ -20937,8 +20970,8 @@ topic({ id: 'st.effectifs-frequences', ch: 'st', lvl: 1, calc: false, variants: 
       const part = T * fr0[0] / fr0[1], f = fr0[0] / fr0[1], ans = neg ? T - part : part;
       let Q, M;
       if (form === 'pct') {
-        Q = T >= 100 ? [`Dans un collège de ${T} élèves, ${nf(100 * f)} % des élèves participent à un concours de mathématiques. Combien d'élèves ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `В колледже ${staNum(T, 'ученик', 'ученика', 'учеников')}, ${nf(100 * f)} % из них участвуют в математическом конкурсе. Сколько учеников ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`]
-          : [`Parmi les ${T} élèves de 3e d'un collège, ${nf(100 * f)} % participent à un concours de mathématiques. Combien d'élèves de 3e ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `Среди ${staGen(T, 'ученика', 'учеников')} 3e колледжа ${nf(100 * f)} % участвуют в математическом конкурсе. Сколько учеников 3e ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`];
+        Q = T >= 100 ? [`Dans un collège de ${T} élèves, ${nf(100 * f)} % des élèves participent à un concours de mathématiques. Combien d'élèves ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `В коллеже ${staNum(T, 'ученик', 'ученика', 'учеников')}, ${nf(100 * f)} % из них участвуют в математическом конкурсе. Сколько учеников ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`]
+          : [`Parmi les ${T} élèves de 3e d'un collège, ${nf(100 * f)} % participent à un concours de mathématiques. Combien d'élèves de 3e ${neg ? 'ne participent pas' : 'participent'} à ce concours ?`, `Среди ${staGen(T, 'ученика', 'учеников')} 3e коллежа ${nf(100 * f)} % участвуют в математическом конкурсе. Сколько учеников 3e ${neg ? 'не участвуют' : 'участвуют'} в конкурсе?`];
         M = T + '*' + fx(100 * f) + '/100=' + part;
       } else if (form === 'frac') {
         Q = [`Dans une classe de ${T} élèves, les ${staFt(fr0[0], fr0[1])} des élèves déjeunent à la cantine. Combien d'élèves ${neg ? 'ne déjeunent pas' : 'déjeunent'} à la cantine ?`, `В классе ${staNum(T, 'ученик', 'ученика', 'учеников')}, ${staFt(fr0[0], fr0[1])} из них обедают в столовой. Сколько учеников ${neg ? 'не обедают' : 'обедают'} в столовой?`];
@@ -20996,7 +21029,7 @@ topic({ id: 'st.diagrammes', ch: 'st', lvl: 1, calc: false, variants: 5,
       let e = [];
       do { e = sp.map(() => r.ri(2, 11)); } while (new Set(e).size < 4);
       const T = staSum(e), fig = staBars(sp.map(s => s[0]), e, { xt: 'Sport pratiqué' });
-      const intro = ['Le diagramme en barres ci-dessous donne le sport pratiqué par les élèves inscrits à l\'association sportive d\'un collège (un seul sport par élève).', 'На столбчатой диаграмме — каким спортом занимаются ученики спортивной секции колледжа (каждый — одним видом).'];
+      const intro = ['Le diagramme en barres ci-dessous donne le sport pratiqué par les élèves inscrits à l\'association sportive d\'un collège (un seul sport par élève).', 'На столбчатой диаграмме — каким спортом занимаются ученики спортивной секции коллежа (каждый — одним видом).'];
       if (vi === 0) {
         const j = r.ri(0, 4);
         return { q: staL(intro[0] + ` Combien d'élèves pratiquent ${sp[j][1]} ?`, intro[1] + ` Сколько учеников занимаются ${sp[j][2]}?`), fig, ans: N(e[j]), sol: ['Находим столбик «' + sp[j][0] + '» и ведём взгляд от его верха горизонтально к вертикальной оси.', 'Верх столбика — на уровне ' + e[j] + '.'] };
@@ -21034,13 +21067,13 @@ topic({ id: 'st.diagrammes', ch: 'st', lvl: 1, calc: false, variants: 5,
       const hide = kind === 'missing';
       const rows = [['', cats[0][0], cats[1][0], cats[2][0], 'Total'], ['Filles'].concat(a.map((x, i) => (hide && i === j ? '?' : x)), [nF]), ['Garçons'].concat(b, [nG]), ['Total'].concat(c, [T])];
       const fig = tbl(rows.map(rw => rw.map(x => (typeof x === 'number' ? nf(x) : x))), 'side');
-      const intro = [`Le tableau ci-dessous donne la répartition des ${T} élèves de 3e d'un collège selon leur moyen de transport pour venir au collège.`, `В таблице — как ${T} учеников 3e колледжа добираются до колледжа: отдельно девочки («Filles») и мальчики («Garçons»), в строке и столбце «Total» — суммы.`];
+      const intro = [`Le tableau ci-dessous donne la répartition des ${T} élèves de 3e d'un collège selon leur moyen de transport pour venir au collège.`, `В таблице — как ${T} учеников 3e коллежа добираются до коллежа: отдельно девочки («Filles») и мальчики («Garçons»), в строке и столбце «Total» — суммы.`];
       if (kind === 'missing') return { q: staL(intro[0] + ` Combien de filles viennent au collège ${cats[j][1]} ?`, intro[1] + ` Сколько девочек добираются ${cats[j][2]}?`), fig, ans: N(a[j]), sol: [
         'Число девочек, которые добираются ' + cats[j][2] + ', стоит на пересечении строки «Filles» и столбца «' + cats[j][0] + '» — его закрыли знаком «?». Найти его можно двумя способами.',
         ['По строке «Filles»: всего девочек ' + nF + ', вычитаем девочек в двух других столбцах:', nF + '-' + a.filter((x, i) => i !== j).join('-') + '=' + a[j]],
         ['Или по столбцу «' + cats[j][0] + '»: всего ' + staNum(c[j], 'ученик', 'ученика', 'учеников') + ', из них мальчиков ' + b[j] + ':', c[j] + '-' + b[j] + '=' + a[j]],
         'Оба способа дают одно и то же — так можно себя проверить.'] };
-      if (kind === 'pct') return { q: staL(intro[0] + ` Quel pourcentage des élèves de 3e vient au collège ${cats[j][1]} ?`, intro[1] + ` Какой процент учеников 3e добирается до колледжа ${cats[j][2]}?`), fig, ans: N(c[j] * 100 / T, { unit: '%' }), sol: [
+      if (kind === 'pct') return { q: staL(intro[0] + ` Quel pourcentage des élèves de 3e vient au collège ${cats[j][1]} ?`, intro[1] + ` Какой процент учеников 3e добирается до коллежа ${cats[j][2]}?`), fig, ans: N(c[j] * 100 / T, { unit: '%' }), sol: [
         'Нужны все ученики, которые добираются ' + cats[j][2] + ', — и девочки, и мальчики: это строка «Total», столбец «' + cats[j][0] + '»: ' + c[j] + '. Всего учеников — ' + T + ' (клетка «Total» × «Total»).',
         ['Доля этих учеников:', c[j] + '/' + T + '=' + fx(c[j] / T)],
         ['В процентах (процент — сотая доля):', fx(c[j] / T) + '*100=' + fx(c[j] * 100 / T), '%'],
@@ -21057,8 +21090,8 @@ topic({ id: 'st.diagrammes', ch: 'st', lvl: 1, calc: false, variants: 5,
     let e = [];
     do { e = [r.ri(1, 6), r.ri(3, 11), r.ri(3, 12), r.ri(2, 10), r.ri(1, 6)]; } while (new Set(e).size < 4);
     const fig = staBars(null, e, { bounds: b, xt: C === 'taille' ? 'Taille (cm)' : 'Temps de trajet (min)', label: 'histogramme' });
-    const intro = C === 'taille' ? ['L\'histogramme ci-dessous donne la répartition des tailles des élèves de 3e d\'un collège.', 'Гистограмма показывает распределение роста учеников 3e колледжа.']
-      : ['L\'histogramme ci-dessous donne la répartition des temps de trajet entre le domicile et le collège des élèves d\'une classe.', 'Гистограмма показывает, сколько времени ученики класса тратят на дорогу от дома до колледжа.'];
+    const intro = C === 'taille' ? ['L\'histogramme ci-dessous donne la répartition des tailles des élèves de 3e d\'un collège.', 'Гистограмма показывает распределение роста учеников 3e коллежа.']
+      : ['L\'histogramme ci-dessous donne la répartition des temps de trajet entre le domicile et le collège des élèves d\'une classe.', 'Гистограмма показывает, сколько времени ученики класса тратят на дорогу от дома до коллежа.'];
     const t = r.pick(['in', 'in', 'up', 'down']), k = r.ri(1, 3);
     let Q, ans, st;
     if (t === 'in') {
@@ -21096,14 +21129,14 @@ topic({ id: 'st.diagramme-circulaire', ch: 'st', lvl: 2, calc: false, variants: 
     if (vi === 1) {   /* angle ↔ percentage */
       const p = r.pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 60, 65, 70]), dg = 3.6 * p, j = r.ri(0, 3);
       if (r() < 0.5) return { q: staL(`Sur un diagramme circulaire représentant les moyens de transport des élèves d'un collège, le secteur « ${tr[j][0]} » mesure ${fx(dg)}°. Quel pourcentage des élèves vient ${tr[j][1]} ?`,
-        `На круговой диаграмме, показывающей, как ученики колледжа добираются до него, сектор «${tr[j][0]}» имеет угол ${fx(dg)}°. Какой процент учеников добирается ${tr[j][2]}?`),
+        `На круговой диаграмме, показывающей, как ученики коллежа добираются до него, сектор «${tr[j][0]}» имеет угол ${fx(dg)}°. Какой процент учеников добирается ${tr[j][2]}?`),
         ans: N(p, { unit: '%' }), sol: [
           'Весь круг (360°) — это 100 % учеников. Доля сектора = его угол ÷ 360°.',
           ['Доля:', fx(dg) + '/360=' + fx(p / 100)],
           ['В процентах:', fx(p / 100) + '*100=' + p, '%'],
           'Удобный способ: 1 % — это 360° ÷ 100 = 3,6°, и ' + nf(dg) + ' ÷ 3,6 = ' + p + '.'] };
       return { q: staL(`Dans un collège, ${p} % des élèves viennent ${tr[j][1]}. On représente la répartition des moyens de transport par un diagramme circulaire. Quelle est la mesure, en degrés, de l'angle du secteur « ${tr[j][0]} » ?`,
-        `В колледже ${p} % учеников добираются ${tr[j][2]}. Распределение способов изображают круговой диаграммой. Какой угол (в градусах) у сектора «${tr[j][0]}»?`),
+        `В коллеже ${p} % учеников добираются ${tr[j][2]}. Распределение способов изображают круговой диаграммой. Какой угол (в градусах) у сектора «${tr[j][0]}»?`),
         ans: N(fx(dg), { unit: '°' }), sol: [
           '100 % учеников — это весь круг, 360°. Сектор занимает такую же долю круга, какую долю составляют эти ученики.',
           ['Угол:', p + '/100*360=' + fx(dg), '°'],
@@ -21125,7 +21158,7 @@ topic({ id: 'st.diagramme-circulaire', ch: 'st', lvl: 2, calc: false, variants: 
     const niv = r.pick(['5e', '4e', '3e']);
     const CX = r.pick([
       { lg: [['Anglais', 'английский'], ['Espagnol', 'испанский'], ['Allemand', 'немецкий']], h: 'Langue étudiée', fr: 'quelle langue vivante ils étudient', ru: 'какой иностранный язык они изучают' },
-      { lg: [['À pied', 'пешком'], ['Vélo', 'велосипед'], ['Bus', 'автобус']], h: 'Moyen de transport', fr: 'comment ils viennent au collège', ru: 'как они добираются до колледжа' },
+      { lg: [['À pied', 'пешком'], ['Vélo', 'велосипед'], ['Bus', 'автобус']], h: 'Moyen de transport', fr: 'comment ils viennent au collège', ru: 'как они добираются до коллежа' },
       { lg: [['Football', 'футбол'], ['Basket', 'баскетбол'], ['Natation', 'плавание']], h: 'Sport préféré', fr: 'quel est leur sport préféré', ru: 'какой у них любимый вид спорта' }]);
     const lg = CX.lg;
     const TR = [[6, 3, 3], [3, 6, 3], [3, 3, 6], [6, 4, 2], [6, 2, 4], [4, 6, 2], [2, 6, 4], [4, 2, 6], [2, 4, 6], [8, 2, 2], [2, 8, 2], [2, 2, 8], [4, 4, 4], [5, 4, 3], [3, 4, 5], [7, 3, 2]];
@@ -25516,6 +25549,7 @@ function renderPractice(fresh) {
   on('bSol', showSolution); on('bStep', stepSolution);
   on('bAll', () => { P.step = solN(it); renderPractice(); });
   on('bNext', () => newQuestion());
+  on('bTip', () => { P.tipAll = true; renderPractice(); });
   on('bKb', () => { if ($('#kb').hidden) openField($('#f0'), true, true); else { KB_OFF = true; hideKb(); } });
   wireExtra($('#qcard'), it, P, 'p', () => renderPractice());
   on('bReport', () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k])));
@@ -25526,7 +25560,7 @@ function dockHtml(t, field) {
   if (P.done) {
     if (solLeft()) return '<div class="dockr"><button class="btn" id="bAll">Всё сразу</button><button class="btn primary big" id="bStep">Следующий шаг · ' + (P.step + 1) + ' из ' + solN(P.it) + '</button></div>';
     const nx = P.ev === 'new' && P.mode === t.id ? nextTopic(t.id) : null;
-    return '<div class="dockr">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
+    return '<div class="dockr' + (nx ? ' nxt' : '') + '">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
       (nx ? '<button class="btn" id="bNext">Ещё задание</button><a class="btn primary big" href="#/t/' + nx.id + '">' + ico('play') + 'Следующая тема</a>' : '<button class="btn primary big" id="bNext">' + ico('play') + 'Дальше</button>') + '</div>';
   }
   const go = '<button class="btn primary big" id="bCheck">Проверить</button>';
@@ -25617,16 +25651,20 @@ function nextBox(t) {
   const s = skOf(t.id);
   if (!P.done || !s.m || P.mode !== t.id) return '';
   const nx = nextTopic(t.id), all = chTopics(t.ch).every(x => isM(x.id));
-  return '<section class="nextbox hot"><b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span><div class="row">' +
+  /* a review passed: the panel has just said so and when the next one is — here only the way on */
+  const told = P.ev === 'kept' && P.ok;
+  return '<section class="nextbox' + (told ? '' : ' hot') + '">' + (told ? '' : '<b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span>') + '<div class="row">' +
     (nx ? '<a class="btn small" href="#/t/' + nx.id + '">Следующая тема: ' + esc(nx.ru) + '</a>'
       : '<a class="btn small" href="#/prog">' + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
 /* one-time hints: shown until the student has used the thing they describe (or has seen the hint on five tasks).
-   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить». */
+   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить».
+   Whole — only the first time; on the next tasks it is one line of the same text, a tap opens it (P.tipAll). */
 function tipHtml(k, text) {
   if (DB.tips[k] && !(P && P.tip === k)) return '';
-  if (P && P.tip !== k) { P.tip = k; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
-  return '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
+  if (P && P.tip !== k) { P.tip = k; P.tipAll = !DB.tips[k + 'N']; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; saveSoon(); if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
+  return P && !P.tipAll ? '<button type="button" class="newtip one" id="bTip" aria-expanded="false" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></button>'
+    : '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
 }
 function tipOff(k) { if (!DB || DB.tips[k]) return; DB.tips[k] = 1; saveSoon(); }
 /* on a computer the cursor goes straight into the answer field */
@@ -25761,8 +25799,9 @@ function viewLesson(id) {
   chrome({ title: 'Урок', back: '#/ch/' + l.ch, tr: true, words: true, kb: true, task: true, onTr: () => {} });
   let h = lcHeadHtml();
   for (let i = 0; i < LC.k; i++) h += lcStepHtml(i);
-  h += '<div id="lcNavBox">' + lcNavHtml() + '</div>';
-  shell(h, 'lesson');
+  /* «Дальше» is always in the same place, the panel at the bottom of the screen (as in the tasks); the end of the lesson is on the page */
+  h += '<div id="lcNavBox"></div><div class="dock" id="dock"></div>';
+  shell(h, 'lesson'); lcNavPut(); dockWatch();
   for (let i = 0; i < LC.k; i++) lcMount(i);
   lcWireNav();
   if (!$('#app .bi')) $('#tTr').hidden = true;
@@ -25856,7 +25895,7 @@ function lcCheck(i) {
 function lcNavHtml() {
   const l = LC.l, n = l.steps.length, T = LC.st[LC.k - 1];
   if (T && !T.done) return '';
-  if (LC.k < n) return '<div class="lcnav"><button type="button" class="btn primary big" id="lcNext">' + ico('play') + 'Дальше</button><span class="muted">шаг ' + LC.k + ' из ' + n + '</span></div>';
+  if (LC.k < n) return '<div class="dockr lcnav"><span class="muted">шаг ' + LC.k + ' из ' + n + '</span><button type="button" class="btn primary big" id="lcNext">' + ico('play') + 'Дальше</button></div>';
   const ls = lcOf(l.ch), at = ls.indexOf(l), nx = ls.slice(at + 1).find(x => !lcDone(x.id)) || ls.find(x => x !== l && !lcDone(x.id));
   const tp = chTopics(l.ch).find(t => !isM(t.id));
   return '<section class="nextbox hot lcend"><b class="t">' + ico('check') + ' Урок пройден</b><span class="muted">' + (nx ? 'Следующий урок — «' + esc(nx.ru) + '».' : 'Все уроки главы пройдены — дальше темы главы: там задания как на экзамене.') + '</span><div class="row">' +
@@ -25864,8 +25903,12 @@ function lcNavHtml() {
     '<a class="btn" href="#/ch/' + l.ch + '">К главе</a></div></section>';
 }
 function lcNavRender() {
-  const box = $('#lcNavBox'); if (!box) return;
-  box.innerHTML = lcNavHtml(); lcWireNav();
+  if (!$('#lcNavBox')) return;
+  lcNavPut(); lcWireNav();
+}
+function lcNavPut() {
+  const h = lcNavHtml(), end = LC.k >= LC.l.steps.length;
+  $('#lcNavBox').innerHTML = end ? h : ''; $('#dock').innerHTML = end ? '' : h;
 }
 function lcWireNav() {
   /* the last step is open (and its task answered): the lesson is done */
@@ -26168,8 +26211,10 @@ function viewExamRun() {
   /* no «Перевод» in the mock exams — like on the day; the start test keeps it: it measures the maths, not the French */
   chrome({ title: md.ru, back: '#/exam', tr: cur.mode === 'diag', words: cur.mode === 'diag', kb: true, task: true });
   const items = partItems(pi);
-  let h = '<section class="card exhead"><div class="exrowtop"><div class="qname"><b>' + esc(pt.title) + '</b><span class="frn">' + (pt.kind === 'short' ? (cur.mode === 'diag' ? 'без подсказок, без таймера' : 'sans calculatrice') : 'calculatrice autorisée') + '</span></div>' +
-    (pt.end ? '<div class="tmr" id="tmr" aria-live="off">' + mmss((pt.end - Date.now()) / 1000) + '</div>' : '') + '</div>' +
+  /* only the narrow line with the name and the timer stays on screen; what the part is about scrolls away */
+  const [name, about] = pt.title.split(' — ');
+  let h = '<section class="card exhead' + (pt.end ? '' : ' still') + '"><b>' + esc(name) + '</b>' + (pt.end ? '<div class="tmr" id="tmr" aria-live="off">' + mmss((pt.end - Date.now()) / 1000) + '</div>' : '') + '</section>' +
+    '<section class="card exnote"><div class="qname">' + (about ? '<b>' + esc(about) + '</b>' : '') + '<span class="frn">' + (pt.kind === 'short' ? (cur.mode === 'diag' ? 'без подсказок, без таймера' : 'sans calculatrice') : 'calculatrice autorisée') + '</span></div>' +
     '<p class="muted">' + (pt.kind === 'short' ? 'Ответы проверяются в конце. ' + (cur.mode === 'blanc' ? 'После сдачи Partie 1 к ней не вернуться — как на экзамене.' : 'Подсказок нет.') : 'Обоснования пишут на черновике: приложение проверяет ответы и выбор обоснования. Ещё 2 балла на экзамене ставят за ясность изложения.') + '</p></section>';
   if (pt.kind === 'short') {
     items.forEach((x, qi) => {
@@ -27111,11 +27156,16 @@ function viewFiche(ch) {
   const c = CH(ch); if (!c) return go('#/prog');
   chrome({ title: 'Шпаргалка', back: '#/ch/' + ch, tab: 1, words: true });
   const fs = FICHES.filter(f => f.ch === ch);
-  shell('<section class="card theory"><span class="chnum">' + esc(c.ru) + '</span>' + fs.map((f, i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(f.ru) + ' <span class="frn" lang="fr">' + esc(f.fr) + '</span></summary>' +
-    (f.body || []).map(p => '<p>' + rt(p) + '</p>').join('') +
+  /* the formulas of a closed section are drawn when it is opened: the screen appears at once */
+  const inner = f => (f.body || []).map(p => '<p>' + rt(p) + '</p>').join('') +
     (f.ex && f.ex.length ? '<div class="ex">' + f.ex.map(e => '<div><span class="muted">' + rt(e[0]) + '</span>' + (e[1] ? '<div class="mth">' + K(mi(e[1])) + '</div>' : '') + '</div>').join('') + '</div>' : '') +
-    (f.frs && f.frs.length ? '<div class="redac"><div class="chl">По-французски — как писать на экзамене</div><div class="redtx frtx" lang="fr">' + f.frs.map(t => '<p>' + rt(frTypo(t)) + '</p>').join('') + '</div></div>' : '') +
-    '</details>').join('') + '</section>');
+    (f.frs && f.frs.length ? '<div class="redac"><div class="chl">По-французски — как писать на экзамене</div><div class="redtx frtx" lang="fr">' + f.frs.map(t => '<p>' + rt(frTypo(t)) + '</p>').join('') + '</div></div>' : '');
+  shell('<section class="card theory"><span class="chnum">' + esc(c.ru) + '</span>' + fs.map((f, i) => '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(f.ru) + ' <span class="frn" lang="fr">' + esc(f.fr) + '</span></summary><div class="fbody">' + (i === 0 ? inner(f) : '') + '</div></details>').join('') + '</section>');
+  $$('#app .theory details').forEach((d, i) => {
+    const fill = () => { const b = d.querySelector('.fbody'); if (!b.firstChild) { b.innerHTML = inner(fs[i]); wrapWords(b); } };
+    d.querySelector('summary').addEventListener('click', fill);      /* before the section opens — nothing blinks */
+    d.addEventListener('toggle', () => { if (d.open) fill(); });     /* opened by the app itself (the screen after an update) */
+  });
 }
 /* ---------- how to add the app to the home screen ---------- */
 function viewInstall(first) {
@@ -27522,7 +27572,7 @@ async function updManual() {
 /* The student's screen: the address says which one it is, the rest is what the address does not know — the very same task with its answer,
    the steps open, «Перевод», the search, the sheet being chosen for printing. restore gets what the previous version kept: what is unknown is skipped. */
 const itSum = it => fnv32(JSON.stringify(it));
-const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
+const PKEEP = ['mode', 'id', 'vi', 'seed', 'vals', 'tries', 'hint', 'sol', 'done', 'ok', 'fb', 'rec', 'step', 'tr', 'trc', 'tip', 'tipAll', 'due', 'sec', 'timed', 'marks', 'ev', 'n', 'xl', 'xt'];
 window.appScreen = {
   save() {
     const h = location.hash, s = { who: DB ? DB.id : null, hash: h };

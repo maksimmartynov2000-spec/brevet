@@ -19,15 +19,16 @@ const git = (...a) => { try { return execFileSync('git', ['-c', 'core.quotePath=
 
 /* сайт в памяти: приложения — в папках, как на github.io; браузеру разрешено держать файл 10 минут, как у GitHub Pages */
 async function newSite(PAGE) {
-  const files = new Map(), T = { files, down: false };
+  const files = new Map(), T = { files, down: false, slow: 0, fresh: '' };      /* slow — на сколько мс задерживать то, что качает sw.js; fresh — папка, которую браузеру хранить нельзя */
   T.putPage = (app, n) => files.set(app, PAGE.replace(RX_META, (_, a) => a + V(n)));
   T.putSw = (app, n, more = []) => files.set(app + 'sw.js', SW.replace(RX_BUILD, (_, a) => a + V(n)).replace(RX_FILES, () => 'const FILES = ' + JSON.stringify([...FILES, ...more]) + ';'));
   T.put = (app, n, more) => { for (const f of FILES) if (f !== './') files.set(app + f, fs.readFileSync(path.join(ROOT, f))); T.putPage(app, n); T.putSw(app, n, more); };
-  const server = http.createServer((req, res) => {
+  const server = http.createServer(async (req, res) => {
+    if (T.slow && req.url.includes('?v=')) await new Promise((r) => setTimeout(r, T.slow));
     if (T.down) return void req.socket.destroy();
     const p = decodeURIComponent(req.url.split('?')[0]).replace(/\/index\.html$/, '/');
     if (!files.has(p)) { res.writeHead(404); return void res.end(); }
-    res.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'text/html; charset=utf-8', 'Cache-Control': 'max-age=600' }); res.end(files.get(p));
+    res.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'text/html; charset=utf-8', 'Cache-Control': T.fresh && p.startsWith(T.fresh) ? 'no-store' : 'max-age=600' }); res.end(files.get(p));
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   T.origin = 'http://127.0.0.1:' + server.address().port;
@@ -141,6 +142,21 @@ async function upd({ ok, browser, PAGE }) {
   T.put('/one-2/', 1); const two = await open('/one-2/'); await page.evaluate(() => Promise.all([caches.open('чужая'), caches.open('neg-v1')]));
   T.put('/one/', 6); await check(page); await till(page, 'found', V(6)); await vis(page, 'hidden'); await till(page, 'build', V(6));
   ok(eq(await caches_(page), ['app:/one-2/:' + V(1), 'app:/one/:' + V(6), 'neg-v1', 'чужая'].sort()) && await same(two), 'копии других приложений целы');
+  /* копию на устройстве стёрли (repair в sw.js, из pages-template) */
+  T.fresh = '/fix/'; T.put('/fix/', 1); let fix = await open('/fix/');
+  const FIX = 'app:/fix/:' + V(1), all = FILES.map((f) => '/fix/' + f.replace('./', '')).sort(), lose = FILES.find((f) => f !== './');
+  const inCopy = (p) => p.evaluate(async (n) => (await (await caches.open(n)).keys()).map((r) => new URL(r.url).pathname).sort(), FIX);
+  const filled = async (p) => { for (let i = 0; i < 40; i++) { if (eq(await inCopy(p), all)) return true; await p.waitForTimeout(200); } return false; };
+  const reopen = async () => { await fix.close(); fix = await open('/fix/'); };
+  const foreign = async () => (await caches_(fix)).filter((k) => !k.startsWith('app:/fix/')), before = await foreign(), net = async (on) => { T.down = !on; await ctx.setOffline(!on); };
+  await fix.evaluate((n) => caches.delete(n), FIX); T.slow = 1500; await reopen();
+  ok(await build(fix) === V(1) && eq(await inCopy(fix), []), 'копию стёрли, открыли с интернетом — приложение на экране раньше, чем докачалась копия');
+  ok(await filled(fix) && await same(fix) && eq(await foreign(), before), 'копия докачалась сама, без перезагрузки; чужие целы'); T.slow = 0;
+  await fix.close(); await net(false); fix = await ctx.newPage(); ok(await fix.goto(T.origin + '/fix/').then(() => true, () => false) && await build(fix) === V(1), 'и снова открывается без интернета');
+  await net(true); await reopen(); await fix.evaluate(async ([n, f]) => (await caches.open(n)).delete(f), [FIX, lose]); await reopen(); ok(await filled(fix), 'пропал один файл — вернулся');
+  await fix.evaluate(async ([n, f]) => (await caches.open(n)).delete(f), [FIX, lose]); T.putPage('/fix/', 2); await reopen(); await fix.waitForTimeout(1000);
+  ok(await build(fix) === V(1) && eq(await inCopy(fix), all.filter((f) => f !== '/fix/' + lose)), 'на сайте уже другая версия — её файлы в копию не попадают');
+  T.put('/fix/', 2); await check(fix); await till(fix, 'found', V(2)); await vis(fix, 'hidden'); ok(await till(fix, 'build', V(2)), 'выкладка закончилась — обновилось как обычно'); await fix.close();
   await page.close(); await two.close(); T.down = true; await ctx.setOffline(true);
   for (const a of ['/one/', '/one/index.html', '/one-2/?class=7']) { const p = await ctx.newPage(); watch(p, errs); await p.goto(T.origin + a).catch(() => {}); ok(await till(p, 'build', a.startsWith('/one-2') ? V(1) : V(6)), 'без интернета открывается: ' + a); await p.close(); }
   ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; ')); await ctx.close(); T.close();

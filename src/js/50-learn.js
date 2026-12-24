@@ -213,6 +213,7 @@ function renderPractice(fresh) {
   on('bSol', showSolution); on('bStep', stepSolution);
   on('bAll', () => { P.step = solN(it); renderPractice(); });
   on('bNext', () => newQuestion());
+  on('bTip', () => { P.tipAll = true; renderPractice(); });
   on('bKb', () => { if ($('#kb').hidden) openField($('#f0'), true, true); else { KB_OFF = true; hideKb(); } });
   wireExtra($('#qcard'), it, P, 'p', () => renderPractice());
   on('bReport', () => reportIssue('Тема ' + t.id + ' («' + t.ru + '»), тип ' + P.vi + ', номер ' + P.seed, it, Object.keys(P.vals).sort().map(k => P.vals[k])));
@@ -223,7 +224,7 @@ function dockHtml(t, field) {
   if (P.done) {
     if (solLeft()) return '<div class="dockr"><button class="btn" id="bAll">Всё сразу</button><button class="btn primary big" id="bStep">Следующий шаг · ' + (P.step + 1) + ' из ' + solN(P.it) + '</button></div>';
     const nx = P.ev === 'new' && P.mode === t.id ? nextTopic(t.id) : null;
-    return '<div class="dockr">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
+    return '<div class="dockr' + (nx ? ' nxt' : '') + '">' + (P.sol ? '' : '<button class="btn" id="bSol">' + ico('eye') + 'Решение</button>') +
       (nx ? '<button class="btn" id="bNext">Ещё задание</button><a class="btn primary big" href="#/t/' + nx.id + '">' + ico('play') + 'Следующая тема</a>' : '<button class="btn primary big" id="bNext">' + ico('play') + 'Дальше</button>') + '</div>';
   }
   const go = '<button class="btn primary big" id="bCheck">Проверить</button>';
@@ -314,16 +315,20 @@ function nextBox(t) {
   const s = skOf(t.id);
   if (!P.done || !s.m || P.mode !== t.id) return '';
   const nx = nextTopic(t.id), all = chTopics(t.ch).every(x => isM(x.id));
-  return '<section class="nextbox hot"><b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span><div class="row">' +
+  /* a review passed: the panel has just said so and when the next one is — here only the way on */
+  const told = P.ev === 'kept' && P.ok;
+  return '<section class="nextbox' + (told ? '' : ' hot') + '">' + (told ? '' : '<b class="t">' + ico('check') + ' Тема освоена</b><span class="muted">' + (P.ev === 'new' ? MASTER_N + ' верных ответов подряд. ' : '') + (s.due ? 'Повторение: ' + revText(t.id) + '.' : '') + '</span>') + '<div class="row">' +
     (nx ? '<a class="btn small" href="#/t/' + nx.id + '">Следующая тема: ' + esc(nx.ru) + '</a>'
       : '<a class="btn small" href="#/prog">' + (all ? 'Глава освоена — к списку глав' : 'К списку глав') + '</a>') + '</div></section>';
 }
 /* one-time hints: shown until the student has used the thing they describe (or has seen the hint on five tasks).
-   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить». */
+   On the task where it appeared a hint stays to the end, so nothing jumps when the student presses «Перевод» or «Проверить».
+   Whole — only the first time; on the next tasks it is one line of the same text, a tap opens it (P.tipAll). */
 function tipHtml(k, text) {
   if (DB.tips[k] && !(P && P.tip === k)) return '';
-  if (P && P.tip !== k) { P.tip = k; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
-  return '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
+  if (P && P.tip !== k) { P.tip = k; P.tipAll = !DB.tips[k + 'N']; DB.tips[k + 'N'] = (DB.tips[k + 'N'] || 0) + 1; saveSoon(); if (DB.tips[k + 'N'] >= 5) DB.tips[k] = 1; }
+  return P && !P.tipAll ? '<button type="button" class="newtip one" id="bTip" aria-expanded="false" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></button>'
+    : '<div class="newtip" data-tip="' + k + '">' + ico('bulb') + '<span>' + text + '</span></div>';
 }
 function tipOff(k) { if (!DB || DB.tips[k]) return; DB.tips[k] = 1; saveSoon(); }
 /* on a computer the cursor goes straight into the answer field */

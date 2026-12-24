@@ -72,8 +72,10 @@ function viewExamRun() {
   /* no «Перевод» in the mock exams — like on the day; the start test keeps it: it measures the maths, not the French */
   chrome({ title: md.ru, back: '#/exam', tr: cur.mode === 'diag', words: cur.mode === 'diag', kb: true, task: true });
   const items = partItems(pi);
-  let h = '<section class="card exhead"><div class="exrowtop"><div class="qname"><b>' + esc(pt.title) + '</b><span class="frn">' + (pt.kind === 'short' ? (cur.mode === 'diag' ? 'без подсказок, без таймера' : 'sans calculatrice') : 'calculatrice autorisée') + '</span></div>' +
-    (pt.end ? '<div class="tmr" id="tmr" aria-live="off">' + mmss((pt.end - Date.now()) / 1000) + '</div>' : '') + '</div>' +
+  /* only the narrow line with the name and the timer stays on screen; what the part is about scrolls away */
+  const [name, about] = pt.title.split(' — ');
+  let h = '<section class="card exhead' + (pt.end ? '' : ' still') + '"><b>' + esc(name) + '</b>' + (pt.end ? '<div class="tmr" id="tmr" aria-live="off">' + mmss((pt.end - Date.now()) / 1000) + '</div>' : '') + '</section>' +
+    '<section class="card exnote"><div class="qname">' + (about ? '<b>' + esc(about) + '</b>' : '') + '<span class="frn">' + (pt.kind === 'short' ? (cur.mode === 'diag' ? 'без подсказок, без таймера' : 'sans calculatrice') : 'calculatrice autorisée') + '</span></div>' +
     '<p class="muted">' + (pt.kind === 'short' ? 'Ответы проверяются в конце. ' + (cur.mode === 'blanc' ? 'После сдачи Partie 1 к ней не вернуться — как на экзамене.' : 'Подсказок нет.') : 'Обоснования пишут на черновике: приложение проверяет ответы и выбор обоснования. Ещё 2 балла на экзамене ставят за ясность изложения.') + '</p></section>';
   if (pt.kind === 'short') {
     items.forEach((x, qi) => {

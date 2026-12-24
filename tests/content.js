@@ -18,6 +18,9 @@ const lexOk = (where, texts) => { if (!LEX) return; texts.forEach((t) => A.lexUn
 
 const errs = [];
 const err = (where, msg) => { errs.push(where + ': ' + msg); };
+/* collège по-русски — «коллеж» */
+{ const fs = require('fs'), dir = require('path').join(__dirname, '..', 'src', 'content');
+  for (const f of fs.readdirSync(dir)) if (/колледж/i.test(fs.readFileSync(dir + '/' + f, 'utf8'))) err(f, '«колледж» вместо «коллеж»'); }
 const BAD = /\b(undefined|NaN|Infinity)\b|\[object |\bnull\b/;
 const CYR = /[А-Яа-яЁё]/;
 const KINDS = new Set(['num', 'expr', 'sol', 'mcq', 'multi', 'list', 'ratio', 'dur', 'time', 'order', 'subj', 'formula', 'sheet', 'scratch']);
@@ -112,6 +115,9 @@ A.CHAPTERS.forEach((c, i) => { if (!c.id || !c.ru || !c.fr) err('chapter ' + c.i
 const chIds = new Set(A.CHAPTERS.map((c) => c.id));
 /* answers solved in the live sheet or the Scratch editor: never in mocks, the start test or print */
 const interKind = (sp) => !!sp && (sp.k === 'multi' ? sp.parts.some((p) => interKind(p.spec)) : sp.k === 'sheet' || (sp.k === 'scratch' && sp.mode !== 'fill'));
+/* pp.tableau: в русской проверке граммы — «г», а не «g» */
+{ const tp = A.TOPICS.find((t) => t.id === 'pp.tableau');
+  if (tp) for (let vi = 0; vi < tp.variants; vi++) for (let s = 1; s <= 200; s++) if (/ g на единицу/.test(JSON.stringify(tp.gen(A.mkRng(s), vi)))) { err('pp.tableau v' + vi + ' seed ' + s, 'латинская «g» в русском тексте'); break; } }
 for (const tp of A.TOPICS) {
   const W = 'topic ' + tp.id;
   if (tp.inter.some((v) => !(v >= 0 && v < tp.variants))) err(W, 'inter lists a type that does not exist: ' + tp.inter.join(','));
