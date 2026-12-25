@@ -1,5 +1,5 @@
 // Разделы проверки, которые запускает tools/check.js: файлы и номер версии, старые сохранения, обновление в фоне,
-// возврат на тот же экран, переход с версии 5, облако. Отдельно: node tools/check.js --only=files,saves,upd,screens,from5,cloud
+// возврат на тот же экран, переход с версии 5. Отдельно: node tools/check.js --only=files,saves,upd,screens,from5,from18,cloud (from18, cloud — в tool./check-accounts.js)
 // К настоящему серверу облака не обращаемся: вместо него tests/fake-sync.js, коды вымышленные.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
@@ -95,7 +95,7 @@ async function saves({ ok, browser, PAGE }) {
         if (a.v < 3 && snaps(p.id).filter((x) => x.db.v === a.v && /^перед обновлением/.test(x.why)).length !== 1) out.push('нет копии прежнего прогресса');
       }
       for (const k in was) if (/^brevet:lab:/.test(k) && sort(was[k]) !== sort(JSON.parse(localStorage.getItem(k)))) out.push('песочница');
-      const cl = Object.keys(was).find((k) => /^brevet:cloud:/.test(k)); if (cl) { const c = cloudOf(cl.slice(13)); if (!c || c.code !== was[cl].code || c.dev !== was[cl].dev || !c.dirty) out.push('подключение к облаку'); }
+      const cl = Object.keys(was).find((k) => /^brevet:cloud:/.test(k)); if (cl) { const c = cloudOf(cl.slice(13)); if (!c || c.code !== was[cl].code || c.dev !== was[cl].dev || !c.dirty || c.acc !== 3) out.push('подключение к облаку'); }
       return out;
     }, s['данные']).catch((e) => [String(e)]);
     bad.push(...diff); ok(!bad.length, s['что'] + (bad.length ? ' — ' + bad.join('; ') : ''));
@@ -209,13 +209,13 @@ async function screens({ ok, browser, PAGE }) {
   await go('#/me'); await page.click('#bReady'); await next('«Я» с готовностью');
   await go('#/settings'); await page.evaluate(() => scrollTo(0, 200));
   ok(new RegExp('Версия 1[6-9]|Версия [2-9]\\d').test(await page.textContent('#app')) && !/·[0-9a-f]{8}/.test(await page.textContent('#app')), 'в «Настройках» — «Версия» целым числом'); await next('«Настройки»');
-  for (const [h, w] of [['#/mots', '«Мои слова»'], ['#/mots/rev', 'повторение слов'], ['#/officiel', '«Автоматизмы»'], ['#/exam', '«Пробники»'], ['#/pr', 'печать'], ['#/fiche/' + ids.num, 'шпаргалка']]) { await go(h); if (h === '#/officiel') await page.evaluate(() => { if (VIEW.tr) setTr(true); }); await next(w); }
+  for (const [h, w] of [['#/settings/code', '«Личный код»'], ['#/settings/move', '«Перенести без интернета»'], ['#/settings/copies', 'копии'], ['#/settings/add', '«Добавить ученика»'], ['#/mots', '«Мои слова»'], ['#/mots/rev', 'повторение слов'], ['#/officiel', '«Автоматизмы»'], ['#/exam', '«Пробники»'], ['#/pr', 'печать'], ['#/fiche/' + ids.num, 'шпаргалка']]) { await go(h); if (h === '#/officiel') await page.evaluate(() => { if (VIEW.tr) setTr(true); }); await next(w); }
   /* занят */
   await go('#/t/' + ids.num); await page.evaluate(() => { P.vals.f0 = '7'; const i = document.getElementById('f0'); if (i) { i.value = '7'; i.blur(); } });
   await waits('начатый ответ', () => page.evaluate(() => { P.vals = {}; const i = document.getElementById('f0'); if (i) i.value = ''; }));
-  await go('#/settings'); await page.click('#stPin'); await waits('открытое окно', () => page.evaluate(() => closeSheet()));
-  await go('#/me'); await page.click('#clEdit'); await page.fill('#clCode', 'ABCD'); await page.evaluate(() => document.activeElement.blur());
-  await waits('ввод личного кода', () => page.click('#clNo'));
+  await go('#/settings'); await page.evaluate(() => confirmSheet('Окно', 'проба', 'Да', () => {})); await waits('открытое окно', () => page.evaluate(() => closeSheet()));
+  await go('#/me'); await page.fill('#inCloud', 'ABCD'); await page.evaluate(() => document.activeElement.blur());
+  await waits('ввод личного кода', () => page.fill('#inCloud', '').then(() => page.evaluate(() => document.activeElement.blur())));
   await page.evaluate(() => { newExam('p1'); }); await go('#/exam/run'); await page.evaluate(() => document.activeElement.blur());
   await waits('пробник', () => page.goto(T.origin + '/#/'), true);
   ok(await page.evaluate(() => !!DB.cur), 'пробник после обновления можно продолжить'); await page.evaluate(() => { DB.cur = null; save(); });
@@ -253,65 +253,4 @@ async function from5({ ok, browser, PAGE }) {
   await ctx.close(); T.close();
 }
 
-/* облако глазами ученика: два устройства */
-async function cloud({ ok, browser, PAGE, WORK, textSizes }) {
-  console.log('Облако:');
-  const CODE = 'ABCD2345', CODE2 = 'EFGH6789', S = fakeSync([CODE, CODE2]), T = await newSite(PAGE), sent = [], errs = []; let net = true;
-  const device = async (o) => {
-    const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block', reducedMotion: 'reduce' }, o));
-    await ctx.route(/workers\.dev/, async (route) => { if (!net) return route.abort(); const text = route.request().postData(); sent.push(text); const r = S.handle(text); await route.fulfill({ status: r.status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: 'application/json', body: JSON.stringify(r.json) }).catch(() => {}); });
-    const p = await ctx.newPage(); watch(p, errs); await p.goto(T.origin + '/'); await p.waitForTimeout(250); return p;
-  };
-  const nav = async (p, h) => { await p.goto(T.origin + '/' + h); await p.waitForTimeout(200); };
-  const solve = (p, i, k) => p.evaluate(([i, k]) => { window.__brevet.quiet(); for (let j = 0; j < k; j++) record(TOPICS[i].id, true, { sec: 20 }); }, [i, k]);
-  const n = (p) => p.evaluate(() => totalTasks()), saved = (p) => p.waitForFunction(() => { const c = cloudOf(DB.id); return c && c.at && !c.dirty && !c.err; }, null, { timeout: 9000 }).then(() => true, () => false);
-  const look = async (p, name, sel) => {
-    if (sel) await p.evaluate((q) => document.querySelector(q).scrollIntoView({ block: 'center' }), sel); await p.waitForTimeout(150);
-    const w = await p.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, [...document.querySelectorAll('#app button, #app .btn, #sheet button')].filter((b) => b.offsetParent && b.offsetHeight < 43.5).map((b) => b.id || b.textContent)]), small = await textSizes(p);
-    ok(w[0] && !w[1].length && !small.length, 'вид: ' + name + (w[0] ? '' : ' — шире экрана') + (w[1].length ? ' — низкие кнопки: ' + w[1].join(', ') : '') + (small.length ? ' — мелко: ' + small.join(', ') : '')); await p.screenshot({ path: path.join(WORK, 'cloud-' + name.replace(/\s+/g, '-') + '.png') });
-  };
-  const link = async (p, code) => { if (!await p.$('#clCode')) await p.click('#clEdit'); await p.fill('#clCode', code); await p.press('#clCode', 'Enter'); await p.waitForFunction(() => !CLOUD_UI.busy); await p.waitForTimeout(200); };
-  const err = (p) => p.textContent('#clErr').catch(() => '');
-  const cards = (p) => p.evaluate(() => { const o = [...document.querySelectorAll('#codes, #cloud, #bSwitch')].map((e) => e.id); return o.join() + ' ' + document.querySelector('#codes h3').textContent; });
-
-  const a = await device({ viewport: { width: 393, height: 852 }, hasTouch: true, deviceScaleFactor: 2 });
-  await look(a, 'вход', '#npCode');
-  await a.fill('#npName', 'Аня'); await a.click('#npGo'); await a.waitForTimeout(400); ok(await a.evaluate(() => DB && DB.name === 'Аня' && !cloudOf(DB.id)), 'вход без кода — как раньше');
-  await solve(a, 0, 6); await solve(a, 1, 40);
-  ok(!sent.length, 'без личного кода на сервер ничего не уходит');
-  await nav(a, '#/me'); await nav(a, '#/'); ok(!!await a.$('#bCode'), 'без облака на «Сегодня» есть напоминание отправить код');
-  await nav(a, '#/me'); ok(await cards(a) === 'codes,cloud,bSwitch Код прогресса', 'без облака «Отправить код» и «Вставить код» на прежнем месте'); await look(a, 'не подключено', '#cloud');
-  await link(a, 'ABC'); ok(/8 букв и цифр/.test(await err(a)), 'короткий код — понятная ошибка');
-  await link(a, 'ZZZZ9999'); ok(/Такого личного кода нет/.test(await err(a)) && await a.inputValue('#clCode') === 'ZZZZ9999', 'неизвестный код — понятная ошибка, введённое на месте'); await look(a, 'ошибка', '#cloud');
-  net = false; await link(a, CODE); ok(/Нет связи/.test(await err(a)) && await a.evaluate(() => !cloudOf(DB.id)), 'нет связи — код не сохранён'); net = true;
-  await link(a, ' abcd-2345 '); ok(await saved(a) && await n(a) === 46 && S.users.get(CODE).rev === 1, 'код принят, прогресс ушёл и на месте');
-  ok(await cards(a) === 'cloud,bSwitch,codes Запасной код', 'с облаком: внизу «Я» — «Запасной код»'); await a.click('#clShow'); ok(await a.textContent('#clMine') === 'ABCD-2345', 'код можно посмотреть'); await look(a, 'подключено', '#cloud'); await look(a, 'запасной код', '#codes');
-  ok(!!await a.$('#codes #bCode') && !!await a.$('#codes #bPaste'), 'там обе кнопки'); await nav(a, '#/'); ok(!await a.$('#bCode'), 'на «Сегодня» напоминания нет');
-
-  const b = await device({ viewport: { width: 834, height: 1194 }, hasTouch: true, colorScheme: 'dark' });
-  await b.fill('#npName', 'Аня'); await b.fill('#npPin', '1357'); await b.fill('#npCode', 'ZZZZ9999'); await b.click('#npGo'); await b.waitForTimeout(400);
-  ok(await b.isVisible('#npErr') && await b.evaluate(() => !DB && !profiles().length), 'вход с неверным кодом: ошибка, профиль не создан'); await look(b, 'вход ошибка', '#npErr');
-  await b.fill('#npCode', CODE); await b.click('#npGo'); await b.waitForFunction(() => !!DB, null, { timeout: 5000 }).catch(() => {}); ok(await saved(b) && await n(b) === 46 && await b.evaluate(() => !!profOf(DB.id).pin && DB.name === 'Аня'), 'вход именем и кодом — прогресс сразу загружен, PIN свой');
-  await solve(b, 0, 1); ok(await b.evaluate(() => DB.sk[TOPICS[0].id].m === 1), 'серия продолжилась: 6 + 1 — тема освоена'); await setVis(b, 'hidden'); ok(await saved(b), 'свернули — прогресс отправлен'); await setVis(b, 'visible');
-  await nav(b, '#/me'); await look(b, 'планшет тёмная', '#cloud');
-  await nav(a, '#/me'); await setVis(a, 'hidden'); await setVis(a, 'visible'); await a.waitForFunction(() => /47/.test(document.querySelector('.pstats b').textContent), null, { timeout: 6000 }).catch(() => {}); ok(await a.textContent('.pstats b') === '47', 'вернулись на первое — «Я» уже показывает новое');
-  /* задание на экране ответ сервера не трогает */
-  await nav(a, '#/t/' + await a.evaluate(() => TOPICS[2].id)); const q = await a.evaluate(() => document.getElementById('app').innerHTML); await solve(b, 3, 2); await setVis(b, 'hidden'); await saved(b); await setVis(b, 'visible');
-  await a.evaluate(() => window.dispatchEvent(new Event('online'))); await a.waitForFunction(() => totalTasks() === 49, null, { timeout: 6000 }).catch(() => {}); ok(await n(a) === 49 && await a.evaluate(() => document.getElementById('app').innerHTML) === q, 'задание на экране не меняется, когда приходит ответ сервера');
-  /* без связи */
-  net = false; await solve(a, 4, 3); await nav(a, '#/me'); await a.click('#clNow'); await a.waitForFunction(() => !!cloudOf(DB.id).err, null, { timeout: 8000 }).catch(() => {}); ok(/отправится сам/.test(await err(a)) && await n(a) === 52, 'без связи: прогресс на устройстве, об этом сказано'); await look(a, 'без связи', '#cloud');
-  await a.reload(); await a.waitForTimeout(300); ok(await n(a) === 52, 'перезагрузка без связи — прогресс на месте'); net = true; await a.evaluate(() => window.dispatchEvent(new Event('online'))); ok(await saved(a) && await n(a) === 52, 'связь появилась — отправилось само');
-  /* прогресс и здесь, и на сервере — сначала показать */
-  const c = await device({ viewport: { width: 360, height: 640 }, hasTouch: true, deviceScaleFactor: 2 }); await c.fill('#npName', 'Аня'); await c.click('#npGo'); await c.waitForTimeout(300); await solve(c, 6, 5); await nav(c, '#/me'); await look(c, 'маленький телефон', '#cloud');
-  await link(c, CODE); const sh = await c.textContent('#sheet').catch(() => ''); ok(/Сейчас/.test(sh) && /В облаке/.test(sh) && /52/.test(sh) && await n(c) === 5 && await c.evaluate(() => !cloudOf(DB.id)), 'прогресс есть и там и там — сначала показано, что изменится, ничего не тронуто'); await look(c, 'что изменится');
-  await c.click('#rsNo'); await c.waitForTimeout(200); ok(await n(c) === 5 && await c.evaluate(() => !cloudOf(DB.id)), '«Отмена» — всё как было');
-  await link(c, CODE); await c.click('#rsGo'); ok(await saved(c) && await c.evaluate(() => DB.sk[TOPICS[6].id].s === 5 && DB.sk[TOPICS[0].id].m === 1 && snaps(DB.id).some((s) => /облака/.test(s.why))), '«Объединить» — темы обоих на месте, прежний прогресс сохранён копией'); await nav(c, '#/me'); await look(c, 'маленький телефон подключено', '#cloud');
-  await c.click('#clEdit'); await look(c, 'маленький телефон ввод', '#cloud');
-  /* второй ученик на том же устройстве, отключение */
-  await a.evaluate(async () => { await createProfile('Ваня', null); }); await nav(a, '#/me'); await link(a, CODE); ok(/уже у ученика «Аня»/.test(await err(a)), 'тот же код второму ученику нельзя'); await link(a, CODE2); ok(await saved(a) && await n(a) === 0, 'у второго свой код и свой прогресс');
-  await nav(a, '#/me'); await a.click('#clOff'); await a.waitForTimeout(100); await a.click('#sheet .btn:not(.ghost)'); await a.waitForTimeout(200); const k = sent.length; await solve(a, 7, 2); await setVis(a, 'hidden'); await a.waitForTimeout(300); await setVis(a, 'visible');
-  ok(await a.evaluate(() => !cloudOf(DB.id)) && await n(a) === 2 && !sent.slice(k).some((t) => t.includes(CODE2)), 'отключили — прогресс остался, больше ничего не уходит');
-  ok(sent.every((t) => { const o = JSON.parse(t); return Object.keys(o).every((x) => ['code', 'app', 'device', 'rev', 'data'].includes(x)) && !/Аня|Ваня|1357/.test(t); }), 'в запросах только код, приложение, устройство, номер записи и BRV3');
-  ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; ')); for (const p of [a, b, c]) await p.context().close(); T.close();
-}
-module.exports = { files, saves, upd, screens, from5, cloud };
+module.exports = Object.assign({ files, saves, upd, screens, from5 }, require('./check-accounts')({ newSite, till, check, setVis, vis, controlled, watch, git, eq, V, SAVES }));

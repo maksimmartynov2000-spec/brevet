@@ -2,7 +2,7 @@
    The code carries the progress between the student and the tutor:
    the tutor pastes the student's code, they work at the lesson, the tutor's code goes back.
    A code or a file never wipes anything: it is merged into what is already there. */
-function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB) }) }; }
+function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB), cr: null, cq: null }) }; }
 const okId = k => /^[a-z0-9.\-_]{1,60}$/i.test(k);
 const okDay = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
 const EX_MODES = ['p1', 'p2', 'blanc', 'quick', 'diag'];
@@ -121,13 +121,14 @@ function dbSummary(d) {
 /* inc is added to db (the same object stays: a running mock exam holds on to it). What belongs to this device is kept */
 function mergeInto(db, inc) {
   const fresh = isBlank(db), set = fresh ? inc : db;
-  const keep = { id: db.id, name: db.name, created: Math.min(db.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: db.tips, cur: db.cur, last: db.last, plan: null, wu: db.wu, goal: db.goal || inc.goal || 0, cr: db.cr || null, snapDay: db.snapDay, v: DBV };
+  const keep = { id: db.id, name: db.name, created: Math.min(db.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: db.tips, cur: db.cur, last: db.last, plan: null, wu: db.wu, goal: db.goal || inc.goal || 0, cr: db.cr || null, cq: db.cq || null, snapDay: db.snapDay, v: DBV };
   Object.assign(db, mergeDb(db, inc), keep);
   if (fresh && db === DB && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
 }
 function applyIncoming(inc, why) {
   snapshot(why || 'перед загрузкой копии');
-  mergeInto(DB, inc); DB.imp = Date.now();
+  const was = cloudCount(DB);
+  mergeInto(DB, inc); DB.imp = Date.now(); cloudPasted(DB, was);
   save();
 }
 
@@ -306,7 +307,7 @@ function readBackup(obj) {
 function exportFile() {
   const blob = new Blob([JSON.stringify(backupData())], { type: 'application/json' });
   const nm = 'brevet-' + (DB.name || 'ученик').replace(/[^\wа-яёА-ЯЁ-]+/g, '_') + '-' + ymd(new Date()) + '.json';
-  const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); };
+  const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; cloudShared(DB); save(); };
   let file = null; try { file = new File([blob], nm, { type: 'application/json' }); } catch (e) { /* old browser */ }
   if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
     shareIt({ files: [file], title: nm }).then(() => { done(); toast('Копия сохранена'); route(); }).catch(err => { if (err && err.name !== 'AbortError') { download(blob, nm); done(); } });

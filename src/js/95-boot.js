@@ -21,6 +21,7 @@ function boot() {
   autoSignIn();
   scrxWatch();
   route();
+  entryFresh();
   cloudStart();                /* before updStart: when the app is put away, the progress is sent first, then the new version is switched on */
   updStart();
   window.__t1 = performance.now();
