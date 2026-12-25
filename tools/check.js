@@ -672,7 +672,7 @@ const textSizes = (page) => page.evaluate(() => {
     const asked = await page.isVisible('#shYes'); if (asked) { await page.click('#shYes'); await page.waitForTimeout(200); }
     ok(asked && await page.evaluate(() => !Object.keys(LS.get(labKey('tb'), {})).length), 'пример встаёт вместо листа только после вопроса «Заменить?»');
     await nav(page, '#/lab/al', 250);
-    await page.click('[data-sp="run"]'); await page.waitForTimeout(2500);
+    await page.click('[data-sp="run"]'); await page.waitForFunction(() => SX.lab.pl.mode === 'done', null, { timeout: 20000 }).catch(() => {});
     const lines = await page.evaluate(() => document.querySelectorAll('.stpen line').length);
     ok(lines >= 4, 'песочница-Scratch: «Запустить» рисует (квадрат: ' + lines + ' отрезка)');
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
