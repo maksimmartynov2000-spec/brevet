@@ -208,11 +208,11 @@ async function cloudOnce(text, leaving, ms, list) {
 }
 const CLOUD_ERR = {
   net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.',
-  code: 'Такого личного кода нет. Проверьте код или спросите новый у репетитора.',
-  off: 'Этот личный код отключён. Спросите у репетитора.',
-  devices: 'К этому коду подключено слишком много устройств. Напишите репетитору.',
-  often: 'Слишком много попыток подряд. Подождите минуту.',
-  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напишите репетитору.'
+  code: 'Такого личного кода нет. Проверь код или спроси новый у репетитора.',
+  off: 'Этот личный код отключён. Спроси у репетитора.',
+  devices: 'К этому коду подключено слишком много устройств. Напиши репетитору.',
+  often: 'Слишком много попыток подряд. Подожди минуту.',
+  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напиши репетитору.'
 };
 const cloudErr = e => CLOUD_ERR[e] || 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.';
 const CLOUD_STOP = ['code', 'off', 'devices', 'data'];      /* will not pass by itself: tried only at the start and by the button */
@@ -298,7 +298,7 @@ async function cloudAccounts(code) {
 }
 const CODE_BAD = 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.';
 const isProgressCode = text => /BRV\d\./i.test(String(text || ''));
-const linkErr = e => (e === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуйте, когда будет интернет.' : CLOUD_ERR[e] || 'Облако сейчас не отвечает. Попробуйте позже.');
+const linkErr = e => (e === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуй, когда будет интернет.' : CLOUD_ERR[e] || 'Облако сейчас не отвечает. Попробуй позже.');
 /* What happens if the profile is connected to the account:
      taken — another profile has it; same — it is this one; join — the progress of the profile is added to the account;
      apart — the profile holds the progress of another account: they are never mixed, the account opens as a profile of its own */

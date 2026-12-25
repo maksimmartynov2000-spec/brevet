@@ -48,10 +48,12 @@ module.exports = ({ newSite, till, check, setVis, controlled, watch, git, V }) =
 
     /* ---- вход: без кода и все ошибки сервера ---- */
     const a = await N.device(phone); await look(a, '320 вход');
-    ok(await text(a, '.enc h3') === 'Введите личный код' && await text(a, '#enGo') === 'Войти' && await text(a, '#enNo') === 'У меня нет кода' && !await a.$('input[inputmode=numeric]'), 'первый запуск: личный код, «Войти», «У меня нет кода»; PIN не предлагают');
+    ok(await text(a, '.enc h3') === 'Введи личный код' && await text(a, '#enGo') === 'Войти' && await text(a, '#enNo') === 'У меня нет кода' && !await a.$('input[inputmode=numeric]'), 'первый запуск: личный код, «Войти», «У меня нет кода»; PIN не предлагают');
     await code(a, 'ABC'); ok(/8 букв и цифр/.test(await text(a, '#enErr')), 'короткий код — понятная ошибка');
     const says = {}; for (const e of ['off', 'code', 'net', 'often', 'devices', 'busy', 'html']) { N.net = e === 'net' ? 'cut' : e; await code(a, CODE); says[e] = await text(a, '#enErr'); if (!says[e] || !await a.isVisible('#enNo') || !await a.isEnabled('#enNo') || await a.inputValue('#inLogin') !== CODE) says[e] = ''; }
     N.net = 'ok'; ok(Object.values(says).every(Boolean) && new Set(Object.values(says)).size >= 6, 'любая ошибка сервера: сказано словами, код на месте, «У меня нет кода» доступно'); await look(a, '320 вход ошибка');
+    const vy = await a.evaluate(() => { const t = []; for (const o of [ACC_T, ENTRY_T, ME_T, SET_T, CLOUD_ERR]) for (const k in o) t.push(typeof o[k] === 'function' ? o[k](1, 1, 2) : o[k]); return t.concat(CODE_BAD, cloudErr('?'), linkErr('net'), linkErr('?')).filter((x) => /(?<![а-яё])(вы|вас|вам|вами|ваш[а-яё]*|[а-яё]+(йте|ите|ьте))(?![а-яё])/i.test(x)); });
+    ok(!vy.length, 'все фразы про код и аккаунты — на «ты» ' + vy.join('; '));
     let free; N.hold = new Promise((r) => { free = r; }); await a.fill('#inLogin', CODE); await a.click('#enGo'); await a.waitForTimeout(100); await a.click('#enNo'); free(); N.hold = null; await a.waitForTimeout(300);
     ok(await a.isVisible('#inName') && await a.evaluate(() => !ENTRY.code), 'сервер думает — можно войти без кода, поздний ответ ничего не меняет'); await look(a, '320 имя без кода');
     await a.reload(); await a.waitForTimeout(250); ok(await a.isVisible('#inName'), 'закрыли посреди входа — тот же шаг');

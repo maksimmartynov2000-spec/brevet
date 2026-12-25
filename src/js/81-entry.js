@@ -115,7 +115,7 @@ function entryEnd() {
 }
 function entryStart() {
   const name = normName($('#inName').value);
-  if (!name) { toast('Напишите имя'); $('#inName').focus(); return; }
+  if (!name) { toast('Напиши имя'); $('#inName').focus(); return; }
   entryState().name = name; entryGo(1);
 }
 /* the last step. No connection is needed: the code is accepted, the account is chosen — the progress comes when it can */

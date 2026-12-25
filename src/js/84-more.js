@@ -47,7 +47,7 @@ const moreRows = () => '<section class="card"><b>' + SET_T.more + '</b><div clas
 const addField = () => '<div class="row nowrap codef"><input class="inp plain" id="inNew" type="text" aria-label="Имя ученика" maxlength="30" enterkeyhint="done" autocomplete="off" placeholder="Имя ученика"><button type="button" class="btn primary" id="addOk">Добавить</button></div>';
 function addWire() {
   const i = $('#inNew'), ok = async () => {
-    const nm = normName(i.value); if (!nm) { i.focus(); return toast('Напишите имя'); }
+    const nm = normName(i.value); if (!nm) { i.focus(); return toast('Напиши имя'); }
     if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
     if (DB) signOut();
     await createProfile(nm); enterApp(); go(loginNext()); toast('Добавлен ученик ' + nm);

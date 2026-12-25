@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-25·35adbda0">
+<meta name="app-build" content="2026-12-25·bd7fa379">
 <meta name="app-version" content="19">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -23864,7 +23864,7 @@ function download(blob, nm) { const a = document.createElement('a'); a.href = UR
    Every account has its own progress, they are never added together. On the device an account is a profile of its own;
    only the number of the account goes to the server, the student's name does not.
    3 — «Самостоятельно»: all that was saved by the versions without accounts (up to 18).
-   The phrases about the code and the accounts are the same, word for word, as in «Negative Numbers»; only the places («на экране «Я»») are named as here. */
+   The phrases mean the same as in «Negative Numbers», but here the student is «ты», as in the whole app; the places («на экране «Я»») are named as here. */
 const ACCS = [1, 2, 3];
 const ACC_OLD = 3;
 const ACC_NAMES = { 1: 'На уроке', 2: 'Домашка', 3: 'Самостоятельно' };
@@ -23887,47 +23887,47 @@ const ACC_T = {
   goJoin: 'Подключить',
   goApart: 'Открыть отдельным профилем',
   back: 'Выбрать другой',
-  wait: 'Подождите…',
+  wait: 'Подожди…',
   more: (a) => 'Подключён аккаунт ' + accQ(a) + '. На этом коде есть ещё прогресс. Его можно открыть здесь же, отдельными профилями.',
   goMore: 'Добавить',
   noMore: 'Не сейчас',
   doneMove: (name, a) => 'Сейчас: ' + name + ', ' + accQ(a),
   doneMany: (k) => 'Открыто аккаунтов: ' + k,
-  errTaken: (name, a) => 'Аккаунт ' + accQ(a) + ' этого кода уже открыт на этом устройстве: профиль «' + name + '». Выберите другой аккаунт.',
+  errTaken: (name, a) => 'Аккаунт ' + accQ(a) + ' этого кода уже открыт на этом устройстве: профиль «' + name + '». Выбери другой аккаунт.',
   sameCode: 'Этот код уже введён. Аккаунты переключают на экране «Я».',
-  errOld: 'Выбор аккаунта пока недоступен. Попробуйте позже.',
-  errNet: 'Нет связи с облаком. Ничего не изменилось — попробуйте, когда будет интернет.',
-  errBusy: 'Облако сейчас не отвечает. Ничего не изменилось — попробуйте позже.',
+  errOld: 'Выбор аккаунта пока недоступен. Попробуй позже.',
+  errNet: 'Нет связи с облаком. Ничего не изменилось — попробуй, когда будет интернет.',
+  errBusy: 'Облако сейчас не отвечает. Ничего не изменилось — попробуй позже.',
   report: (a) => 'Аккаунт: ' + ACC_NAMES[a] + '.',
 };
 
 /* the entrance (81-entry.js) and the hint on «Сегодня» */
 const ENTRY_T = {
-  codeTitle: 'Введите личный код',
+  codeTitle: 'Введи личный код',
   codeHint: 'Его даёт репетитор: 8 букв и цифр.',
   login: 'Войти',
   wait: 'Проверяю…',
   noCode: 'У меня нет кода',
-  empty: 'Введите код или нажмите «У меня нет кода».',
-  errNet: 'Нет связи с сервером. Попробуйте ещё раз или начните без кода: его можно ввести позже.',
-  errBusy: 'Сервер сейчас не отвечает. Попробуйте ещё раз или начните без кода: его можно ввести позже.',
-  accTitle: 'Выберите аккаунт',
+  empty: 'Введи код или нажми «У меня нет кода».',
+  errNet: 'Нет связи с сервером. Попробуй ещё раз или начни без кода: его можно ввести позже.',
+  errBusy: 'Сервер сейчас не отвечает. Попробуй ещё раз или начни без кода: его можно ввести позже.',
+  accTitle: 'Выбери аккаунт',
   accHint: 'Код принят. У каждого аккаунта свой прогресс.',
   otherCode: 'Другой код',
-  nameTitle: 'Как вас зовут?',
+  nameTitle: 'Как тебя зовут?',
   nameCloud: 'Имя останется на этом устройстве.',
-  nameLocal: 'Имя увидит репетитор, когда вы отправите ему прогресс.',
+  nameLocal: 'Имя увидит репетитор, когда ты отправишь ему прогресс.',
   local: 'Прогресс — только на этом устройстве. Личный код можно ввести позже на экране «Я».',
   accMany: 'Аккаунты:',
   back: 'Назад',
-  progHint: 'Занимались на другом устройстве без личного кода? Вставьте сообщение с кодом прогресса — длинным, он начинается с BRV3.',
+  progHint: 'Есть прогресс на другом устройстве, но без личного кода? Вставь сообщение с кодом прогресса — длинным, он начинается с BRV3.',
   prog: 'У меня есть код прогресса',
   loading: 'Загружаю прогресс…',
   later: 'Прогресс из облака пока не загрузился. Он появится сам, когда будет связь.',
   hint: 'Есть личный код?',
   hintOff: 'Больше не показывать',
   isProgress: 'Это код прогресса, а не личный код. Его вставляют в «Настройках»: «Перенести прогресс без интернета».',
-  isPersonal: 'Это личный код, а не код прогресса. Закройте это окно и введите его там, где просят личный код.',
+  isPersonal: 'Это личный код, а не код прогресса. Закрой это окно и введи его там, где просят личный код.',
 };
 
 /* «Я» (83-me.js) */
@@ -23942,7 +23942,7 @@ const ME_T = {
   saving: 'Сохраняю в облаке…',
   later: 'Сохранится, когда будет интернет',
   code: 'Личный код',
-  why: 'С ним прогресс сохраняется и виден на всех ваших устройствах.',
+  why: 'С ним прогресс сохраняется и виден на всех твоих устройствах.',
   others: 'Другие ученики',
 };
 /* «Настройки» → «Дополнительно» (84-more.js) */
@@ -23952,20 +23952,20 @@ const SET_T = {
   code: 'Личный код',
   codeNone: 'Личный код не введён: прогресс хранится только на этом устройстве.',
   codeEnter: 'Ввести личный код',
-  codeWhat: 'Введите этот код на другом устройстве — там появится тот же прогресс.',
+  codeWhat: 'Введи этот код на другом устройстве — там появится тот же прогресс.',
   codeShow: 'Показать код',
-  otherWhat: 'Репетитор дал новый код? Введите его здесь.',
+  otherWhat: 'Репетитор дал новый код? Введи его здесь.',
   other: 'Ввести другой код',
   offWhat: 'Без кода прогресс всех аккаунтов останется на этом устройстве и в облаке, но новые ответы в облако уходить не будут.',
   off: 'Отключить код',
-  offAgain: (code) => 'Подключиться снова можно тем же кодом: <b>' + code + '</b>. Запишите его, если он нигде не сохранён.',
+  offAgain: (code) => 'Подключиться снова можно тем же кодом: <b>' + code + '</b>. Запиши его, если он нигде не сохранён.',
   offYes: 'Отключить',
   offNo: 'Не отключать',
   offDone: 'Код отключён. Прогресс остался на устройстве.',
   move: 'Перенести прогресс без интернета',
-  moveOut: 'Отправьте сообщение с кодом прогресса на другое устройство или репетитору.',
+  moveOut: 'Отправь сообщение с кодом прогресса на другое устройство или репетитору.',
   moveSend: 'Отправить код прогресса',
-  moveIn: (code) => 'Прислали такое сообщение вам? Вставьте его целиком: код начинается с ' + code,
+  moveIn: (code) => 'Прислали такое сообщение тебе? Вставь его целиком: код начинается с ' + code,
   movePaste: 'Вставить код прогресса',
   copies: 'Вернуть копию',
   copiesWhat: 'Раз в день и перед важными изменениями приложение сохраняет копию прогресса.',
@@ -24184,11 +24184,11 @@ async function cloudOnce(text, leaving, ms, list) {
 }
 const CLOUD_ERR = {
   net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.',
-  code: 'Такого личного кода нет. Проверьте код или спросите новый у репетитора.',
-  off: 'Этот личный код отключён. Спросите у репетитора.',
-  devices: 'К этому коду подключено слишком много устройств. Напишите репетитору.',
-  often: 'Слишком много попыток подряд. Подождите минуту.',
-  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напишите репетитору.'
+  code: 'Такого личного кода нет. Проверь код или спроси новый у репетитора.',
+  off: 'Этот личный код отключён. Спроси у репетитора.',
+  devices: 'К этому коду подключено слишком много устройств. Напиши репетитору.',
+  often: 'Слишком много попыток подряд. Подожди минуту.',
+  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напиши репетитору.'
 };
 const cloudErr = e => CLOUD_ERR[e] || 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.';
 const CLOUD_STOP = ['code', 'off', 'devices', 'data'];      /* will not pass by itself: tried only at the start and by the button */
@@ -24274,7 +24274,7 @@ async function cloudAccounts(code) {
 }
 const CODE_BAD = 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.';
 const isProgressCode = text => /BRV\d\./i.test(String(text || ''));
-const linkErr = e => (e === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуйте, когда будет интернет.' : CLOUD_ERR[e] || 'Облако сейчас не отвечает. Попробуйте позже.');
+const linkErr = e => (e === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуй, когда будет интернет.' : CLOUD_ERR[e] || 'Облако сейчас не отвечает. Попробуй позже.');
 /* What happens if the profile is connected to the account:
      taken — another profile has it; same — it is this one; join — the progress of the profile is added to the account;
      apart — the profile holds the progress of another account: they are never mixed, the account opens as a profile of its own */
@@ -27529,7 +27529,7 @@ function entryEnd() {
 }
 function entryStart() {
   const name = normName($('#inName').value);
-  if (!name) { toast('Напишите имя'); $('#inName').focus(); return; }
+  if (!name) { toast('Напиши имя'); $('#inName').focus(); return; }
   entryState().name = name; entryGo(1);
 }
 /* the last step. No connection is needed: the code is accepted, the account is chosen — the progress comes when it can */
@@ -27856,7 +27856,7 @@ const moreRows = () => '<section class="card"><b>' + SET_T.more + '</b><div clas
 const addField = () => '<div class="row nowrap codef"><input class="inp plain" id="inNew" type="text" aria-label="Имя ученика" maxlength="30" enterkeyhint="done" autocomplete="off" placeholder="Имя ученика"><button type="button" class="btn primary" id="addOk">Добавить</button></div>';
 function addWire() {
   const i = $('#inNew'), ok = async () => {
-    const nm = normName(i.value); if (!nm) { i.focus(); return toast('Напишите имя'); }
+    const nm = normName(i.value); if (!nm) { i.focus(); return toast('Напиши имя'); }
     if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
     if (DB) signOut();
     await createProfile(nm); enterApp(); go(loginNext()); toast('Добавлен ученик ' + nm);
