@@ -1,68 +1,27 @@
 /* ===================== SCREENS ===================== */
 
-/* ---------- sign in: who studies + PIN ---------- */
+/* ---------- sign in: who studies (+ PIN, for those who set one before version 19) ---------- */
 let PINTRY = { n: 0, until: 0 };
 function viewLogin() {
   chrome({ title: 'Brevet', tab: -1 }); document.documentElement.classList.add('nologin');
   const ps = profiles().sort((a, b) => b.at - a.at);
   if (isIOS() && !isStandalone() && !ps.length && !SS.get('safari')) return viewInstall(true);
+  if (!ps.length) return viewEntry();                       /* 81-entry.js */
   let h = '<section class="card login"><div class="logo">' + LOGO + '</div><h2>Brevet · математика</h2><p class="muted">Подготовка к бревету 2027: ' + esc(APP.examLabel) + '.</p></section>';
-  if (ps.length) {
-    h += '<section class="card"><h3>Кто занимается?</h3><div class="lst">' + ps.map(p => '<button class="lrow" data-prof="' + p.id + '"><span class="lic">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.pin ? 'вход по PIN' : 'без PIN') + '</span></span>' + (p.pin ? ico('lock') : '') + '</button>').join('') + '</div></section>';
-    h += '<div class="row"><button class="btn" id="bNew">' + ico('plus') + 'Новый ученик</button><button class="btn ghost" id="bMove">' + ico('load') + 'Вставить код</button></div>';
-  } else h += newProfileForm();
+  h += '<section class="card"><h3>Кто занимается?</h3><div class="lst">' + studentGroups([]).map(([p, ...more]) => '<button class="lrow" data-prof="' + p.id + '"><span class="lic">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b>' + esc(p.name) + '</b><span class="muted">' + [p, ...more].filter(x => accOf(x.id)).map(x => accName(x.id)).concat(p.pin ? ['вход по PIN'] : []).join(' · ') + '</span></span>' + (p.pin ? ico('lock') : '') + '</button>').join('') + '</div></section>';
+  h += '<div class="row"><button class="btn" id="bNew">' + ico('plus') + 'Новый ученик</button><button class="btn ghost" id="bMove">' + ico('load') + SET_T.movePaste + '</button></div>';
   shell(h);
   $$('[data-prof]').forEach(b => b.onclick = () => enterProfile(b.dataset.prof));
-  if ($('#bNew')) $('#bNew').onclick = () => { shell(newProfileForm() + '<button class="btn ghost" onclick="route()">Назад</button>'); wireNewProfile(); };
-  if ($('#bMove')) $('#bMove').onclick = pasteCode;
-  wireNewProfile();
-}
-/* the personal code of the cloud (36-cloud.js): the field is the same at the entrance and in «Я» */
-const CLOUD_UI = { edit: false, text: '', err: '', show: false, busy: false };
-const codeInput = (id, v) => '<input class="inp plain" id="' + id + '" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="личный код" value="' + esc(v) + '"' + (CLOUD_UI.busy ? ' disabled' : '') + '>';
-function newProfileForm() {
-  return '<section class="card" id="npf"><h3>Как тебя зовут?</h3><input class="inp plain" id="npName" maxlength="30" autocomplete="given-name" placeholder="Имя" inputmode="text" enterkeyhint="next">' +
-    '<h3 class="mt">PIN из 4 цифр</h3><p class="muted">Чтобы никто другой не зашёл под твоим именем. Можно без PIN — поставить его позже в настройках.</p>' +
-    '<input class="inp plain pin" id="npPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="••••" enterkeyhint="done">' +
-    '<h3 class="mt">Личный код</h3><p class="muted">Если репетитор дал личный код, введи его — твой прогресс сразу загрузится. Нет кода — оставь пустым.</p>' + codeInput('npCode', '') +
-    '<div class="fb bad" id="npErr" role="alert" hidden></div>' +
-    '<div class="row"><button class="btn primary big wide" id="npGo">Начать</button></div><button class="btn ghost" id="npMove">Уже занимался на другом устройстве? Вставить код</button></section>';
-}
-function wireNewProfile() {
-  const go1 = $('#npGo'); if (!go1) return;
-  const name = $('#npName'), pin = $('#npPin');
-  pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
-  go1.onclick = async () => {
-    const nm = normName(name.value); if (!nm) { name.focus(); return toast('Напиши имя'); }
-    if (pin.value && pin.value.length !== 4) { pin.focus(); return toast('PIN — ровно 4 цифры (или оставь пустым)'); }
-    const code = $('#npCode').value.trim();
-    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве' + (code ? '. Открой этот профиль и введи код в разделе «Я»' : ''), code ? 5000 : 0);
-    if (!code) await createProfile(nm, pin.value || null);
-    else {
-      /* the code is checked first: until the server has accepted it, nothing is created */
-      const fail = m => { const e = $('#npErr'); if (e) { e.textContent = m; e.hidden = false; } }, pn = pin.value || null;
-      if (CLOUD_UI.busy) return;
-      CLOUD_UI.busy = true; go1.disabled = true; go1.textContent = 'Проверяю…'; $('#npErr').hidden = true;
-      let r; try { r = await cloudAsk(code, null); } finally { CLOUD_UI.busy = false; go1.disabled = false; go1.textContent = 'Начать'; }
-      if (!go1.isConnected) return;                       /* the student has gone to another screen */
-      if (r.err) return fail(r.err);
-      const same = r.inc && r.inc.src && profOf(r.inc.src);
-      if (same) return fail('Ученик с этим прогрессом уже есть на устройстве: «' + same.name + '». Открой этот профиль и введи код в разделе «Я».');
-      await createProfile(nm, pn, r.inc && r.inc.src);
-      cloudLink(r.c, r.inc);
-      toast(r.inc ? 'Прогресс загружен' : 'Личный код подключён');
-    }
-    document.documentElement.classList.remove('nologin'); go(loginNext());
-  };
-  $('#npCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go1.click(); } });
-  if ($('#npMove')) $('#npMove').onclick = pasteCode;
+  $('#bNew').onclick = () => { shell('<section class="card morec"><h3>' + SET_T.add + '</h3><p>' + SET_T.addWhat + '</p>' + addField() + '</section><button class="btn ghost" id="bNoNew">' + ENTRY_T.back + '</button>'); addWire(); $('#bNoNew').onclick = route; };
+  $('#bMove').onclick = pasteCode;
 }
 function enterProfile(id) {
   const p = profOf(id); if (!p) return;
+  if (DB && DB.id !== id && !p.pin) return switchTo(id);
   if (!p.pin) { openProfile(id); document.documentElement.classList.remove('nologin'); return go(loginNext()); }
   pinSheet(p.name, async pin => {
     if (Date.now() < PINTRY.until) { toast('Подожди немного и попробуй снова'); return false; }
-    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); openProfile(id); document.documentElement.classList.remove('nologin'); go(loginNext()); return true; }
+    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); if (DB) signOut(); openProfile(id); document.documentElement.classList.remove('nologin'); go(loginNext()); return true; }
     PINTRY.n++; if (PINTRY.n >= 5) { PINTRY.until = Date.now() + 30000; PINTRY.n = 0; toast('5 неверных попыток — подожди 30 секунд'); }
     return false;
   }, () => forgotPin(p));
@@ -88,8 +47,8 @@ function forgotPin(p) {
   const sh = openSheet('<h3>Сбросить PIN</h3><p class="muted">Прогресс сохранится, удалится только PIN. Чтобы подтвердить, напиши имя профиля полностью: <b>' + esc(p.name) + '</b>.</p><input class="inp plain" id="fpName" autocomplete="off"><div class="row"><button class="btn primary" id="fpGo">Сбросить PIN</button><button class="btn ghost" onclick="closeSheet()">Отмена</button></div>');
   $('#fpGo', sh).onclick = () => {
     if (normName($('#fpName').value).toLowerCase() !== p.name.toLowerCase()) return toast('Имя не совпадает');
-    const ps = profiles(); const x = ps.find(q => q.id === p.id); x.pin = null; x.pinReset = Date.now(); saveProfiles(ps);
-    closeSheet(); openProfile(p.id); document.documentElement.classList.remove('nologin'); toast('PIN сброшен. Поставь новый в настройках.'); go('#/settings');
+    const kin = cloudKin(p.id), ps = profiles(); ps.forEach(x => { if (kin.includes(x.id)) { x.pin = null; x.pinReset = Date.now(); } }); saveProfiles(ps);
+    closeSheet(); if (DB) signOut(); openProfile(p.id); document.documentElement.classList.remove('nologin'); toast('PIN сброшен'); go('#/');
   };
 }
 
@@ -97,11 +56,13 @@ function forgotPin(p) {
    The code carries all of the progress: the tutor pastes it on his device,
    continues with the student at the lesson, then sends his code back — the student pastes it and goes on.
    A code always finds «its» student by the id (or the name) and only adds to the progress, never wipes it. */
-function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + progressCode(); }
+function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + (accOf(DB.id) ? ACC_T.report(accOf(DB.id)) + '\n' : '') + progressCode(); }
+/* the account is written in the message in words, the code itself has not changed: so the code finds the profile of the same account */
+const accInText = t => ACCS.find(a => String(t).includes(ACC_T.report(a))) || 0;
 /* «Отправить код» — one tap: the share menu of the device (Telegram, WhatsApp…); where there is none (a computer) the text is copied */
 function sendCode() {
   if (!DB) return;
-  const text = codeText(), done = msg => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); toast(msg, 3500); route(); };
+  const text = codeText(), done = msg => { DB.bk = { at: Date.now(), n: totalTasks() }; cloudShared(DB); save(); toast(msg, 3500); route(); };
   if (navigator.share) return void shareIt({ text }).then(() => done('Код отправлен')).catch(e => { if (!e || e.name !== 'AbortError') codeSheet(text, done); });
   if (navigator.clipboard && navigator.clipboard.writeText) return void navigator.clipboard.writeText(text).then(() => done('Код скопирован — вставь его в сообщение'), () => codeSheet(text, done));
   codeSheet(text, done);
@@ -118,7 +79,10 @@ async function pasteCode() {
   if (/BRV\d\./.test(txt)) return loadCode(txt);
   pasteSheet();
 }
-async function loadCode(txt) { try { takeProgress(await readCode(txt)); } catch (e) { toast(e.message || 'Код не читается', 4000); } }
+async function loadCode(txt) {
+  let inc; try { inc = await readCode(txt); } catch (e) { return toast(normCloudCode(txt) ? ENTRY_T.isPersonal : e.message || 'Код не читается', 5000); }
+  inc.acc = accInText(txt); takeProgress(inc);
+}
 function pasteSheet() {
   const sh = openSheet('<h3>Вставить код</h3><p class="muted">Вставь сюда сообщение с кодом целиком.</p>' +
     '<textarea class="inp plain" id="mvCode" rows="4" placeholder="BRV3.…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>' +
@@ -131,29 +95,42 @@ function loadFile(f) {
   rd.onload = () => { try { takeProgress(readBackup(JSON.parse(rd.result))); } catch (er) { toast(er.message || 'Это не файл прогресса'); } }; rd.readAsText(f);
 }
 function enterApp() { document.documentElement.classList.remove('nologin'); }
-/* which student the progress belongs to: this one, another one on this device, or a new one */
+/* which student the progress belongs to: this one, another one on this device, or a new one. The progress of different accounts is never mixed:
+   the message names the account; an old message or the code alone does not — then the student chooses among the profiles that fit */
 function takeProgress(inc) {
   closeSheet();
-  const ps = profiles();
-  const target = (inc.src && ps.find(p => p.id === inc.src)) || ps.find(p => p.name.toLowerCase() === String(inc.name).toLowerCase());
-  if (!target) {
-    return confirmSheet('Новый ученик: ' + inc.name, 'На этом устройстве ещё нет ученика «' + esc(inc.name) + '». Добавить его вместе с прогрессом из кода?' + (DB ? ' Профиль «' + esc(DB.name) + '» останется как был.' : ''), 'Добавить', async () => {
-      if (DB) save(); await createProfile(inc.name, null, inc.src); applyIncoming(inc, 'прогресс из кода'); enterApp(); toast('Добавлен ученик «' + inc.name + '»'); go('#/');
-    });
+  const fits = p => !accOf(p.id) || !inc.acc || accOf(p.id) === inc.acc, all = profiles().filter(fits), nm = String(inc.name).toLowerCase();
+  const byId = inc.src && all.find(p => p.id === inc.src), named = all.filter(p => p.name.toLowerCase() === nm), exact = inc.acc ? named.filter(p => accOf(p.id) === inc.acc) : [];
+  const list = byId && (!inc.acc || accOf(byId.id) === inc.acc || !exact.length) ? [byId] : exact.length ? exact : named;
+  if (list.length > 1) {
+    const sh = openSheet('<h3>' + esc(inc.name) + ': ' + tasksWord(dbSummary(inc).tasks) + '</h3><p class="muted">С каким аккаунтом объединить прогресс из кода?</p><div class="accs">' + list.map(p => '<button type="button" class="btn wide accr" data-to="' + p.id + '"><span>' + esc(p.name) + (accOf(p.id) ? ' · ' + accName(p.id) : '') + '</span><span class="meta">' + tasksWord(cnt1(p.id)) + '</span></button>').join('') + '</div><button type="button" class="btn ghost wide" onclick="closeSheet()">Отмена</button>');
+    return void $$('[data-to]', sh).forEach(b => { b.onclick = () => { closeSheet(); takeInto(profOf(b.dataset.to), inc, true); }; });
   }
+  if (list.length) return takeInto(list[0], inc);
+  const full = inc.name + (inc.acc ? ' · ' + ACC_NAMES[inc.acc] : '');
+  confirmSheet('Новый ученик: ' + full, 'На этом устройстве ещё нет ученика «' + esc(full) + '». Добавить его вместе с прогрессом из кода?' + (DB ? ' Профиль «' + esc(DB.name) + '» останется как был.' : ''), 'Добавить', async () => {
+    if (DB) signOut(); else if (!profiles().length) entryEnd();
+    await createProfile(inc.name, null, inc.src); if (inc.acc) LS.set('off:' + DB.id, { acc: inc.acc, tag: -1, dev: null });
+    applyIncoming(inc, 'прогресс из кода'); enterApp(); toast('Добавлен ученик «' + inc.name + '»'); go('#/');
+  });
+}
+function takeInto(target, inc, sure) {
   if (DB && target.id === DB.id) return previewRestore(inc);
-  const open = () => { if (DB) save(); openProfile(target.id); enterApp(); previewRestore(inc); };
+  const open = () => { if (DB) signOut(); openProfile(target.id); enterApp(); previewRestore(inc); };
   if (target.pin) return pinSheet(target.name, async pin => { if (await pinOk(target, pin)) { closeSheet(); open(); return true; } return false; });
+  if (sure) return open();
   confirmSheet('Код ученика «' + target.name + '»', 'Это прогресс ученика «' + esc(target.name) + '». Открыть его профиль и добавить прогресс из кода?', 'Открыть', open);
 }
+/* two copies side by side: what is here and what comes */
+function sumTable(x, y, col) {
+  const a = dbSummary(x), b = dbSummary(y), row = (t, p, q) => '<tr><td>' + t + '</td><td>' + p + '</td><td>' + q + '</td></tr>';
+  return '<table class="tbl"><tr><th></th><th>Сейчас</th><th>' + col + '</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>';
+}
 /* before anything is changed: what is here now and what the copy holds */
-function previewRestore(inc, o) {
-  o = o || { col: 'В коде', go: () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); } };
-  const a = dbSummary(DB), b = dbSummary(inc);
-  const row = (t, x, y) => '<tr><td>' + t + '</td><td>' + x + '</td><td>' + y + '</td></tr>';
-  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>' + o.col + '</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
+function previewRestore(inc) {
+  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3>' + sumTable(DB, inc, 'В коде') +
     '<p class="muted">Ничего не сотрётся: прогресс объединится, а нынешний сохранится копией в «Настройках».</p><div class="row"><button class="btn primary" id="rsGo">Объединить</button><button class="btn ghost" id="rsNo">Отмена</button></div>');
-  $('#rsGo', sh).onclick = o.go;
+  $('#rsGo', sh).onclick = () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); };
   $('#rsNo', sh).onclick = () => { closeSheet(); route(); };
 }
 
@@ -175,11 +152,11 @@ const seenAny = () => Object.keys(DB.sk).length > 0;
 function viewToday() {
   chrome({ title: 'Сегодня', tab: 0 });
   const d = new Date(), n = todayN(), lg = DB.log[todayKey()] || {}, td = today(), t0 = today0().getTime();
-  let h = '<div class="hello"><div class="hi">' + greet() + ', ' + esc(DB.name) + '!</div><div class="muted">' + WDAY[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</div></div>';
+  let h = '<div class="hello"><div class="hi">' + greet() + ', ' + esc(DB.name) + '!' + (accOf(DB.id) ? ' ' + accPill(accOf(DB.id)) : '') + '</div><div class="muted">' + WDAY[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</div></div>';
   /* only what matters, and only when it is needed: the progress can be lost, a mock exam is running, the app is not on the home screen */
   h += warnHtml();
   if (DB.cur) { const md = MODES[DB.cur.mode]; h += '<a class="card rcard late" href="#/exam/run"><span class="lic">' + ico('timer') + '</span><span class="lt"><b>Продолжить: ' + esc(md.ru) + '</b><span class="muted">' + (DB.cur.parts[DB.cur.part].end ? 'Время идёт: осталось ' + mmss((DB.cur.parts[DB.cur.part].end - Date.now()) / 1000) : 'Без таймера') + '</span></span></a>'; }
-  h += contHtml();
+  h += contHtml() + hintCard();
   if (!cloudOf(DB.id) && backupDue()) h += '<section class="card bkl"><span>' + (DB.bk.at ? 'Пора отправить код прогресса ' + esc(APP.tutorTo) : 'Прогресс только на этом устройстве — отправь код ' + esc(APP.tutorTo)) + '</span><button class="btn small" id="bCode">Отправить</button></section>';
   if (isIOS() && !isStandalone()) h += '<a class="card rcard late" href="#/install"><span class="lic">' + ico('phone') + '</span><span class="lt"><b>Добавь Brevet на экран «Домой»</b><span class="muted">Safari стирает прогресс, если неделю не заходить.</span></span></a>';
   /* the statistics of the day */
@@ -202,10 +179,11 @@ function viewToday() {
   if (exs.length) h += '<section class="card"><h3>Пробники</h3><div class="lst">' + exs.map(e => '<div class="lrow"><span class="lic num">' + (e.mode === 'diag' ? e.ok + '/' + e.n : n20(e.note)) + '</span><span class="lt"><b>' + esc(MODES[e.mode] ? MODES[e.mode].ru : e.mode) + '</b><span class="muted">' + (e.mode === 'diag' ? 'верно ' + e.ok + ' из ' + e.n : n20(e.note) + ' из ' + e.max) + '</span></span></div>').join('') + '</div></section>';
   shell(h);
   if ($('#bCode')) $('#bCode').onclick = sendCode;
+  hintWire();
 }
 /* the reminder: first after 10 answers, then once a week if 30 more answers were added */
 function backupDue() { const n = totalTasks(); return DB.bk.at ? n - (DB.bk.n || 0) >= 30 && Date.now() - DB.bk.at > 7 * 864e5 : n >= 10; }
-function warnHtml() { return SAVE_FAIL ? '<section class="card warnc"><b>Не получается сохранить прогресс</b><p class="muted">Память браузера переполнена. Сохрани копию файлом («Я → Настройки») и освободи место на устройстве.</p></section>' : ''; }
+function warnHtml() { return SAVE_FAIL ? '<section class="card warnc"><b>Не получается сохранить прогресс</b><p class="muted">Память браузера переполнена. Сохрани копию файлом («Настройки → Дополнительно → Вернуть копию») и освободи место на устройстве.</p></section>' : ''; }
 function syncWarn() { const a = $('#app'); if (a && SAVE_FAIL && !$('.warnc')) a.insertAdjacentHTML('afterbegin', warnHtml()); }
 
 /* ---------- Programme: chapters, search ---------- */
@@ -296,70 +274,7 @@ function viewExam() {
   });
 }
 
-/* ---------- Me ---------- */
-function viewMe() {
-  chrome({ title: 'Я', tab: 3 });
-  const r = ready(), tt = totalTasks(), dl = readyDelta(7), words = vcList().length, wd = vcDue().length, days = Math.max(0, daysTo(APP.exam));
-  let h = '<section class="card mehero"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + '</span><span class="muted">до бревета ' + dn(days) + ' · ' + esc(APP.examLabel) + '</span></span></section>';
-  h += '<section class="card"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><button type="button" id="bReady" aria-expanded="false"><b>' + r.p + '%</b><span><u>готовность</u>' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></button></div>' +
-    '<p class="meta" id="rdHow" hidden>Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + '). Тема освоена после ' + MASTER_N + ' верных ответов подряд.</p>' + weekChart() + '</section>';
-  /* connected to the cloud: the code is only a spare way — at the very bottom */
-  const cloud = !!cloudOf(DB.id);
-  const codeCard = '<section class="card" id="codes"><h3>' + (cloud ? 'Запасной код' : 'Код прогресса') + '</h3><p class="muted">' + (cloud ? 'Прогресс хранится на этом устройстве и в облаке. Код можно отправить и вставить, как раньше. ' : 'Прогресс только на этом устройстве. ') + (DB.bk.at ? 'Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Код ещё не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
-  h += (cloud ? '' : codeCard) + '<section class="card" id="cloud">' + cloudHtml() + '</section>';
-  h += '<div class="lst">' + [['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
-    ['#/pr', 'save', 'Печать и PDF', 'лист по теме, вариант Partie 1, задача, Brevet blanc — файлом PDF'],
-    ['#/settings', 'gear', 'Настройки', 'имя, PIN, клавиатура, тема, копии']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
-  h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>' + (cloud ? codeCard : '');
-  shell(h);
-  $('#bSwitch').onclick = () => { signOut(); go('#/login'); };
-  $('#bCode').onclick = sendCode; $('#bPaste').onclick = pasteCode; cloudWire();
-  $('#bReady').onclick = () => { const x = $('#rdHow'); x.hidden = !x.hidden; $('#bReady').setAttribute('aria-expanded', String(!x.hidden)); };
-}
-/* ---------- «Облако»: the personal code of this student ---------- */
-function cloudHtml() {
-  const c = cloudOf(DB.id), U = CLOUD_UI;
-  let h = '<h3>Облако' + (c ? ' <span class="pill ' + (c.err ? 'r' : 'g') + '">' + (c.err ? 'не сохранено' : 'подключено') + '</span>' : '') + '</h3>';
-  if (U.edit) return h + '<p class="muted">Введи личный код — его даёт репетитор. У каждого ученика свой код.</p>' + codeInput('clCode', U.text) + (U.err ? '<div class="fb bad" id="clErr" role="alert">' + esc(U.err) + '</div>' : '') +
-    '<div class="row"><button class="btn primary" id="clGo"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? 'Проверяю…' : 'Подключить') + '</button><button class="btn ghost" id="clNo"' + (U.busy ? ' disabled' : '') + '>Отмена</button></div>';
-  if (!c) return h + '<p class="muted">Если репетитор дал личный код, прогресс будет сохраняться ещё и в облаке, без имени, и откроется на любом твоём устройстве.</p><div class="row"><button class="btn" id="clEdit">Ввести личный код</button></div>';
-  return h + '<p class="muted">' + (c.at ? 'Сохранено ' + new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.' : 'Ещё не сохранено.') + (c.dirty && !c.err ? ' Новые ответы отправятся сами.' : '') + ' Чтобы продолжить на другом устройстве, введи там тот же код.</p>' +
-    (c.err ? '<div class="fb near" id="clErr">' + esc(cloudErr(c.err)) + '</div>' : '') + (U.show ? '<p>Личный код: <b id="clMine">' + showCloudCode(c.code) + '</b></p>' : '') +
-    '<div class="row"><button class="btn" id="clNow">Сохранить сейчас</button>' + (U.show ? '' : '<button class="btn" id="clShow">Показать код</button>') + '<button class="btn" id="clEdit">Другой код</button><button class="btn danger" id="clOff">Отключить</button></div>';
-}
-function cloudDraw() { const el = $('#cloud'); if (el && DB) { el.innerHTML = cloudHtml(); cloudWire(); } }
-function cloudWire() {
-  const U = CLOUD_UI, on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
-  on('clEdit', () => { Object.assign(U, { edit: true, text: '', err: '' }); cloudDraw(); $('#clCode').focus(); });
-  on('clNo', () => { U.edit = false; cloudDraw(); });
-  on('clShow', () => { U.show = true; cloudDraw(); });
-  on('clGo', cloudConnect);
-  on('clNow', () => { const id = DB.id; cloudSync(id, 'force').then(() => { const c = cloudOf(id); if (c && !c.err) toast(c.dirty ? 'Отправляю…' : 'Сохранено в облаке'); }); });
-  on('clOff', () => confirmSheet('Отключить облако?', 'Прогресс останется на этом устройстве, новые ответы в облако уходить не будут. Подключиться снова можно тем же кодом.', 'Отключить', () => { cloudDrop(); viewMe(); }));
-  const i = $('#clCode'); if (!i) return;
-  i.addEventListener('input', () => { U.text = i.value; });
-  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cloudConnect(); } });
-}
-async function cloudConnect() {
-  const U = CLOUD_UI, id = DB.id, was = cloudOf(id); if (U.busy) return;
-  if (was && normCloudCode(U.text) === was.code) { U.edit = false; cloudDraw(); return void cloudSync(id, 'force'); }
-  U.busy = true; U.err = ''; cloudDraw();
-  let r; try { r = await cloudAsk(U.text, id); } finally { U.busy = false; }
-  if (!DB || DB.id !== id || !U.edit) return;
-  if (r.err) { U.err = r.err; return cloudDraw(); }
-  const link = () => { U.edit = U.show = false; closeSheet(); cloudLink(r.c, r.inc); toast('Личный код подключён'); if (location.hash === '#/me') viewMe(); };
-  cloudDraw();
-  /* there is progress both here and on the server: first the student sees what will change */
-  if (r.inc && hasWork(DB) && hasWork(r.inc) && cloudSum(r.inc) !== cloudSum(DB)) return previewRestore(r.inc, { col: 'В облаке', go: link });
-  link();
-}
-/* the server has answered: the lists and «Я» show the new state; a task on screen, a sheet and a field being typed in are left alone */
-cloudShown = (id, changed) => {
-  if (!DB || DB.id !== id || $('#sheet') || $('#clCode')) return;
-  const a = document.activeElement;
-  if (changed && /^(#\/?|#\/prog|#\/me|#\/ch\/[\w.-]+|#\/officiel)?$/.test(location.hash) && !(a && a.matches('input, textarea, select')) && !($('#pq') && $('#pq').value)) { const y = window.scrollY; route(); window.scrollTo(0, y); }
-  else if (location.hash === '#/me') cloudDraw();
-};
+/* ---------- «Я» — 83-me.js ---------- */
 function weekChart() {
   const days = []; const d = today0(); d.setDate(d.getDate() - 13);
   for (let i = 0; i < 14; i++) { days.push(ymd(d)); d.setDate(d.getDate() + 1); }
@@ -371,37 +286,27 @@ function weekChart() {
 function viewSettings() {
   chrome({ title: 'Настройки', back: '#/me', tab: 3 });
   const opt = (on, lab, act) => '<button class="btn small' + (on ? ' primary' : '') + '" data-act="' + act + '">' + lab + '</button>';
-  const p = profOf(DB.id) || {}, sn = snaps(DB.id);
-  let h = '<section class="card"><div class="ansbox"><label for="stName"><b>Имя</b></label><div class="row nowrap"><input class="inp plain" id="stName" value="' + esc(DB.name || '') + '" maxlength="30" autocomplete="given-name"><button class="btn primary" id="stSave">Сохранить</button></div></div></section>';
-  h += '<section class="card setl"><div class="setr"><b>PIN</b><div class="row">' + (p.pin ? '<button class="btn small" id="stPin">Сменить PIN</button><button class="btn small danger" id="stPinOff">Убрать PIN</button>' : '<button class="btn small primary" id="stPin">Поставить PIN</button>') + '</div>' + (p.pin ? '<div class="row">' + opt(DB.pinAsk !== false, 'Спрашивать при каждом запуске', 'pinAsk:1') + opt(DB.pinAsk === false, 'Только при смене ученика', 'pinAsk:0') + '</div>' : '') + '<span class="meta">PIN защищает от случайного входа под чужим именем на этом устройстве.</span></div>';
+  const p = profOf(DB.id) || {};
+  /* a PIN is no longer offered; who has one keeps it, and here it can be taken away */
+  let h = '<section class="card setl">';
+  if (p.pin) h += '<div class="setr"><b>PIN</b><div class="row"><button class="btn small" id="stPin">Сменить PIN</button><button class="btn small danger" id="stPinOff">Убрать PIN</button></div><div class="row">' + opt(DB.pinAsk !== false, 'Спрашивать при каждом запуске', 'pinAsk:1') + opt(DB.pinAsk === false, 'Только при смене ученика', 'pinAsk:0') + '</div><span class="meta">PIN защищает от случайного входа под чужим именем на этом устройстве.</span></div>';
   h += '<div class="setr"><b>Клавиатура для ответов</b><div class="row">' + opt(!DB.kbd, 'Математическая', 'kbd:0') + opt(!!DB.kbd, 'Обычная', 'kbd:1') + '</div></div>';
   if (navigator.vibrate) h += '<div class="setr"><b>Вибрация</b><div class="row">' + opt(DB.vib !== false, 'Включена', 'vib:1') + opt(DB.vib === false, 'Выключена', 'vib:0') + '</div></div>';
   h += '<div class="setr"><b>Тема оформления</b><div class="row">' + THEMES.map(t => opt(LS.get('theme', 'auto') === t, THEME_RU[t][0].toUpperCase() + THEME_RU[t].slice(1), 'theme:' + t)).join('') + '</div></div></section>';
-  h += '<section class="card"><b>Копии прогресса</b><p class="muted">Приложение само делает копию раз в день и перед каждой загрузкой кода.</p><div class="row">' + (sn.length ? '<button class="btn small" id="dSnaps">' + ico('redo') + 'Вернуть копию</button>' : '') + '<button class="btn small" id="dSave">' + ico('save') + 'Сохранить файл</button><label class="btn small" for="dFile">' + ico('load') + 'Загрузить файл</label><input type="file" id="dFile" accept=".json,application/json" hidden></div><div class="lst" id="dList" hidden>' +
-    sn.map((s, i) => '<button class="lrow" data-snap="' + i + '"><span class="lt"><b>' + new Date(s.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '</b><span class="muted">' + esc(s.why || '') + ' · заданий: ' + dbSummary(s.db).tasks + '</span></span></button>').join('') + '</div></section>';
+  h += moreRows();
   h += '<section class="card"><b>О приложении</b><p class="meta" style="margin:4px 0 8px">' + 'Версия ' + esc(VERSION) + ' · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'работает без интернета' : 'нужен интернет при первом запуске') + '</p><button class="btn small" id="stUpd">Проверить обновление</button></section>';
   shell(h);
-  $('#stSave').onclick = () => { renameProfile($('#stName').value); toast('Сохранено'); viewSettings(); };
   $$('[data-act]').forEach(b => b.onclick = () => {
     const [k, v] = b.dataset.act.split(':');
     if (k === 'kbd') DB.kbd = v === '1';
     if (k === 'vib') { DB.vib = v === '1'; vib(20); }
-    if (k === 'pinAsk') DB.pinAsk = v === '1';
+    if (k === 'pinAsk') { DB.pinAsk = v === '1'; cloudKin(DB.id).forEach(id => { const d = id === DB.id ? null : LS.get('db:' + id, null); if (isObj(d)) { d.pinAsk = DB.pinAsk; LS.set('db:' + id, d); } }); }
     if (k === 'theme') { DB.th = v; setTheme(v); }
     save(); viewSettings();
   });
-  $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
+  if ($('#stPin')) $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
   if ($('#stPinOff')) $('#stPinOff').onclick = () => confirmSheet('Убрать PIN?', 'Войти в профиль на этом устройстве сможет любой.', 'Убрать', async () => { await setPin(null); viewSettings(); }, true);
   $('#stUpd').onclick = updManual;
-  $('#dSave').onclick = exportFile;
-  $('#dFile').onchange = e => loadFile(e.target.files[0]);
-  if ($('#dSnaps')) $('#dSnaps').onclick = () => { $('#dList').hidden = !$('#dList').hidden; };
-  $$('[data-snap]').forEach(b => b.onclick = () => {
-    const s = sn[+b.dataset.snap];
-    confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.' + (cloudOf(DB.id) ? ' То, что уже сохранено в облаке, добавится снова.' : ''), 'Вернуть', () => {
-      snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay, th: DB.th || '' }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); toast('Готово'); go('#/');
-    });
-  });
 }
 
 function copyText(t) {
@@ -450,9 +355,10 @@ ROUTES.push(
   [/^#\/exam$/, () => viewExam()],
   [/^#\/exam\/run$/, () => viewExamRun()],
   [/^#\/exam\/res$/, () => viewExamResult()],
-  [/^#\/me$/, () => { if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { edit: false, show: false }); viewMe(); }],
+  [/^#\/me$/, () => meOpen()],
+  [/^#\/settings\/(code|move|copies|add)$/, m => { Object.assign(MORE, { show: false, other: false, off: false }); if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { text: '', err: '' }); viewMore(m[1]); }],
   [/^#\/settings$/, () => viewSettings()],
-  [/^#\/data$/, () => go('#/settings')],
+  [/^#\/data$/, () => go('#/settings/copies')],
   [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])]
 );
 const LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><clipPath id="lgc"><rect width="120" height="120" rx="27"/></clipPath><g clip-path="url(#lgc)"><rect width="120" height="120" fill="#1F3558"/><path d="M0 0H120V46C80 58 40 58 0 46Z" fill="#294672"/></g><path d="M16 67L27 60L42 96L56 25H106" fill="none" stroke="#E3A94B" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><text x="79" y="95" text-anchor="middle" font-family="Lora B,Georgia,serif" font-weight="600" font-size="72" fill="#FBFAF7">B</text></svg>';

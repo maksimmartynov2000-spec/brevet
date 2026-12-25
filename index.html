@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="app-build" content="2026-12-24·88497bed">
-<meta name="app-version" content="18">
+<meta name="app-build" content="2026-12-25·35adbda0">
+<meta name="app-version" content="19">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
@@ -758,6 +758,17 @@ textarea.code{font-family:var(--f-mono);font-size:13px;word-break:break-all}
 .htx .muted{font-size:15px;line-height:1.4}
 .hero .htx b.h2{display:block}
 .pill{white-space:nowrap}
+/* accounts of a personal code, the entrance, «Дополнительно» */
+.pill.acc{font-family:var(--f-body);letter-spacing:0;vertical-align:middle;background:var(--accent-soft);color:var(--accent-ink)}.pill.a1{background:var(--warn-soft);color:var(--warn)}.pill.a2{background:var(--ok-soft);color:var(--ok)}
+.entry,.more{display:flex;flex-direction:column;gap:14px}.enc,.morec,.accsh{display:flex;flex-direction:column;gap:10px}.enc h3,.enc p,.morec h3,.morec p,.accsh p{margin:0}
+.accs{display:flex;flex-direction:column;gap:8px}.accs .meta{font-weight:400}
+.accb{flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;padding:9px 14px;text-align:left;white-space:normal}
+.accr{justify-content:space-between;gap:10px;min-height:48px;text-align:left}.accr[aria-current]{border-color:var(--ok)}.accr .who{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0;overflow-wrap:anywhere;white-space:normal}
+.accl{display:flex;flex-direction:column;gap:6px}.accl>div{display:flex;justify-content:space-between;gap:10px}
+.meacc{display:flex;flex-direction:column;gap:9px}.meacc h3,.meacc p{margin:0}#cloudLine.bad{color:var(--bad)}#accNote{display:flex;flex-direction:column;gap:8px}
+.codef .inp{flex:1;min-width:0}.codef .btn{flex:0 0 auto}#codeBox{display:flex;flex-direction:column;gap:9px}
+.mehero .lt{flex:1}.mehero .btn.ghost,.mehero .codef{flex:0 0 auto}.mehero .codef{width:100%}.mename{overflow-wrap:anywhere}#meNums .pstats{margin-bottom:0}#rdHow:not([hidden]){margin-top:12px}
+.codehint{justify-content:space-between;padding:4px 6px}.morel{margin-top:10px}.morel .lrow{min-height:50px}
 .sechead{flex-wrap:wrap;row-gap:2px}
 .sechead .secsub{flex-basis:100%;margin-left:0;text-align:left}
 .linkbtn{align-self:flex-start;border:0;background:none;padding:6px 0;color:var(--accent-ink);font-size:15px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:44px}
@@ -1140,8 +1151,9 @@ html.words .w.on{background:var(--warn-soft);box-shadow:0 0 0 2px var(--warn-sof
 .ab-sub{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:13px;font-weight:500;color:var(--muted);line-height:1}
 .ab-sub[hidden]{display:none}
 .ab-sub .dots i{width:8px;height:8px}
+html:not(.isroot) .ab-title{white-space:normal;line-height:1.2}
 html.task .ab-title{white-space:normal;font-size:16.5px;line-height:1.2}
-html.task .ab-title>#abTitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html.task .ab-title>#abTitle,html:not(.isroot) .ab-title>#abTitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @media (max-width:1099px){html.task .tabbar{display:none}}
 html.task:not(.kbon){--tab-h:env(safe-area-inset-bottom)}
 html.task:has(#dock){--dk:var(--dock-h)}
@@ -23358,6 +23370,9 @@ fiche({ ch: 'tb', id: 'tb.tableur', ru: 'Электронная таблица',
      brevet:db:<id>      — the whole progress of one student (saved after every answer)
      brevet:snap:<id>    — up to 3 earlier copies of it: one per day and one before every restore
      brevet:cloud:<id>   — the connection to the cloud: the personal code and what has been sent (36-cloud.js)
+     brevet:off:<id>     — the connection that was switched off: which account the progress belongs to (36-cloud.js)
+     brevet:entry        — what has been typed at the entrance (81-entry.js); erased after signing in
+     brevet:codeHint     — 0: the hint «Есть личный код?» is not shown any more
      brevet:theme        — light / dark / auto for the device
      brevet:lab:<id>:tb | al — the sandboxes («Песочница»): a free sheet and a free Scratch (not in the progress code)
    Nothing is ever deleted silently: a restore or a transfer first keeps the current progress as a copy. */
@@ -23402,6 +23417,7 @@ function newDb(name) {
     wu: null,          /* today's warm-up (stays on the device) */
     tips: {},          /* one-time hints already shown */
     cr: null,          /* the cloud: [device number, number of the server's record already merged into this very copy] (36-cloud.js; not in the progress code) */
+    cq: null,          /* the cloud: what of this copy the server already has (36-cloud.js; not in the progress code) */
     ls: {},            /* lessons «с нуля» done: lesson id → when (the tableur, Scratch) */
     kbd: false, vib: true, pinAsk: true,
     th: ''             /* the theme this student chose ('' — not chosen); the device itself follows brevet:theme */
@@ -23504,13 +23520,16 @@ async function createProfile(name, pin, id) {
 }
 function signOut() { const id = DB && DB.id; if (DB) save(); DB = null; SS.set('in', null); if (id) cloudSync(id, 'leave'); }
 const profOf = id => profiles().find(p => p.id === id);
+/* the accounts of one personal code are one student: the name and the PIN are the same in all of them (cloudKin — 36-cloud.js) */
 async function setPin(pin) {
-  const ps = profiles(); const p = ps.find(x => x.id === DB.id); if (!p) return;
-  p.pin = pin ? await pinMake(pin) : null; saveProfiles(ps);
+  const h = pin ? await pinMake(pin) : null, kin = cloudKin(DB.id), ps = profiles();
+  ps.forEach(p => { if (kin.includes(p.id)) p.pin = h; }); saveProfiles(ps);
 }
 function renameProfile(name) {
   DB.name = normName(name) || DB.name; save();
-  const ps = profiles(); const p = ps.find(x => x.id === DB.id); if (p) { p.name = DB.name; saveProfiles(ps); }
+  const kin = cloudKin(DB.id), ps = profiles();
+  ps.forEach(p => { if (!kin.includes(p.id)) return; p.name = DB.name; if (p.id !== DB.id) { const d = LS.get('db:' + p.id, null); if (isObj(d)) { d.name = DB.name; LS.set('db:' + p.id, d); } } });
+  saveProfiles(ps);
 }
 
 /* ---------- the browser may clean the storage of a site: ask it not to ---------- */
@@ -23525,7 +23544,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
    The code carries the progress between the student and the tutor:
    the tutor pastes the student's code, they work at the lesson, the tutor's code goes back.
    A code or a file never wipes anything: it is merged into what is already there. */
-function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB) }) }; }
+function backupData() { return { app: APP.id, kind: 'progress', v: DBV, at: Date.now(), db: Object.assign({}, DB, { th: themeOf(DB), cr: null, cq: null }) }; }
 const okId = k => /^[a-z0-9.\-_]{1,60}$/i.test(k);
 const okDay = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
 const EX_MODES = ['p1', 'p2', 'blanc', 'quick', 'diag'];
@@ -23644,13 +23663,14 @@ function dbSummary(d) {
 /* inc is added to db (the same object stays: a running mock exam holds on to it). What belongs to this device is kept */
 function mergeInto(db, inc) {
   const fresh = isBlank(db), set = fresh ? inc : db;
-  const keep = { id: db.id, name: db.name, created: Math.min(db.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: db.tips, cur: db.cur, last: db.last, plan: null, wu: db.wu, goal: db.goal || inc.goal || 0, cr: db.cr || null, snapDay: db.snapDay, v: DBV };
+  const keep = { id: db.id, name: db.name, created: Math.min(db.created || Date.now(), inc.created || Date.now()), kbd: !!set.kbd, vib: set.vib !== false, pinAsk: set.pinAsk !== false, th: set.th || '', tips: db.tips, cur: db.cur, last: db.last, plan: null, wu: db.wu, goal: db.goal || inc.goal || 0, cr: db.cr || null, cq: db.cq || null, snapDay: db.snapDay, v: DBV };
   Object.assign(db, mergeDb(db, inc), keep);
   if (fresh && db === DB && DB.th && profiles().length === 1 && LS.get('theme', null) === null) setTheme(DB.th);
 }
 function applyIncoming(inc, why) {
   snapshot(why || 'перед загрузкой копии');
-  mergeInto(DB, inc); DB.imp = Date.now();
+  const was = cloudCount(DB);
+  mergeInto(DB, inc); DB.imp = Date.now(); cloudPasted(DB, was);
   save();
 }
 
@@ -23829,7 +23849,7 @@ function readBackup(obj) {
 function exportFile() {
   const blob = new Blob([JSON.stringify(backupData())], { type: 'application/json' });
   const nm = 'brevet-' + (DB.name || 'ученик').replace(/[^\wа-яёА-ЯЁ-]+/g, '_') + '-' + ymd(new Date()) + '.json';
-  const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); };
+  const done = () => { DB.bk = { at: Date.now(), n: totalTasks() }; cloudShared(DB); save(); };
   let file = null; try { file = new File([blob], nm, { type: 'application/json' }); } catch (e) { /* old browser */ }
   if (file && navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
     shareIt({ files: [file], title: nm }).then(() => { done(); toast('Копия сохранена'); route(); }).catch(err => { if (err && err.name !== 'AbortError') { download(blob, nm); done(); } });
@@ -23839,6 +23859,120 @@ function exportFile() {
 }
 function download(blob, nm) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Файл сохранён: ' + nm); }
 
+/* ===== js/34-accounts.js ===== */
+/* ===================== ACCOUNTS: up to three on one personal code (owner's decision, 25.12.2026; as in «Negative Numbers») =====================
+   Every account has its own progress, they are never added together. On the device an account is a profile of its own;
+   only the number of the account goes to the server, the student's name does not.
+   3 — «Самостоятельно»: all that was saved by the versions without accounts (up to 18).
+   The phrases about the code and the accounts are the same, word for word, as in «Negative Numbers»; only the places («на экране «Я»») are named as here. */
+const ACCS = [1, 2, 3];
+const ACC_OLD = 3;
+const ACC_NAMES = { 1: 'На уроке', 2: 'Домашка', 3: 'Самостоятельно' };
+const accQ = a => '«' + ACC_NAMES[a] + '»';
+/* a, b — numbers of accounts, name — the student's name, n — «12 заданий» */
+const ACC_T = {
+  title: 'Аккаунт',
+  line: 'Аккаунт:',
+  some: 'есть прогресс',
+  pick: (name) => 'Код принят. Какой аккаунт подключить к профилю «' + name + '»? У каждого аккаунта свой прогресс.',
+  empty: 'Пока пусто',
+  today: 'сегодня',
+  taken: (name) => 'Уже на этом устройстве: профиль «' + name + '»',
+  all: (k) => 'Получить все сразу (' + k + ')',
+  allHint: 'Каждый аккаунт с прогрессом откроется отдельным профилем.',
+  sure: (a) => 'Аккаунт ' + accQ(a),
+  join: (name, n, a) => 'В профиле «' + name + '» уже есть прогресс: ' + n + '. Он добавится в аккаунт ' + accQ(a) + '.',
+  joinThere: (n) => 'Там сейчас ' + n + '. Дважды ничего не засчитается.',
+  apart: (name, a, b) => 'Прогресс профиля «' + name + '» — из аккаунта ' + accQ(a) + ', поэтому в ' + accQ(b) + ' он не попадёт. Аккаунт ' + accQ(b) + ' можно открыть отдельным профилем.',
+  goJoin: 'Подключить',
+  goApart: 'Открыть отдельным профилем',
+  back: 'Выбрать другой',
+  wait: 'Подождите…',
+  more: (a) => 'Подключён аккаунт ' + accQ(a) + '. На этом коде есть ещё прогресс. Его можно открыть здесь же, отдельными профилями.',
+  goMore: 'Добавить',
+  noMore: 'Не сейчас',
+  doneMove: (name, a) => 'Сейчас: ' + name + ', ' + accQ(a),
+  doneMany: (k) => 'Открыто аккаунтов: ' + k,
+  errTaken: (name, a) => 'Аккаунт ' + accQ(a) + ' этого кода уже открыт на этом устройстве: профиль «' + name + '». Выберите другой аккаунт.',
+  sameCode: 'Этот код уже введён. Аккаунты переключают на экране «Я».',
+  errOld: 'Выбор аккаунта пока недоступен. Попробуйте позже.',
+  errNet: 'Нет связи с облаком. Ничего не изменилось — попробуйте, когда будет интернет.',
+  errBusy: 'Облако сейчас не отвечает. Ничего не изменилось — попробуйте позже.',
+  report: (a) => 'Аккаунт: ' + ACC_NAMES[a] + '.',
+};
+
+/* the entrance (81-entry.js) and the hint on «Сегодня» */
+const ENTRY_T = {
+  codeTitle: 'Введите личный код',
+  codeHint: 'Его даёт репетитор: 8 букв и цифр.',
+  login: 'Войти',
+  wait: 'Проверяю…',
+  noCode: 'У меня нет кода',
+  empty: 'Введите код или нажмите «У меня нет кода».',
+  errNet: 'Нет связи с сервером. Попробуйте ещё раз или начните без кода: его можно ввести позже.',
+  errBusy: 'Сервер сейчас не отвечает. Попробуйте ещё раз или начните без кода: его можно ввести позже.',
+  accTitle: 'Выберите аккаунт',
+  accHint: 'Код принят. У каждого аккаунта свой прогресс.',
+  otherCode: 'Другой код',
+  nameTitle: 'Как вас зовут?',
+  nameCloud: 'Имя останется на этом устройстве.',
+  nameLocal: 'Имя увидит репетитор, когда вы отправите ему прогресс.',
+  local: 'Прогресс — только на этом устройстве. Личный код можно ввести позже на экране «Я».',
+  accMany: 'Аккаунты:',
+  back: 'Назад',
+  progHint: 'Занимались на другом устройстве без личного кода? Вставьте сообщение с кодом прогресса — длинным, он начинается с BRV3.',
+  prog: 'У меня есть код прогресса',
+  loading: 'Загружаю прогресс…',
+  later: 'Прогресс из облака пока не загрузился. Он появится сам, когда будет связь.',
+  hint: 'Есть личный код?',
+  hintOff: 'Больше не показывать',
+  isProgress: 'Это код прогресса, а не личный код. Его вставляют в «Настройках»: «Перенести прогресс без интернета».',
+  isPersonal: 'Это личный код, а не код прогресса. Закройте это окно и введите его там, где просят личный код.',
+};
+
+/* «Я» (83-me.js) */
+const ME_T = {
+  rename: 'изменить',
+  renameFull: 'Изменить имя',
+  now: 'сейчас',
+  empty: 'пока пусто',
+  unknown: 'нет связи',
+  opening: 'Открываю…',
+  saved: 'Сохранено в облаке',
+  saving: 'Сохраняю в облаке…',
+  later: 'Сохранится, когда будет интернет',
+  code: 'Личный код',
+  why: 'С ним прогресс сохраняется и виден на всех ваших устройствах.',
+  others: 'Другие ученики',
+};
+/* «Настройки» → «Дополнительно» (84-more.js) */
+const SET_T = {
+  title: 'Настройки',
+  more: 'Дополнительно',
+  code: 'Личный код',
+  codeNone: 'Личный код не введён: прогресс хранится только на этом устройстве.',
+  codeEnter: 'Ввести личный код',
+  codeWhat: 'Введите этот код на другом устройстве — там появится тот же прогресс.',
+  codeShow: 'Показать код',
+  otherWhat: 'Репетитор дал новый код? Введите его здесь.',
+  other: 'Ввести другой код',
+  offWhat: 'Без кода прогресс всех аккаунтов останется на этом устройстве и в облаке, но новые ответы в облако уходить не будут.',
+  off: 'Отключить код',
+  offAgain: (code) => 'Подключиться снова можно тем же кодом: <b>' + code + '</b>. Запишите его, если он нигде не сохранён.',
+  offYes: 'Отключить',
+  offNo: 'Не отключать',
+  offDone: 'Код отключён. Прогресс остался на устройстве.',
+  move: 'Перенести прогресс без интернета',
+  moveOut: 'Отправьте сообщение с кодом прогресса на другое устройство или репетитору.',
+  moveSend: 'Отправить код прогресса',
+  moveIn: (code) => 'Прислали такое сообщение вам? Вставьте его целиком: код начинается с ' + code,
+  movePaste: 'Вставить код прогресса',
+  copies: 'Вернуть копию',
+  copiesWhat: 'Раз в день и перед важными изменениями приложение сохраняет копию прогресса.',
+  add: 'Добавить другого ученика',
+  addWhat: 'У него будет свой прогресс. Личный код можно ввести потом на экране «Я».',
+};
+
 /* ===== js/36-cloud.js ===== */
 /* ===================== PROGRESS IN THE CLOUD (owner's decision, 24.12.2026) =====================
    If the student wishes: with a personal code (the tutor gives it) the progress is also kept on the server and goes to the student's
@@ -23846,8 +23980,9 @@ function download(blob, nm) { const a = document.createElement('a'); a.href = UR
    What is sent: the personal code, a random number of the device and the progress code BRV3 without the student's name.
    Never sent: the name, the PIN, the sandboxes.
 
-   The server keeps one record per code — the whole progress — and its number, rev.
-     { code, app: 'brv', device, rev, data }   data — BRV3; without data it is a question «what is there?»
+   The server keeps one record per account of a code — the whole progress — and its number, rev.
+     { code, app: 'brv', device, rev, acc, data }   data — BRV3; without data it is a question «what is there?»; acc — the account
+                                                     (34-accounts.js): 1 or 2, «Самостоятельно» goes without it, as an older server expects
      ← asked:   { ok: 1, rev, data }            no record yet: rev 0, data null
      ← written: { ok: 1, rev }
      ← the record on the server is newer than rev: { ok: 0, error: 'rev', rev, data } — merge (mergeDb) and send again
@@ -23856,9 +23991,22 @@ function download(blob, nm) { const a = document.createElement('a'); a.href = UR
    number is kept INSIDE the progress (DB.cr = [device number, rev]): a copy brought back or a failed save brings its own older number,
    the server answers «rev», and nothing newer is overwritten.
 
-   brevet:cloud:<id> = { code, dev, sum, at, err, dirty } — not in the progress, so neither the code BRV3 nor a file copy has it.
-     sum — what the server holds, as a short number; at — when it was saved (ms); err — the last error; dirty — something is not sent yet */
+   Which accounts there are: POST /v1/accounts { code, app } → { ok: 1, acc: { 1: { updated } | null, 2, 3 } }; a server without accounts — 404 «path».
+
+   brevet:cloud:<id> = { code, acc, dev, sum, at, err, dirty } — not in the progress, so neither the code BRV3 nor a file copy has it.
+     sum — what the server holds, as a short number; at — when it was saved (ms); err — the last error; dirty — something is not sent yet
+   brevet:off:<id> = { acc, tag, dev } — the code was switched off: whose progress this is. Not the code itself, only a mark to know it by.
+
+   HOW THE COUNTS ARE ADDED (version 19). mergeDb takes the larger of two counts: 10 + 5 here and 10 + 5 on another device made 15, not 20.
+   Therefore a copy remembers how much of its own the server already has, DB.cq, and what has been solved since is ADDED to the server's counts:
+     b — the counts of this copy that are in the record it has merged; null — not known: then the larger count, as before
+     q, bq — the number of the last write of this device, and of the one that b belongs to
+     p — [number, counts] of the writes without an answer: they may or may not have arrived
+     v, u — which write of every device is in the record; u — the record up to which this is not known (written by a version before 19)
+   v and u travel at the end of the cloud record (cloudTail), never in the code BRV3 that people send. By v a device learns whether its write
+   without an answer has arrived. Whenever it is not certain, the larger count is taken: something may stay uncounted, nothing is counted twice. */
 const CLOUD_URL = 'https://trainer-sync.math-trainers.workers.dev/v1/sync';
+const CLOUD_ACC_URL = CLOUD_URL.replace(/sync$/, 'accounts');
 const CLOUD_APP = 'brv';
 const CLOUD_MAX = 12000;     /* characters of data the server takes; a year of studies is under 4096 */
 
@@ -23873,12 +24021,27 @@ function newDevice() { const abc = 'abcdefghijklmnopqrstuvwxyz0123456789'; retur
 
 /* ---------- the connection of a profile ---------- */
 const CLD = {};              /* profile id → its connection, read once */
+const isDev = x => typeof x === 'string' && /^[a-z0-9]{8,32}$/.test(x);
 function cleanCloud(c) {
-  if (!isObj(c) || !normCloudCode(c.code) || !/^[a-z0-9]{8,32}$/.test(c.dev)) return null;
-  return { code: normCloudCode(c.code), dev: c.dev, sum: typeof c.sum === 'string' ? c.sum : '', at: +c.at || 0, err: typeof c.err === 'string' ? c.err : '', dirty: !!c.dirty };
+  if (!isObj(c) || !normCloudCode(c.code) || !isDev(c.dev)) return null;
+  const acc = c.acc === undefined ? ACC_OLD : c.acc; if (!ACCS.includes(acc)) return null;      /* before version 19 there were no accounts */
+  return { code: normCloudCode(c.code), acc, dev: c.dev, sum: typeof c.sum === 'string' ? c.sum : '', at: +c.at || 0, err: typeof c.err === 'string' ? c.err : '', dirty: !!c.dirty };
 }
 const cloudOf = id => (id in CLD ? CLD[id] : (CLD[id] = cleanCloud(LS.get('cloud:' + id, null))));
 function cloudPut(id, c) { CLD[id] = c; if (c) LS.set('cloud:' + id, c); else LS.del('cloud:' + id); }
+const codeTag = code => fnv32(CLOUD_APP + code) % 65536;
+const offOf = id => { const o = LS.get('off:' + id, null); return isObj(o) && ACCS.includes(o.acc) ? { acc: o.acc, tag: Number.isInteger(o.tag) ? o.tag : -1, dev: isDev(o.dev) ? o.dev : null } : null; };
+/* the account whose progress the profile holds: connected now or before; 0 — none */
+const accOf = id => (cloudOf(id) || offOf(id) || { acc: 0 }).acc;
+const accName = id => ACC_NAMES[accOf(id)] || '';
+const cloudTwin = (code, acc, but) => profiles().find(p => p.id !== but && cloudOf(p.id) && cloudOf(p.id).code === code && cloudOf(p.id).acc === acc);
+const cloudBack = (code, acc) => profiles().find(p => { const o = !cloudOf(p.id) && offOf(p.id); return !!o && o.acc === acc && o.tag === codeTag(code); });
+const accHere = (code, acc) => cloudTwin(code, acc) || cloudBack(code, acc);
+/* the profiles of one student: all the accounts of the same code, connected or switched off */
+function cloudKin(id) {
+  const tag = i => { const c = cloudOf(i), o = c ? null : offOf(i); return c ? codeTag(c.code) : o ? o.tag : -1; }, mine = tag(id);
+  return mine < 0 ? [id] : profiles().filter(p => p.id === id || (tag(p.id) === mine && p.name === (profOf(id) || {}).name)).map(p => p.id);
+}
 /* the progress of a profile: the open one, or as it lies on the device (an older format waits until its student opens it) */
 const cloudDb = id => (DB && DB.id === id ? DB : (d => (isObj(d) && d.v === DBV ? d : null))(LS.get('db:' + id, null)));
 const cloudRev = (db, c) => (Array.isArray(db.cr) && db.cr[0] === c.dev ? db.cr[1] : 0);
@@ -23899,36 +24062,133 @@ function cloudNorm(db) {
 const cloudData = db => progressCode(cloudNorm(db));
 /* the settings and the profile id may differ from device to device: they travel with the progress but are not a reason to send it */
 const cloudSum = db => fnv32(progressCode(Object.assign(cloudNorm(db), { id: '', kbd: false, vib: true, pinAsk: true, th: 'auto' }))).toString(36);
-/* the answer of the server → a clean progress, null — cannot be read */
+
+/* ---------- the counts: what is this device's own and not on the server yet ---------- */
+const CNT_DAYS = 60;                /* days counted one by one; what is older no longer changes */
+const CNT_LOG = ['ok', 'tr', 'w'];
+function cloudCount(db) {
+  const from = addDaysKey(todayKeyC(), -CNT_DAYS), c = { f: from, d: {}, s: {}, p: {} };
+  for (const k in db.days) if (k >= from && db.days[k]) { const l = (db.log || {})[k] || {}; c.d[k] = [db.days[k], ...CNT_LOG.map(x => l[x] || 0)]; }
+  for (const k in db.sk) if (db.sk[k].a) c.s[k] = db.sk[k].a;
+  for (const k in db.pb) if (db.pb[k].n) c.p[k] = db.pb[k].n;
+  return c;
+}
+const todayKeyC = () => ymd(new Date());
+const NOCNT = () => ({ f: '0000-00-00', d: {}, s: {}, p: {} });
+/* x − y, never below zero; days before either of them was counted — nothing */
+function cntSub(x, y) {
+  const o = NOCNT(), from = x.f > y.f ? x.f : y.f;
+  for (const k in x.d) if (k >= from) { const z = y.d[k] || [0, 0, 0, 0], r = x.d[k].map((v, i) => Math.max(0, v - (z[i] || 0))); if (r.some(Boolean)) o.d[k] = r; }
+  for (const g of ['s', 'p']) for (const k in x[g]) { const r = x[g][k] - (y[g][k] || 0); if (r > 0) o[g][k] = r; }
+  o.f = from; return o;
+}
+function cntAdd(x, y) {
+  const o = JSON.parse(JSON.stringify(x));
+  for (const k in y.d) if (k >= x.f) o.d[k] = y.d[k].map((v, i) => v + ((x.d[k] || [])[i] || 0));
+  for (const g of ['s', 'p']) for (const k in y[g]) o[g][k] = (x[g][k] || 0) + y[g][k];
+  return o;
+}
+const okCnt = c => isObj(c) && isObj(c.d) && isObj(c.s) && isObj(c.p) && typeof c.f === 'string';
+/* fresh: nothing has ever been solved here, so all that comes is new to the server */
+const newCq = fresh => ({ q: 0, bq: 0, b: fresh ? NOCNT() : null, p: [], v: [], u: 0 });
+function cqOf(db, c) {
+  const x = db.cq;
+  if (isObj(x) && Array.isArray(x.p) && Array.isArray(x.v)) { if (x.b && !okCnt(x.b)) x.b = null; return x; }
+  /* connected before version 19: all is sent — then the server has exactly these counts */
+  return (db.cq = Object.assign(newCq(false), { b: c && !c.dirty && c.sum && c.sum === cloudSum(db) ? cloudCount(db) : null }));
+}
+/* a progress code was pasted: what it added may already be on the server through another device — not this device's own */
+function cloudPasted(db, was) {
+  const x = db.cq; if (!isObj(x)) return;
+  const up = cntSub(cloudCount(db), was);
+  if (x.b) x.b = cntAdd(x.b, up);
+  x.p.forEach(w => { w[1] = cntAdd(w[1], up); });
+}
+/* the code was given to someone: he may bring these answers to the server himself */
+function cloudShared(db) {
+  const x = db.cq; if (!isObj(x)) return;
+  const now = cloudCount(db); if (x.b) x.b = now;
+  x.p.forEach(w => { w[1] = now; });
+}
+
+/* ---------- the end of a cloud record: which write of every device is in it ----------
+   …BRV3 without its check byte… { u32 device, varint number } × n, varint u, n, length (2 bytes), 0xC7 0x19, the check byte.
+   The versions before 19 do not read what follows the last field they know. It is cut off before unpackV3: new fields of BRV3 do not meet it. */
+const CLOUD_DEVS = 40;
+function cloudTail(data, v, u) {
+  const a = [...unb64url(data.slice(5))]; a.pop();
+  const w = BW(); v = v.slice(0, CLOUD_DEVS);
+  v.forEach(([d, q]) => { w.u32(d); w.vu(q); }); w.vu(u); w.u8(v.length);
+  a.push(...w.a, w.a.length & 255, w.a.length >> 8, 0xC7, 0x19);
+  a.push(a.reduce((s, b) => (s + b) % 251, 0));
+  return 'BRV3.' + b64url(Uint8Array.from(a));
+}
+/* the answer of the server → a clean progress with its v and u (v null — written by a version before 19); null — cannot be read */
 function cloudRead(data) {
   const m = /^BRV3\.([A-Za-z0-9_-]+)$/.exec(data || ''); if (!m) return null;
-  try { return sanitizeDb(unpackV3(unb64url(m[1]))); } catch (e) { return null; }
+  try {
+    let a = unb64url(m[1]), v = null, u = 0; const n = a.length;
+    if (n > 12 && a[n - 2] === 0x19 && a[n - 3] === 0xC7) {
+      const len = a[n - 5] | (a[n - 4] << 8), at = n - 5 - len;
+      if (at > 7 && a.subarray(0, n - 1).reduce((s, b) => (s + b) % 251, 0) === a[n - 1]) {
+        const r = BR(a.subarray(at, n - 6)), k = a[n - 6]; v = [];
+        for (let i = 0; i < k; i++) { const d = r.u32(); v.push([d, r.vu()]); }
+        u = r.vu(); a = Uint8Array.from([...a.subarray(0, at), a.subarray(0, at).reduce((s, b) => (s + b) % 251, 0)]);
+      }
+    }
+    const d = sanitizeDb(unpackV3(a)); if (d) { d.v19 = v; d.u19 = u; } return d;
+  } catch (e) { return null; }
+}
+/* the record of the server comes into a copy of the progress: the newer state of every topic, and the counts added as told above */
+function cloudTake(db, c, rev, inc) {
+  const x = cqOf(db, c), me = fnv32(c.dev), v = inc.v19, u = v ? inc.u19 : rev, mine = ((v || []).find(e => e[0] === me) || [0, 0])[1];
+  const sent = x.p.find(w => w[0] === mine);
+  let b = x.b;
+  if (v && sent) b = sent[1];                                        /* the write without an answer did arrive */
+  else if (mine > x.q || (mine && mine !== x.bq && mine > x.bq)) b = null;   /* an older copy was brought back: the server knows more of this device than it does itself */
+  else if (x.p.length && u > cloudRev(db, c)) b = null;                 /* an older version has written meanwhile: whether ours arrived is not known */
+  const now = cloudCount(db), own = b ? cntSub(now, b) : NOCNT();
+  const lead = d => (d.old ? d.old.n : 0) + Object.keys(d.days).reduce((s, k) => s + d.days[k], 0), theirs = lead(inc);
+  mergeInto(db, inc);
+  for (const k in own.s) if (db.sk[k]) db.sk[k].a = Math.max(db.sk[k].a, ((inc.sk[k] || {}).a || 0) + own.s[k]);
+  for (const k in own.p) if (db.pb[k]) db.pb[k].n = Math.max(db.pb[k].n, ((inc.pb[k] || {}).n || 0) + own.p[k]);
+  for (const k in own.d) {
+    if (inc.old && k < inc.old.upto) continue;                      /* the record knows that day only inside a total: the larger total stays */
+    const y = inc.log[k] || {}, l = db.log[k] || (db.log[k] = { n: 0, ok: 0, tr: 0, w: 0 });
+    db.days[k] = Math.max(db.days[k] || 0, (inc.days[k] || 0) + own.d[k][0]); l.n = Math.max(l.n || 0, db.days[k]);
+    CNT_LOG.forEach((g, i) => { l[g] = Math.max(l[g] || 0, (y[g] || 0) + own.d[k][i + 1]); });
+  }
+  const all = cloudCount(db);
+  Object.assign(x, { q: Math.max(x.q, mine), bq: mine, b: cntSub(all, own), p: [], v: v || [], u });
+  x.b.f = all.f;
 }
 const hasWork = d => dbTasks(d) > 0 || ['sk', 'pb', 'vc', 'ls'].some(k => Object.keys(d[k] || {}).length > 0) || (d.exams || []).length > 0;
 
 /* ---------- the request ---------- */
-async function cloudPost(body, leaving) {
-  const text = JSON.stringify(body), res = await cloudOnce(text, leaving, 10000);
+async function cloudPost(body, leaving, list) {      /* list — «which accounts are there?» */
+  const text = JSON.stringify(body), res = await cloudOnce(text, leaving, 10000, list);
   /* a request sometimes hangs on its way: once more, for longer. If the first one did arrive, the server answers «rev» with our own record */
-  return res.error === 'net' && !leaving && navigator.onLine !== false ? cloudOnce(text, false, 20000) : res;
+  return res.error === 'net' && !leaving && navigator.onLine !== false ? cloudOnce(text, false, 20000, list) : res;
 }
-async function cloudOnce(text, leaving, ms) {
+async function cloudOnce(text, leaving, ms, list) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(() => ctl && ctl.abort(), ms);
   try {
-    const r = await fetch(CLOUD_URL, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', referrerPolicy: 'origin', cache: 'no-store', keepalive: !!leaving, signal: ctl ? ctl.signal : undefined });
+    const r = await fetch(list ? CLOUD_ACC_URL : CLOUD_URL, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', referrerPolicy: 'origin', cache: 'no-store', keepalive: !!leaving, signal: ctl ? ctl.signal : undefined });
+    if (list && r.status === 404) { const e = await r.json().catch(() => null); return { ok: 0, error: e && typeof e.error === 'string' ? e.error : 'path' }; }
     const j = await r.json(), revOk = j && Number.isInteger(j.rev) && j.rev >= 0;
-    if (j && j.ok && revOk) return { ok: 1, rev: j.rev, data: typeof j.data === 'string' ? j.data : null };
+    if (list && j && j.ok && isObj(j.acc)) return j;
+    if (j && j.ok && revOk && !list) return { ok: 1, rev: j.rev, data: typeof j.data === 'string' ? j.data : null };
     if (j && j.error === 'rev' && revOk) return { ok: 0, error: 'rev', rev: j.rev, data: typeof j.data === 'string' ? j.data : null };
     return { ok: 0, error: j && typeof j.error === 'string' && j.error !== 'rev' ? j.error : 'busy' };
   } catch (e) { return { ok: 0, error: 'net' }; } finally { clearTimeout(tm); }
 }
 const CLOUD_ERR = {
   net: 'Нет связи с облаком. Прогресс сохранён на устройстве и отправится сам.',
-  code: 'Такого личного кода нет. Проверь код или спроси новый у репетитора.',
-  off: 'Этот личный код отключён. Спроси у репетитора.',
-  devices: 'К этому коду подключено слишком много устройств. Напиши репетитору.',
-  often: 'Слишком много попыток подряд. Подожди минуту.',
-  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напиши репетитору.'
+  code: 'Такого личного кода нет. Проверьте код или спросите новый у репетитора.',
+  off: 'Этот личный код отключён. Спросите у репетитора.',
+  devices: 'К этому коду подключено слишком много устройств. Напишите репетитору.',
+  often: 'Слишком много попыток подряд. Подождите минуту.',
+  data: 'Запись в облаке не читается. Она не тронута, прогресс сохранён на устройстве. Напишите репетитору.'
 };
 const cloudErr = e => CLOUD_ERR[e] || 'Облако сейчас не отвечает. Прогресс сохранён на устройстве и отправится сам.';
 const CLOUD_STOP = ['code', 'off', 'devices', 'data'];      /* will not pass by itself: tried only at the start and by the button */
@@ -23939,30 +24199,43 @@ const cloudGoing = new Set();
 let cloudTm = 0, cloudFails = 0, cloudShown = () => {};      /* the screen is refreshed by 80-views.js */
 async function cloudSync(id, how) {
   const c = cloudOf(id);
-  if (!c || !cloudDb(id) || (how !== 'force' && CLOUD_STOP.includes(c.err)) || (cloudGoing.has(c.dev) && how !== 'leave')) return;
+  if (!c || !cloudDb(id) || (how !== 'force' && CLOUD_STOP.includes(c.err)) || (cloudGoing.has(id) && how !== 'leave')) return;
   const ask = how === 'force' || how === 'open';
   if (!ask && cloudSum(cloudDb(id)) === c.sum) { if (c.dirty) { c.dirty = false; cloudPut(id, c); } return; }      /* nothing new to send */
-  cloudGoing.add(c.dev);
+  cloudGoing.add(id);
   let changed = false, err = 'busy';
   try {
     for (let k = 0; k < 5; k++) {
       const db = cloudDb(id), sum = cloudSum(db), rev = cloudRev(db, c), body = { code: c.code, app: CLOUD_APP, device: c.dev, rev };
+      if (c.acc !== ACC_OLD) body.acc = c.acc;
+      let q = 0;
       if (k > 0 || !ask) {
         if (sum === c.sum) { err = ''; break; }
-        body.data = cloudData(db); if (body.data.length > CLOUD_MAX) { err = 'size'; break; }
+        /* the write is written down before it leaves: the answer may never come */
+        const x = cqOf(db, c); q = x.q + 1;
+        body.data = cloudTail(cloudData(db), [[fnv32(c.dev), q], ...x.v.filter(e => e[0] !== fnv32(c.dev))], x.u);
+        if (body.data.length > CLOUD_MAX) { err = 'size'; break; }
+        x.q = q; x.p = x.p.slice(-5).concat([[q, cloudCount(db)]]); cloudKeep(id, db, c, rev);
       }
       const res = await cloudPost(body, how === 'leave');
       if (cloudOf(id) !== c || !cloudDb(id)) return;      /* meanwhile the code was changed or switched off */
       if (!res.ok && res.error !== 'rev') { err = res.error; break; }
-      if (res.ok && body.data) { cloudKeep(id, cloudDb(id), c, res.rev); c.sum = sum; continue; }
+      const now = cloudDb(id), x = cqOf(now, c);
+      if (res.ok && body.data) {
+        const w = x.p.find(e => e[0] === q);
+        if (w) { x.b = w[1]; x.bq = q; x.p = x.p.filter(e => e[0] > q); x.v = [[fnv32(c.dev), q], ...x.v.filter(e => e[0] !== fnv32(c.dev))]; }
+        cloudKeep(id, now, c, res.rev); c.sum = sum; continue;
+      }
+      /* while it was on its way, another request (the app was put away) has brought something newer */
+      if (cloudRev(now, c) !== rev && res.rev < cloudRev(now, c)) continue;
       /* what the server holds */
-      if (res.data == null) { c.sum = ''; cloudKeep(id, cloudDb(id), c, res.rev); continue; }
+      if (res.data == null) { c.sum = ''; if (x.b && Object.keys(x.b.d).length + Object.keys(x.b.s).length) x.b = null; x.p = []; x.v = []; x.u = 0; cloudKeep(id, now, c, res.rev); continue; }
       const inc = cloudRead(res.data); if (!inc) { err = 'data'; break; }
-      const now = cloudDb(id), was = cloudSum(now);
-      mergeInto(now, inc); cloudKeep(id, now, c, res.rev); c.sum = cloudSum(inc);
+      const was = cloudSum(now);
+      cloudTake(now, c, res.rev, inc); cloudKeep(id, now, c, res.rev); c.sum = cloudSum(inc);
       if (cloudSum(now) !== was) changed = true;
     }
-  } finally { cloudGoing.delete(c.dev); }
+  } finally { cloudGoing.delete(id); }
   if (err) cloudFails++; else { cloudFails = 0; c.at = Date.now(); }
   c.err = err; c.dirty = cloudSum(cloudDb(id)) !== c.sum; cloudPut(id, c);
   cloudShown(id, changed);
@@ -23985,28 +24258,62 @@ function cloudStart() {
   window.addEventListener('online', () => { cloudFails = 0; cloudAll('open'); });
 }
 
-/* ---------- to connect: first ask the server what it holds, then — perhaps after the student has seen it — cloudLink ----------
-   → { err } or { c, inc }: inc — the progress on the server, null when there is none. Nothing is changed on the device yet. */
-async function cloudAsk(text, id) {
-  const code = normCloudCode(text);
-  if (!code) return { err: 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.' };
-  const twin = profiles().find(p => p.id !== id && cloudOf(p.id) && cloudOf(p.id).code === code);
-  if (twin) return { err: 'Этот код уже у ученика «' + twin.name + '» на этом устройстве. У каждого ученика свой код.' };
-  const c = { code, dev: newDevice(), sum: '', at: 0, err: '', dirty: true };
-  const res = await cloudPost({ code, app: CLOUD_APP, device: c.dev, rev: 0 });
-  if (!res.ok && res.error !== 'rev') return { err: res.error === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуй, когда будет интернет.' : CLOUD_ERR[res.error] || 'Облако сейчас не отвечает. Попробуй позже.' };
-  if (res.data == null) return { c, inc: null };
-  const inc = cloudRead(res.data);
-  return inc ? { c, inc } : { err: CLOUD_ERR.data };
+/* ---------- the accounts of a code ----------
+   → { list: { 1: null | { day }, 2, 3 } }; list null — the server has no accounts yet: whatever it gets it would silently write to 3, so 1 and 2
+   are not offered then; { error } */
+async function cloudAccounts(code) {
+  const j = await cloudPost({ code, app: CLOUD_APP }, false, true);
+  if (!j.ok) return j.error === 'path' ? { list: null } : { error: j.error };
+  const list = {};
+  for (const a of ACCS) {
+    const r = j.acc[a]; if (!isObj(r)) { list[a] = null; continue; }
+    const t = typeof r.updated === 'string' ? Date.parse(r.updated) : +r.updated, ms = t < 1e11 ? t * 1000 : t;
+    list[a] = { day: ms > 0 && isFinite(ms) ? ymd(new Date(ms)) : null };
+  }
+  return { list };
 }
-/* the open profile is connected; inc is merged into it. The first exchange follows at once */
-function cloudLink(c, inc) {
+const CODE_BAD = 'В личном коде 8 букв и цифр, например ABCD-2345. Букв O, I, L и цифр 0, 1 в нём не бывает.';
+const isProgressCode = text => /BRV\d\./i.test(String(text || ''));
+const linkErr = e => (e === 'net' ? 'Нет связи с облаком. Код не сохранён — попробуйте, когда будет интернет.' : CLOUD_ERR[e] || 'Облако сейчас не отвечает. Попробуйте позже.');
+/* What happens if the profile is connected to the account:
+     taken — another profile has it; same — it is this one; join — the progress of the profile is added to the account;
+     apart — the profile holds the progress of another account: they are never mixed, the account opens as a profile of its own */
+function cloudPlan(id, code, acc) {
+  if (cloudTwin(code, acc, id)) return 'taken';
+  const c = cloudOf(id), o = c ? null : offOf(id);
+  if (c && c.code === code && c.acc === acc) return 'same';
+  return (c || (o && hasWork(cloudDb(id) || {}))) && accOf(id) !== acc ? 'apart' : 'join';
+}
+/* the connection of a profile to an account. One device has one number for all the accounts of a code */
+function newConn(id, code, acc) {
+  const o = id && !cloudOf(id) && offOf(id), back = !!o && o.acc === acc && o.tag === codeTag(code) && !!o.dev;
+  const kin = profiles().map(p => cloudOf(p.id)).find(c => c && c.code === code);
+  return { back, c: { code, acc, dev: back ? o.dev : kin ? kin.dev : newDevice(), sum: '', at: 0, err: '', dirty: true } };
+}
+/* only looks what the account holds, nothing is written: { rev, inc } (inc null — nothing yet) or { error } */
+async function cloudPeek(c) {
+  const body = { code: c.code, app: CLOUD_APP, device: c.dev, rev: 0 }; if (c.acc !== ACC_OLD) body.acc = c.acc;
+  const res = await cloudPost(body);
+  if (!res.ok && res.error !== 'rev') return { error: res.error };
+  if (res.data == null) return { rev: res.rev, inc: null };
+  const inc = cloudRead(res.data); return inc ? { rev: res.rev, inc } : { error: 'data' };
+}
+/* the open profile is connected. seen — what cloudPeek has just shown. The choice is written down first, then the progress leaves:
+   a broken connection cannot leave it in two accounts. back — the same code and account as before: the count goes on from where it was */
+function cloudLink(conn, seen) {
+  const id = DB.id, c = conn.c;
   if (hasWork(DB)) snapshot('перед подключением облака');
-  if (inc) mergeInto(DB, inc);
-  DB.cr = null; cloudPut(DB.id, c); save();
-  return cloudSync(DB.id, 'force');
+  if (!conn.back) { DB.cr = null; DB.cq = newCq(!hasWork(DB) && !DB.imp); }
+  if (seen && seen.inc) { cloudTake(DB, c, seen.rev, seen.inc); DB.cr = [c.dev, seen.rev]; c.sum = cloudSum(seen.inc); }
+  LS.del('off:' + id); cloudPut(id, c); save();
+  return cloudSync(id, 'force');
 }
-function cloudDrop() { cloudPut(DB.id, null); DB.cr = null; save(); }
+/* the code belongs to the student: all of its accounts on this device are switched off, the progress of each stays in its profile */
+function cloudDrop() {
+  const code = cloudOf(DB.id).code;
+  profiles().forEach(p => { const c = cloudOf(p.id); if (!c || c.code !== code) return; LS.set('off:' + p.id, { acc: c.acc, tag: codeTag(code), dev: c.dev }); cloudPut(p.id, null); });
+  save();
+}
 
 /* ===== js/40-ui.js ===== */
 /* ===================== UI CORE: dom helpers, icons, dates, chrome, router, sheets ===================== */
@@ -26741,69 +27048,28 @@ ROUTES.push([/^#\/pr$/, () => viewPrint()], [/^#\/pr\/(.+)$/, m => viewSheet(m[1
 /* ===== js/80-views.js ===== */
 /* ===================== SCREENS ===================== */
 
-/* ---------- sign in: who studies + PIN ---------- */
+/* ---------- sign in: who studies (+ PIN, for those who set one before version 19) ---------- */
 let PINTRY = { n: 0, until: 0 };
 function viewLogin() {
   chrome({ title: 'Brevet', tab: -1 }); document.documentElement.classList.add('nologin');
   const ps = profiles().sort((a, b) => b.at - a.at);
   if (isIOS() && !isStandalone() && !ps.length && !SS.get('safari')) return viewInstall(true);
+  if (!ps.length) return viewEntry();                       /* 81-entry.js */
   let h = '<section class="card login"><div class="logo">' + LOGO + '</div><h2>Brevet · математика</h2><p class="muted">Подготовка к бревету 2027: ' + esc(APP.examLabel) + '.</p></section>';
-  if (ps.length) {
-    h += '<section class="card"><h3>Кто занимается?</h3><div class="lst">' + ps.map(p => '<button class="lrow" data-prof="' + p.id + '"><span class="lic">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b>' + esc(p.name) + '</b><span class="muted">' + (p.pin ? 'вход по PIN' : 'без PIN') + '</span></span>' + (p.pin ? ico('lock') : '') + '</button>').join('') + '</div></section>';
-    h += '<div class="row"><button class="btn" id="bNew">' + ico('plus') + 'Новый ученик</button><button class="btn ghost" id="bMove">' + ico('load') + 'Вставить код</button></div>';
-  } else h += newProfileForm();
+  h += '<section class="card"><h3>Кто занимается?</h3><div class="lst">' + studentGroups([]).map(([p, ...more]) => '<button class="lrow" data-prof="' + p.id + '"><span class="lic">' + esc((p.name || '?')[0].toUpperCase()) + '</span><span class="lt"><b>' + esc(p.name) + '</b><span class="muted">' + [p, ...more].filter(x => accOf(x.id)).map(x => accName(x.id)).concat(p.pin ? ['вход по PIN'] : []).join(' · ') + '</span></span>' + (p.pin ? ico('lock') : '') + '</button>').join('') + '</div></section>';
+  h += '<div class="row"><button class="btn" id="bNew">' + ico('plus') + 'Новый ученик</button><button class="btn ghost" id="bMove">' + ico('load') + SET_T.movePaste + '</button></div>';
   shell(h);
   $$('[data-prof]').forEach(b => b.onclick = () => enterProfile(b.dataset.prof));
-  if ($('#bNew')) $('#bNew').onclick = () => { shell(newProfileForm() + '<button class="btn ghost" onclick="route()">Назад</button>'); wireNewProfile(); };
-  if ($('#bMove')) $('#bMove').onclick = pasteCode;
-  wireNewProfile();
-}
-/* the personal code of the cloud (36-cloud.js): the field is the same at the entrance and in «Я» */
-const CLOUD_UI = { edit: false, text: '', err: '', show: false, busy: false };
-const codeInput = (id, v) => '<input class="inp plain" id="' + id + '" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345" aria-label="личный код" value="' + esc(v) + '"' + (CLOUD_UI.busy ? ' disabled' : '') + '>';
-function newProfileForm() {
-  return '<section class="card" id="npf"><h3>Как тебя зовут?</h3><input class="inp plain" id="npName" maxlength="30" autocomplete="given-name" placeholder="Имя" inputmode="text" enterkeyhint="next">' +
-    '<h3 class="mt">PIN из 4 цифр</h3><p class="muted">Чтобы никто другой не зашёл под твоим именем. Можно без PIN — поставить его позже в настройках.</p>' +
-    '<input class="inp plain pin" id="npPin" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="••••" enterkeyhint="done">' +
-    '<h3 class="mt">Личный код</h3><p class="muted">Если репетитор дал личный код, введи его — твой прогресс сразу загрузится. Нет кода — оставь пустым.</p>' + codeInput('npCode', '') +
-    '<div class="fb bad" id="npErr" role="alert" hidden></div>' +
-    '<div class="row"><button class="btn primary big wide" id="npGo">Начать</button></div><button class="btn ghost" id="npMove">Уже занимался на другом устройстве? Вставить код</button></section>';
-}
-function wireNewProfile() {
-  const go1 = $('#npGo'); if (!go1) return;
-  const name = $('#npName'), pin = $('#npPin');
-  pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
-  go1.onclick = async () => {
-    const nm = normName(name.value); if (!nm) { name.focus(); return toast('Напиши имя'); }
-    if (pin.value && pin.value.length !== 4) { pin.focus(); return toast('PIN — ровно 4 цифры (или оставь пустым)'); }
-    const code = $('#npCode').value.trim();
-    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве' + (code ? '. Открой этот профиль и введи код в разделе «Я»' : ''), code ? 5000 : 0);
-    if (!code) await createProfile(nm, pin.value || null);
-    else {
-      /* the code is checked first: until the server has accepted it, nothing is created */
-      const fail = m => { const e = $('#npErr'); if (e) { e.textContent = m; e.hidden = false; } }, pn = pin.value || null;
-      if (CLOUD_UI.busy) return;
-      CLOUD_UI.busy = true; go1.disabled = true; go1.textContent = 'Проверяю…'; $('#npErr').hidden = true;
-      let r; try { r = await cloudAsk(code, null); } finally { CLOUD_UI.busy = false; go1.disabled = false; go1.textContent = 'Начать'; }
-      if (!go1.isConnected) return;                       /* the student has gone to another screen */
-      if (r.err) return fail(r.err);
-      const same = r.inc && r.inc.src && profOf(r.inc.src);
-      if (same) return fail('Ученик с этим прогрессом уже есть на устройстве: «' + same.name + '». Открой этот профиль и введи код в разделе «Я».');
-      await createProfile(nm, pn, r.inc && r.inc.src);
-      cloudLink(r.c, r.inc);
-      toast(r.inc ? 'Прогресс загружен' : 'Личный код подключён');
-    }
-    document.documentElement.classList.remove('nologin'); go(loginNext());
-  };
-  $('#npCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go1.click(); } });
-  if ($('#npMove')) $('#npMove').onclick = pasteCode;
+  $('#bNew').onclick = () => { shell('<section class="card morec"><h3>' + SET_T.add + '</h3><p>' + SET_T.addWhat + '</p>' + addField() + '</section><button class="btn ghost" id="bNoNew">' + ENTRY_T.back + '</button>'); addWire(); $('#bNoNew').onclick = route; };
+  $('#bMove').onclick = pasteCode;
 }
 function enterProfile(id) {
   const p = profOf(id); if (!p) return;
+  if (DB && DB.id !== id && !p.pin) return switchTo(id);
   if (!p.pin) { openProfile(id); document.documentElement.classList.remove('nologin'); return go(loginNext()); }
   pinSheet(p.name, async pin => {
     if (Date.now() < PINTRY.until) { toast('Подожди немного и попробуй снова'); return false; }
-    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); openProfile(id); document.documentElement.classList.remove('nologin'); go(loginNext()); return true; }
+    if (await pinOk(p, pin)) { PINTRY.n = 0; closeSheet(); if (DB) signOut(); openProfile(id); document.documentElement.classList.remove('nologin'); go(loginNext()); return true; }
     PINTRY.n++; if (PINTRY.n >= 5) { PINTRY.until = Date.now() + 30000; PINTRY.n = 0; toast('5 неверных попыток — подожди 30 секунд'); }
     return false;
   }, () => forgotPin(p));
@@ -26829,8 +27095,8 @@ function forgotPin(p) {
   const sh = openSheet('<h3>Сбросить PIN</h3><p class="muted">Прогресс сохранится, удалится только PIN. Чтобы подтвердить, напиши имя профиля полностью: <b>' + esc(p.name) + '</b>.</p><input class="inp plain" id="fpName" autocomplete="off"><div class="row"><button class="btn primary" id="fpGo">Сбросить PIN</button><button class="btn ghost" onclick="closeSheet()">Отмена</button></div>');
   $('#fpGo', sh).onclick = () => {
     if (normName($('#fpName').value).toLowerCase() !== p.name.toLowerCase()) return toast('Имя не совпадает');
-    const ps = profiles(); const x = ps.find(q => q.id === p.id); x.pin = null; x.pinReset = Date.now(); saveProfiles(ps);
-    closeSheet(); openProfile(p.id); document.documentElement.classList.remove('nologin'); toast('PIN сброшен. Поставь новый в настройках.'); go('#/settings');
+    const kin = cloudKin(p.id), ps = profiles(); ps.forEach(x => { if (kin.includes(x.id)) { x.pin = null; x.pinReset = Date.now(); } }); saveProfiles(ps);
+    closeSheet(); if (DB) signOut(); openProfile(p.id); document.documentElement.classList.remove('nologin'); toast('PIN сброшен'); go('#/');
   };
 }
 
@@ -26838,11 +27104,13 @@ function forgotPin(p) {
    The code carries all of the progress: the tutor pastes it on his device,
    continues with the student at the lesson, then sends his code back — the student pastes it and goes on.
    A code always finds «its» student by the id (or the name) and only adds to the progress, never wipes it. */
-function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + progressCode(); }
+function codeText() { return 'Brevet · ' + DB.name + ' · ' + new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '\n' + (accOf(DB.id) ? ACC_T.report(accOf(DB.id)) + '\n' : '') + progressCode(); }
+/* the account is written in the message in words, the code itself has not changed: so the code finds the profile of the same account */
+const accInText = t => ACCS.find(a => String(t).includes(ACC_T.report(a))) || 0;
 /* «Отправить код» — one tap: the share menu of the device (Telegram, WhatsApp…); where there is none (a computer) the text is copied */
 function sendCode() {
   if (!DB) return;
-  const text = codeText(), done = msg => { DB.bk = { at: Date.now(), n: totalTasks() }; save(); toast(msg, 3500); route(); };
+  const text = codeText(), done = msg => { DB.bk = { at: Date.now(), n: totalTasks() }; cloudShared(DB); save(); toast(msg, 3500); route(); };
   if (navigator.share) return void shareIt({ text }).then(() => done('Код отправлен')).catch(e => { if (!e || e.name !== 'AbortError') codeSheet(text, done); });
   if (navigator.clipboard && navigator.clipboard.writeText) return void navigator.clipboard.writeText(text).then(() => done('Код скопирован — вставь его в сообщение'), () => codeSheet(text, done));
   codeSheet(text, done);
@@ -26859,7 +27127,10 @@ async function pasteCode() {
   if (/BRV\d\./.test(txt)) return loadCode(txt);
   pasteSheet();
 }
-async function loadCode(txt) { try { takeProgress(await readCode(txt)); } catch (e) { toast(e.message || 'Код не читается', 4000); } }
+async function loadCode(txt) {
+  let inc; try { inc = await readCode(txt); } catch (e) { return toast(normCloudCode(txt) ? ENTRY_T.isPersonal : e.message || 'Код не читается', 5000); }
+  inc.acc = accInText(txt); takeProgress(inc);
+}
 function pasteSheet() {
   const sh = openSheet('<h3>Вставить код</h3><p class="muted">Вставь сюда сообщение с кодом целиком.</p>' +
     '<textarea class="inp plain" id="mvCode" rows="4" placeholder="BRV3.…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>' +
@@ -26872,29 +27143,42 @@ function loadFile(f) {
   rd.onload = () => { try { takeProgress(readBackup(JSON.parse(rd.result))); } catch (er) { toast(er.message || 'Это не файл прогресса'); } }; rd.readAsText(f);
 }
 function enterApp() { document.documentElement.classList.remove('nologin'); }
-/* which student the progress belongs to: this one, another one on this device, or a new one */
+/* which student the progress belongs to: this one, another one on this device, or a new one. The progress of different accounts is never mixed:
+   the message names the account; an old message or the code alone does not — then the student chooses among the profiles that fit */
 function takeProgress(inc) {
   closeSheet();
-  const ps = profiles();
-  const target = (inc.src && ps.find(p => p.id === inc.src)) || ps.find(p => p.name.toLowerCase() === String(inc.name).toLowerCase());
-  if (!target) {
-    return confirmSheet('Новый ученик: ' + inc.name, 'На этом устройстве ещё нет ученика «' + esc(inc.name) + '». Добавить его вместе с прогрессом из кода?' + (DB ? ' Профиль «' + esc(DB.name) + '» останется как был.' : ''), 'Добавить', async () => {
-      if (DB) save(); await createProfile(inc.name, null, inc.src); applyIncoming(inc, 'прогресс из кода'); enterApp(); toast('Добавлен ученик «' + inc.name + '»'); go('#/');
-    });
+  const fits = p => !accOf(p.id) || !inc.acc || accOf(p.id) === inc.acc, all = profiles().filter(fits), nm = String(inc.name).toLowerCase();
+  const byId = inc.src && all.find(p => p.id === inc.src), named = all.filter(p => p.name.toLowerCase() === nm), exact = inc.acc ? named.filter(p => accOf(p.id) === inc.acc) : [];
+  const list = byId && (!inc.acc || accOf(byId.id) === inc.acc || !exact.length) ? [byId] : exact.length ? exact : named;
+  if (list.length > 1) {
+    const sh = openSheet('<h3>' + esc(inc.name) + ': ' + tasksWord(dbSummary(inc).tasks) + '</h3><p class="muted">С каким аккаунтом объединить прогресс из кода?</p><div class="accs">' + list.map(p => '<button type="button" class="btn wide accr" data-to="' + p.id + '"><span>' + esc(p.name) + (accOf(p.id) ? ' · ' + accName(p.id) : '') + '</span><span class="meta">' + tasksWord(cnt1(p.id)) + '</span></button>').join('') + '</div><button type="button" class="btn ghost wide" onclick="closeSheet()">Отмена</button>');
+    return void $$('[data-to]', sh).forEach(b => { b.onclick = () => { closeSheet(); takeInto(profOf(b.dataset.to), inc, true); }; });
   }
+  if (list.length) return takeInto(list[0], inc);
+  const full = inc.name + (inc.acc ? ' · ' + ACC_NAMES[inc.acc] : '');
+  confirmSheet('Новый ученик: ' + full, 'На этом устройстве ещё нет ученика «' + esc(full) + '». Добавить его вместе с прогрессом из кода?' + (DB ? ' Профиль «' + esc(DB.name) + '» останется как был.' : ''), 'Добавить', async () => {
+    if (DB) signOut(); else if (!profiles().length) entryEnd();
+    await createProfile(inc.name, null, inc.src); if (inc.acc) LS.set('off:' + DB.id, { acc: inc.acc, tag: -1, dev: null });
+    applyIncoming(inc, 'прогресс из кода'); enterApp(); toast('Добавлен ученик «' + inc.name + '»'); go('#/');
+  });
+}
+function takeInto(target, inc, sure) {
   if (DB && target.id === DB.id) return previewRestore(inc);
-  const open = () => { if (DB) save(); openProfile(target.id); enterApp(); previewRestore(inc); };
+  const open = () => { if (DB) signOut(); openProfile(target.id); enterApp(); previewRestore(inc); };
   if (target.pin) return pinSheet(target.name, async pin => { if (await pinOk(target, pin)) { closeSheet(); open(); return true; } return false; });
+  if (sure) return open();
   confirmSheet('Код ученика «' + target.name + '»', 'Это прогресс ученика «' + esc(target.name) + '». Открыть его профиль и добавить прогресс из кода?', 'Открыть', open);
 }
+/* two copies side by side: what is here and what comes */
+function sumTable(x, y, col) {
+  const a = dbSummary(x), b = dbSummary(y), row = (t, p, q) => '<tr><td>' + t + '</td><td>' + p + '</td><td>' + q + '</td></tr>';
+  return '<table class="tbl"><tr><th></th><th>Сейчас</th><th>' + col + '</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>';
+}
 /* before anything is changed: what is here now and what the copy holds */
-function previewRestore(inc, o) {
-  o = o || { col: 'В коде', go: () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); } };
-  const a = dbSummary(DB), b = dbSummary(inc);
-  const row = (t, x, y) => '<tr><td>' + t + '</td><td>' + x + '</td><td>' + y + '</td></tr>';
-  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3><table class="tbl"><tr><th></th><th>Сейчас</th><th>' + o.col + '</th></tr>' + row('Заданий решено', a.tasks, b.tasks) + row('Тем освоено', a.topics, b.topics) + row('Задач Partie 2', a.probs, b.probs) + row('Пробников', a.exams, b.exams) + '</table>' +
+function previewRestore(inc) {
+  const sh = openSheet('<h3>' + esc(DB.name) + ': добавить прогресс?</h3>' + sumTable(DB, inc, 'В коде') +
     '<p class="muted">Ничего не сотрётся: прогресс объединится, а нынешний сохранится копией в «Настройках».</p><div class="row"><button class="btn primary" id="rsGo">Объединить</button><button class="btn ghost" id="rsNo">Отмена</button></div>');
-  $('#rsGo', sh).onclick = o.go;
+  $('#rsGo', sh).onclick = () => { applyIncoming(inc, 'перед загрузкой кода'); closeSheet(); toast('Готово: прогресс объединён'); go('#/'); route(); };
   $('#rsNo', sh).onclick = () => { closeSheet(); route(); };
 }
 
@@ -26916,11 +27200,11 @@ const seenAny = () => Object.keys(DB.sk).length > 0;
 function viewToday() {
   chrome({ title: 'Сегодня', tab: 0 });
   const d = new Date(), n = todayN(), lg = DB.log[todayKey()] || {}, td = today(), t0 = today0().getTime();
-  let h = '<div class="hello"><div class="hi">' + greet() + ', ' + esc(DB.name) + '!</div><div class="muted">' + WDAY[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</div></div>';
+  let h = '<div class="hello"><div class="hi">' + greet() + ', ' + esc(DB.name) + '!' + (accOf(DB.id) ? ' ' + accPill(accOf(DB.id)) : '') + '</div><div class="muted">' + WDAY[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</div></div>';
   /* only what matters, and only when it is needed: the progress can be lost, a mock exam is running, the app is not on the home screen */
   h += warnHtml();
   if (DB.cur) { const md = MODES[DB.cur.mode]; h += '<a class="card rcard late" href="#/exam/run"><span class="lic">' + ico('timer') + '</span><span class="lt"><b>Продолжить: ' + esc(md.ru) + '</b><span class="muted">' + (DB.cur.parts[DB.cur.part].end ? 'Время идёт: осталось ' + mmss((DB.cur.parts[DB.cur.part].end - Date.now()) / 1000) : 'Без таймера') + '</span></span></a>'; }
-  h += contHtml();
+  h += contHtml() + hintCard();
   if (!cloudOf(DB.id) && backupDue()) h += '<section class="card bkl"><span>' + (DB.bk.at ? 'Пора отправить код прогресса ' + esc(APP.tutorTo) : 'Прогресс только на этом устройстве — отправь код ' + esc(APP.tutorTo)) + '</span><button class="btn small" id="bCode">Отправить</button></section>';
   if (isIOS() && !isStandalone()) h += '<a class="card rcard late" href="#/install"><span class="lic">' + ico('phone') + '</span><span class="lt"><b>Добавь Brevet на экран «Домой»</b><span class="muted">Safari стирает прогресс, если неделю не заходить.</span></span></a>';
   /* the statistics of the day */
@@ -26943,10 +27227,11 @@ function viewToday() {
   if (exs.length) h += '<section class="card"><h3>Пробники</h3><div class="lst">' + exs.map(e => '<div class="lrow"><span class="lic num">' + (e.mode === 'diag' ? e.ok + '/' + e.n : n20(e.note)) + '</span><span class="lt"><b>' + esc(MODES[e.mode] ? MODES[e.mode].ru : e.mode) + '</b><span class="muted">' + (e.mode === 'diag' ? 'верно ' + e.ok + ' из ' + e.n : n20(e.note) + ' из ' + e.max) + '</span></span></div>').join('') + '</div></section>';
   shell(h);
   if ($('#bCode')) $('#bCode').onclick = sendCode;
+  hintWire();
 }
 /* the reminder: first after 10 answers, then once a week if 30 more answers were added */
 function backupDue() { const n = totalTasks(); return DB.bk.at ? n - (DB.bk.n || 0) >= 30 && Date.now() - DB.bk.at > 7 * 864e5 : n >= 10; }
-function warnHtml() { return SAVE_FAIL ? '<section class="card warnc"><b>Не получается сохранить прогресс</b><p class="muted">Память браузера переполнена. Сохрани копию файлом («Я → Настройки») и освободи место на устройстве.</p></section>' : ''; }
+function warnHtml() { return SAVE_FAIL ? '<section class="card warnc"><b>Не получается сохранить прогресс</b><p class="muted">Память браузера переполнена. Сохрани копию файлом («Настройки → Дополнительно → Вернуть копию») и освободи место на устройстве.</p></section>' : ''; }
 function syncWarn() { const a = $('#app'); if (a && SAVE_FAIL && !$('.warnc')) a.insertAdjacentHTML('afterbegin', warnHtml()); }
 
 /* ---------- Programme: chapters, search ---------- */
@@ -27037,70 +27322,7 @@ function viewExam() {
   });
 }
 
-/* ---------- Me ---------- */
-function viewMe() {
-  chrome({ title: 'Я', tab: 3 });
-  const r = ready(), tt = totalTasks(), dl = readyDelta(7), words = vcList().length, wd = vcDue().length, days = Math.max(0, daysTo(APP.exam));
-  let h = '<section class="card mehero"><span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + '</span><span class="muted">до бревета ' + dn(days) + ' · ' + esc(APP.examLabel) + '</span></span></section>';
-  h += '<section class="card"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><button type="button" id="bReady" aria-expanded="false"><b>' + r.p + '%</b><span><u>готовность</u>' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></button></div>' +
-    '<p class="meta" id="rdHow" hidden>Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + '). Тема освоена после ' + MASTER_N + ' верных ответов подряд.</p>' + weekChart() + '</section>';
-  /* connected to the cloud: the code is only a spare way — at the very bottom */
-  const cloud = !!cloudOf(DB.id);
-  const codeCard = '<section class="card" id="codes"><h3>' + (cloud ? 'Запасной код' : 'Код прогресса') + '</h3><p class="muted">' + (cloud ? 'Прогресс хранится на этом устройстве и в облаке. Код можно отправить и вставить, как раньше. ' : 'Прогресс только на этом устройстве. ') + (DB.bk.at ? 'Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.' : 'Код ещё не отправлялся.') + '</p><div class="row codebtns"><button class="btn primary big" id="bCode">' + ico('share') + 'Отправить код</button><button class="btn big" id="bPaste">' + ico('load') + 'Вставить код</button></div></section>';
-  h += (cloud ? '' : codeCard) + '<section class="card" id="cloud">' + cloudHtml() + '</section>';
-  h += '<div class="lst">' + [['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
-    ['#/pr', 'save', 'Печать и PDF', 'лист по теме, вариант Partie 1, задача, Brevet blanc — файлом PDF'],
-    ['#/settings', 'gear', 'Настройки', 'имя, PIN, клавиатура, тема, копии']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
-  h += '<div class="row"><button class="btn" id="bSwitch">' + ico('swap') + 'Сменить ученика</button></div>' + (cloud ? codeCard : '');
-  shell(h);
-  $('#bSwitch').onclick = () => { signOut(); go('#/login'); };
-  $('#bCode').onclick = sendCode; $('#bPaste').onclick = pasteCode; cloudWire();
-  $('#bReady').onclick = () => { const x = $('#rdHow'); x.hidden = !x.hidden; $('#bReady').setAttribute('aria-expanded', String(!x.hidden)); };
-}
-/* ---------- «Облако»: the personal code of this student ---------- */
-function cloudHtml() {
-  const c = cloudOf(DB.id), U = CLOUD_UI;
-  let h = '<h3>Облако' + (c ? ' <span class="pill ' + (c.err ? 'r' : 'g') + '">' + (c.err ? 'не сохранено' : 'подключено') + '</span>' : '') + '</h3>';
-  if (U.edit) return h + '<p class="muted">Введи личный код — его даёт репетитор. У каждого ученика свой код.</p>' + codeInput('clCode', U.text) + (U.err ? '<div class="fb bad" id="clErr" role="alert">' + esc(U.err) + '</div>' : '') +
-    '<div class="row"><button class="btn primary" id="clGo"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? 'Проверяю…' : 'Подключить') + '</button><button class="btn ghost" id="clNo"' + (U.busy ? ' disabled' : '') + '>Отмена</button></div>';
-  if (!c) return h + '<p class="muted">Если репетитор дал личный код, прогресс будет сохраняться ещё и в облаке, без имени, и откроется на любом твоём устройстве.</p><div class="row"><button class="btn" id="clEdit">Ввести личный код</button></div>';
-  return h + '<p class="muted">' + (c.at ? 'Сохранено ' + new Date(c.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.' : 'Ещё не сохранено.') + (c.dirty && !c.err ? ' Новые ответы отправятся сами.' : '') + ' Чтобы продолжить на другом устройстве, введи там тот же код.</p>' +
-    (c.err ? '<div class="fb near" id="clErr">' + esc(cloudErr(c.err)) + '</div>' : '') + (U.show ? '<p>Личный код: <b id="clMine">' + showCloudCode(c.code) + '</b></p>' : '') +
-    '<div class="row"><button class="btn" id="clNow">Сохранить сейчас</button>' + (U.show ? '' : '<button class="btn" id="clShow">Показать код</button>') + '<button class="btn" id="clEdit">Другой код</button><button class="btn danger" id="clOff">Отключить</button></div>';
-}
-function cloudDraw() { const el = $('#cloud'); if (el && DB) { el.innerHTML = cloudHtml(); cloudWire(); } }
-function cloudWire() {
-  const U = CLOUD_UI, on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
-  on('clEdit', () => { Object.assign(U, { edit: true, text: '', err: '' }); cloudDraw(); $('#clCode').focus(); });
-  on('clNo', () => { U.edit = false; cloudDraw(); });
-  on('clShow', () => { U.show = true; cloudDraw(); });
-  on('clGo', cloudConnect);
-  on('clNow', () => { const id = DB.id; cloudSync(id, 'force').then(() => { const c = cloudOf(id); if (c && !c.err) toast(c.dirty ? 'Отправляю…' : 'Сохранено в облаке'); }); });
-  on('clOff', () => confirmSheet('Отключить облако?', 'Прогресс останется на этом устройстве, новые ответы в облако уходить не будут. Подключиться снова можно тем же кодом.', 'Отключить', () => { cloudDrop(); viewMe(); }));
-  const i = $('#clCode'); if (!i) return;
-  i.addEventListener('input', () => { U.text = i.value; });
-  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cloudConnect(); } });
-}
-async function cloudConnect() {
-  const U = CLOUD_UI, id = DB.id, was = cloudOf(id); if (U.busy) return;
-  if (was && normCloudCode(U.text) === was.code) { U.edit = false; cloudDraw(); return void cloudSync(id, 'force'); }
-  U.busy = true; U.err = ''; cloudDraw();
-  let r; try { r = await cloudAsk(U.text, id); } finally { U.busy = false; }
-  if (!DB || DB.id !== id || !U.edit) return;
-  if (r.err) { U.err = r.err; return cloudDraw(); }
-  const link = () => { U.edit = U.show = false; closeSheet(); cloudLink(r.c, r.inc); toast('Личный код подключён'); if (location.hash === '#/me') viewMe(); };
-  cloudDraw();
-  /* there is progress both here and on the server: first the student sees what will change */
-  if (r.inc && hasWork(DB) && hasWork(r.inc) && cloudSum(r.inc) !== cloudSum(DB)) return previewRestore(r.inc, { col: 'В облаке', go: link });
-  link();
-}
-/* the server has answered: the lists and «Я» show the new state; a task on screen, a sheet and a field being typed in are left alone */
-cloudShown = (id, changed) => {
-  if (!DB || DB.id !== id || $('#sheet') || $('#clCode')) return;
-  const a = document.activeElement;
-  if (changed && /^(#\/?|#\/prog|#\/me|#\/ch\/[\w.-]+|#\/officiel)?$/.test(location.hash) && !(a && a.matches('input, textarea, select')) && !($('#pq') && $('#pq').value)) { const y = window.scrollY; route(); window.scrollTo(0, y); }
-  else if (location.hash === '#/me') cloudDraw();
-};
+/* ---------- «Я» — 83-me.js ---------- */
 function weekChart() {
   const days = []; const d = today0(); d.setDate(d.getDate() - 13);
   for (let i = 0; i < 14; i++) { days.push(ymd(d)); d.setDate(d.getDate() + 1); }
@@ -27112,37 +27334,27 @@ function weekChart() {
 function viewSettings() {
   chrome({ title: 'Настройки', back: '#/me', tab: 3 });
   const opt = (on, lab, act) => '<button class="btn small' + (on ? ' primary' : '') + '" data-act="' + act + '">' + lab + '</button>';
-  const p = profOf(DB.id) || {}, sn = snaps(DB.id);
-  let h = '<section class="card"><div class="ansbox"><label for="stName"><b>Имя</b></label><div class="row nowrap"><input class="inp plain" id="stName" value="' + esc(DB.name || '') + '" maxlength="30" autocomplete="given-name"><button class="btn primary" id="stSave">Сохранить</button></div></div></section>';
-  h += '<section class="card setl"><div class="setr"><b>PIN</b><div class="row">' + (p.pin ? '<button class="btn small" id="stPin">Сменить PIN</button><button class="btn small danger" id="stPinOff">Убрать PIN</button>' : '<button class="btn small primary" id="stPin">Поставить PIN</button>') + '</div>' + (p.pin ? '<div class="row">' + opt(DB.pinAsk !== false, 'Спрашивать при каждом запуске', 'pinAsk:1') + opt(DB.pinAsk === false, 'Только при смене ученика', 'pinAsk:0') + '</div>' : '') + '<span class="meta">PIN защищает от случайного входа под чужим именем на этом устройстве.</span></div>';
+  const p = profOf(DB.id) || {};
+  /* a PIN is no longer offered; who has one keeps it, and here it can be taken away */
+  let h = '<section class="card setl">';
+  if (p.pin) h += '<div class="setr"><b>PIN</b><div class="row"><button class="btn small" id="stPin">Сменить PIN</button><button class="btn small danger" id="stPinOff">Убрать PIN</button></div><div class="row">' + opt(DB.pinAsk !== false, 'Спрашивать при каждом запуске', 'pinAsk:1') + opt(DB.pinAsk === false, 'Только при смене ученика', 'pinAsk:0') + '</div><span class="meta">PIN защищает от случайного входа под чужим именем на этом устройстве.</span></div>';
   h += '<div class="setr"><b>Клавиатура для ответов</b><div class="row">' + opt(!DB.kbd, 'Математическая', 'kbd:0') + opt(!!DB.kbd, 'Обычная', 'kbd:1') + '</div></div>';
   if (navigator.vibrate) h += '<div class="setr"><b>Вибрация</b><div class="row">' + opt(DB.vib !== false, 'Включена', 'vib:1') + opt(DB.vib === false, 'Выключена', 'vib:0') + '</div></div>';
   h += '<div class="setr"><b>Тема оформления</b><div class="row">' + THEMES.map(t => opt(LS.get('theme', 'auto') === t, THEME_RU[t][0].toUpperCase() + THEME_RU[t].slice(1), 'theme:' + t)).join('') + '</div></div></section>';
-  h += '<section class="card"><b>Копии прогресса</b><p class="muted">Приложение само делает копию раз в день и перед каждой загрузкой кода.</p><div class="row">' + (sn.length ? '<button class="btn small" id="dSnaps">' + ico('redo') + 'Вернуть копию</button>' : '') + '<button class="btn small" id="dSave">' + ico('save') + 'Сохранить файл</button><label class="btn small" for="dFile">' + ico('load') + 'Загрузить файл</label><input type="file" id="dFile" accept=".json,application/json" hidden></div><div class="lst" id="dList" hidden>' +
-    sn.map((s, i) => '<button class="lrow" data-snap="' + i + '"><span class="lt"><b>' + new Date(s.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '</b><span class="muted">' + esc(s.why || '') + ' · заданий: ' + dbSummary(s.db).tasks + '</span></span></button>').join('') + '</div></section>';
+  h += moreRows();
   h += '<section class="card"><b>О приложении</b><p class="meta" style="margin:4px 0 8px">' + 'Версия ' + esc(VERSION) + ' · ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'работает без интернета' : 'нужен интернет при первом запуске') + '</p><button class="btn small" id="stUpd">Проверить обновление</button></section>';
   shell(h);
-  $('#stSave').onclick = () => { renameProfile($('#stName').value); toast('Сохранено'); viewSettings(); };
   $$('[data-act]').forEach(b => b.onclick = () => {
     const [k, v] = b.dataset.act.split(':');
     if (k === 'kbd') DB.kbd = v === '1';
     if (k === 'vib') { DB.vib = v === '1'; vib(20); }
-    if (k === 'pinAsk') DB.pinAsk = v === '1';
+    if (k === 'pinAsk') { DB.pinAsk = v === '1'; cloudKin(DB.id).forEach(id => { const d = id === DB.id ? null : LS.get('db:' + id, null); if (isObj(d)) { d.pinAsk = DB.pinAsk; LS.set('db:' + id, d); } }); }
     if (k === 'theme') { DB.th = v; setTheme(v); }
     save(); viewSettings();
   });
-  $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
+  if ($('#stPin')) $('#stPin').onclick = () => pinSheet('Новый PIN', async pin => { await setPin(pin); closeSheet(); toast('PIN сохранён'); viewSettings(); return true; });
   if ($('#stPinOff')) $('#stPinOff').onclick = () => confirmSheet('Убрать PIN?', 'Войти в профиль на этом устройстве сможет любой.', 'Убрать', async () => { await setPin(null); viewSettings(); }, true);
   $('#stUpd').onclick = updManual;
-  $('#dSave').onclick = exportFile;
-  $('#dFile').onchange = e => loadFile(e.target.files[0]);
-  if ($('#dSnaps')) $('#dSnaps').onclick = () => { $('#dList').hidden = !$('#dList').hidden; };
-  $$('[data-snap]').forEach(b => b.onclick = () => {
-    const s = sn[+b.dataset.snap];
-    confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.' + (cloudOf(DB.id) ? ' То, что уже сохранено в облаке, добавится снова.' : ''), 'Вернуть', () => {
-      snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay, th: DB.th || '' }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); toast('Готово'); go('#/');
-    });
-  });
 }
 
 function copyText(t) {
@@ -27191,12 +27403,467 @@ ROUTES.push(
   [/^#\/exam$/, () => viewExam()],
   [/^#\/exam\/run$/, () => viewExamRun()],
   [/^#\/exam\/res$/, () => viewExamResult()],
-  [/^#\/me$/, () => { if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { edit: false, show: false }); viewMe(); }],
+  [/^#\/me$/, () => meOpen()],
+  [/^#\/settings\/(code|move|copies|add)$/, m => { Object.assign(MORE, { show: false, other: false, off: false }); if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { text: '', err: '' }); viewMore(m[1]); }],
   [/^#\/settings$/, () => viewSettings()],
-  [/^#\/data$/, () => go('#/settings')],
+  [/^#\/data$/, () => go('#/settings/copies')],
   [/^#\/fiche\/([\w.-]+)$/, m => viewFiche(m[1])]
 );
 const LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><clipPath id="lgc"><rect width="120" height="120" rx="27"/></clipPath><g clip-path="url(#lgc)"><rect width="120" height="120" fill="#1F3558"/><path d="M0 0H120V46C80 58 40 58 0 46Z" fill="#294672"/></g><path d="M16 67L27 60L42 96L56 25H106" fill="none" stroke="#E3A94B" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><text x="79" y="95" text-anchor="middle" font-family="Lora B,Georgia,serif" font-weight="600" font-size="72" fill="#FBFAF7">B</text></svg>';
+
+/* ===== js/81-entry.js ===== */
+/* ===================== THE ENTRANCE: personal code → account → name → «Сегодня» =====================
+   While the device has no profile, this chain is shown instead of the app. What is typed is kept at once (brevet:entry): the app was closed
+   or updated half-way — it goes on from the same step. A new screen is one more line in ENTRY_STEPS: { id, skip, view }. */
+const ENTRY_STEPS = [
+  { id: 'code', skip: () => false, view: entryCode },
+  { id: 'acc', skip: e => !e.code || !e.list, view: entryAcc },      /* without a code and on a server without accounts there is nothing to choose */
+  { id: 'name', skip: () => false, view: entryName }
+];
+/* text — what is in the field of the code; code — accepted by the server; dev — the number of this device; list — its accounts; accs — the chosen ones; name */
+let ENTRY = null, entryAsk = 0, entryWait = false, entryErr = '';
+let entrySeen = {};          /* account → what the server holds, asked while the name is being typed (memory only) */
+function entryState() {
+  if (ENTRY) return ENTRY;
+  const s = LS.get('entry', null) || {}, str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  const e = { step: s.step, text: str(s.text, 200), code: normCloudCode(s.code), dev: isDev(s.dev) ? s.dev : newDevice(), list: null, accs: [], name: str(s.name, 30) };
+  if (e.code && isObj(s.list)) { e.list = {}; ACCS.forEach(a => { const r = s.list[a]; e.list[a] = isObj(r) ? { day: okDay(r.day) ? r.day : null } : null; }); }
+  if (Array.isArray(s.accs)) e.accs = ACCS.filter(a => s.accs.includes(a));
+  const st = ENTRY_STEPS.find(x => x.id === e.step);
+  if (!st || st.skip(e) || (e.step === 'name' && e.code && !e.accs.length)) e.step = ENTRY_STEPS[0].id;
+  ENTRY = e; if (e.step === 'name') entryPeek();
+  return e;
+}
+const entrySave = () => LS.set('entry', ENTRY);
+function entryGo(d) {
+  const e = entryState();
+  let i = ENTRY_STEPS.findIndex(x => x.id === e.step) + d;
+  while (ENTRY_STEPS[i] && ENTRY_STEPS[i].skip(e)) i += d;
+  if (i >= ENTRY_STEPS.length) return void entryDone();
+  if (i < 0) return;
+  e.step = ENTRY_STEPS[i].id; entryErr = ''; entrySave(); viewEntry();
+}
+function viewEntry() {
+  const e = entryState();
+  shell('<div class="entry" data-step="' + e.step + '">' + ENTRY_STEPS.find(x => x.id === e.step).view(e) + '</div>');
+  const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; }, enter = (id, fn) => { const i = $('#' + id); if (!i) return; i.addEventListener('input', () => entryInput(i)); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fn(); } }); };
+  on('enGo', entryLogin); on('enNo', () => { const x = entryState(); entryAsk++; entryWait = false; entryDrop(x); entryGo(1); });
+  on('enBack', () => entryGo(-1)); on('enStart', entryStart); on('enProg', () => pasteSheet());
+  on('enAll', () => entryPick(ACCS.filter(a => e.list[a])));
+  $$('.entry [data-acc]').forEach(b => { b.onclick = () => entryPick([+b.dataset.acc]); });
+  enter('inLogin', entryLogin); enter('inName', entryStart);
+}
+const entryErrHtml = () => (entryErr ? '<div class="fb bad" id="enErr" role="alert">' + esc(entryErr) + '</div>' : '');
+const codeAttrs = 'type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD-2345"';
+const accPill = a => '<span class="pill acc a' + a + '">' + ACC_NAMES[a] + '</span>';
+const accInfo = r => (!r ? ACC_T.empty : !r.day ? ACC_T.some : r.day === todayKey() ? ACC_T.today : dateRu(r.day));
+
+function entryCode(e) {
+  return '<section class="card login"><div class="logo">' + LOGO + '</div><h2>Brevet · математика</h2><p class="muted">Подготовка к бревету 2027: ' + esc(APP.examLabel) + '.</p></section>'
+    + '<section class="card enc"><h3>' + ENTRY_T.codeTitle + '</h3><p class="muted">' + ENTRY_T.codeHint + '</p>'
+    + '<input class="inp plain" id="inLogin" aria-label="' + ENTRY_T.codeTitle + '" ' + codeAttrs + ' value="' + esc(e.text) + '"' + (entryWait ? ' disabled' : '') + '>' + entryErrHtml()
+    + '<button type="button" class="btn primary big wide" id="enGo"' + (entryWait ? ' disabled' : '') + '>' + (entryWait ? ENTRY_T.wait : ENTRY_T.login) + '</button>'
+    + '<button type="button" class="btn ghost wide" id="enNo">' + ENTRY_T.noCode + '</button></section>';
+}
+function entryAcc(e) {
+  const full = ACCS.filter(a => e.list[a]);
+  return '<section class="card enc"><h3>' + ENTRY_T.accTitle + '</h3><p class="muted">' + ENTRY_T.accHint + '</p><div class="accs">'
+    + ACCS.map(a => '<button type="button" class="btn wide accb" data-acc="' + a + '"><b>' + ACC_NAMES[a] + '</b><span class="meta">' + esc(accInfo(e.list[a])) + '</span></button>').join('') + '</div>'
+    + (full.length > 1 ? '<button type="button" class="btn primary wide" id="enAll">' + ACC_T.all(full.length) + '</button><p class="meta">' + ACC_T.allHint + '</p>' : '')
+    + '<button type="button" class="btn ghost wide" id="enBack">' + ENTRY_T.otherCode + '</button></section>';
+}
+function entryName(e) {
+  return '<section class="card enc"><h3>' + ENTRY_T.nameTitle + '</h3>'
+    + (e.code ? '<p class="who">' + (e.accs.length > 1 ? ENTRY_T.accMany : ACC_T.line) + ' ' + e.accs.map(accPill).join(' ') + '</p>' : '')
+    + '<p class="muted">' + (e.code ? ENTRY_T.nameCloud : ENTRY_T.nameLocal) + '</p>'
+    + '<input class="inp plain" id="inName" type="text" aria-label="' + ENTRY_T.nameTitle + '" autocomplete="given-name" maxlength="30" placeholder="Имя" enterkeyhint="go" value="' + esc(e.name) + '">'
+    + '<button type="button" class="btn primary big wide" id="enStart">Начать</button>'
+    + (e.code ? '' : '<p class="meta">' + ENTRY_T.local + '</p>')
+    + '<button type="button" class="btn ghost wide" id="enBack">' + ENTRY_T.back + '</button></section>'
+    /* the progress code is not the personal code: it is on the screen «without a code», with its own explanation */
+    + (e.code ? '' : '<section class="card enc"><p class="muted">' + ENTRY_T.progHint + '</p><button type="button" class="btn wide" id="enProg">' + ENTRY_T.prog + '</button></section>');
+}
+function entryInput(el) {
+  if (DB || !ENTRY) return;
+  if (el.id === 'inLogin') ENTRY.text = el.value.slice(0, 200); else ENTRY.name = el.value.slice(0, 30);
+  entrySave();
+  if (entryErr) { entryErr = ''; const x = $('#enErr'); if (x) x.remove(); }
+}
+/* another code — another choice: nothing of the previous attempt stays */
+const entryDrop = e => { e.code = null; e.list = null; e.accs = []; entrySeen = {}; };
+async function entryLogin() {
+  const e = entryState(), raw = $('#inLogin').value;
+  if (entryWait) return;
+  if (isProgressCode(raw)) return void loadCode(raw);      /* a progress code: it is opened as such */
+  e.text = raw.slice(0, 200); entryDrop(e); entrySave();
+  const code = normCloudCode(raw), ask = ++entryAsk;
+  entryErr = raw.trim() ? CODE_BAD : ENTRY_T.empty;
+  if (!code) return void viewEntry();
+  entryErr = ''; entryWait = true; viewEntry();
+  const r = await cloudAccounts(code);
+  if (ask !== entryAsk || DB) return;                       /* meanwhile — «У меня нет кода» */
+  entryWait = false;
+  if (r.error) { entryErr = r.error === 'net' ? ENTRY_T.errNet : CLOUD_ERR[r.error] || ENTRY_T.errBusy; if (!/^#\/install/.test(location.hash)) viewEntry(); return; }
+  e.code = code; e.list = r.list;
+  if (!r.list) { e.accs = [ACC_OLD]; entryPeek(); }
+  entryGo(1);
+}
+function entryPick(accs) { entryState().accs = accs; entryPeek(); entryGo(1); }
+/* while the name is being typed the progress is already on its way: then the first screen shows it at once. It did not come — it will come later by itself */
+function entryPeek() {
+  const e = ENTRY; if (!e || !e.code) return;
+  e.accs.forEach(acc => { if (entrySeen[acc]) return; const s = entrySeen[acc] = {}; cloudPeek({ code: e.code, acc, dev: e.dev }).then(r => { if (!r.error) s.r = r; }); });
+}
+/* the app was closed while the account was being chosen: the dates may be old */
+async function entryFresh() {
+  if (DB || profiles().length) return;
+  const e = entryState(); if (e.step !== 'acc') return;
+  const r = await cloudAccounts(e.code);
+  if (r.list && ENTRY === e && e.list && e.step === 'acc') { e.list = r.list; entrySave(); if ($('.entry[data-step=acc]')) viewEntry(); }
+}
+function entryEnd() {
+  const e = ENTRY;
+  /* the hint «Есть личный код?» is for those who used the app before, and for those who have a code but could not get in with it */
+  if (!(e && !e.code && normCloudCode(e.text))) LS.set('codeHint', 0);
+  ENTRY = null; entrySeen = {}; entryErr = ''; LS.del('entry');
+}
+function entryStart() {
+  const name = normName($('#inName').value);
+  if (!name) { toast('Напишите имя'); $('#inName').focus(); return; }
+  entryState().name = name; entryGo(1);
+}
+/* the last step. No connection is needed: the code is accepted, the account is chosen — the progress comes when it can */
+let entryMaking = false;
+async function entryDone() {
+  if (entryMaking) return;
+  entryMaking = true;
+  try {
+    const e = entryState(), accs = e.code ? e.accs : [0], seen = entrySeen, made = [], jobs = [];
+    for (const acc of accs.slice().reverse()) {      /* the first of the chosen is made last: it stays open */
+      const s = (seen[acc] || {}).r, src = s && s.inc && s.inc.src;
+      if (DB) save();
+      await createProfile(e.name, null, src || undefined); made.unshift(DB.id);
+      if (acc) jobs.push(cloudLink({ back: false, c: { code: e.code, acc, dev: e.dev, sum: '', at: 0, err: '', dirty: true } }, s));
+    }
+    const waits = !!e.list && accs.some(a => e.list[a]);
+    entryEnd(); enterApp(); go(loginNext());
+    if (!jobs.length) return;
+    if (waits) toast(ENTRY_T.loading, 12000);
+    Promise.all(jobs).then(() => {
+      const bad = made.map(cloudOf).find(c => c && c.err);
+      if (bad) toast(CLOUD_STOP.includes(bad.err) ? CLOUD_ERR[bad.err] : ENTRY_T.later, 6000);
+      else if (waits) toast(made.length > 1 ? ACC_T.doneMany(made.length) : ACC_T.doneMove(e.name, accs[0]), 3500);
+    });
+  } finally { entryMaking = false; }
+}
+
+/* ---------- «Есть личный код?» on «Сегодня»: once, for those who used the app before the entrance by code ---------- */
+const hintOn = () => LS.get('codeHint', 1) !== 0 && !profiles().some(p => accOf(p.id));
+const hintCard = () => (hintOn() ? '<section class="card bkl codehint" id="codeHint"><button type="button" class="btn ghost" id="hintGo">' + ENTRY_T.hint + '</button><button type="button" class="tgl ic" id="hintOff" aria-label="' + ENTRY_T.hintOff + '">' + ico('x') + '</button></section>' : '');
+function hintWire() {
+  if (!$('#codeHint')) return;
+  $('#hintGo').onclick = codeEnter;
+  $('#hintOff').onclick = () => { LS.set('codeHint', 0); $('#codeHint').remove(); };
+}
+/* to the field of the code on «Я» */
+function codeEnter() { ME.focus = true; go('#/me'); }
+
+/* ===== js/82-link.js ===== */
+/* ===================== A PERSONAL CODE IS TYPED: which account to connect =====================
+   The field is on «Я» (83-me.js) and in «Настройки» → «Личный код» (84-more.js); all that follows is here. */
+const CLOUD_UI = { text: '', err: '', busy: false };
+const codeField = () => '<div class="row nowrap codef"><input class="inp plain" id="inCloud" aria-label="' + ME_T.code + '" ' + codeAttrs + ' value="' + esc(CLOUD_UI.text) + '"' + (CLOUD_UI.busy ? ' disabled' : '') + '>'
+  + '<button type="button" class="btn primary" id="clGo"' + (CLOUD_UI.busy ? ' disabled' : '') + '>' + (CLOUD_UI.busy ? ENTRY_T.wait : ENTRY_T.login) + '</button></div>'
+  + (CLOUD_UI.err ? '<div class="fb bad" id="clErr" role="alert">' + esc(CLOUD_UI.err) + '</div>' : '');
+function codeWire() {
+  const i = $('#inCloud'); if (!i) return;
+  i.addEventListener('input', () => { CLOUD_UI.text = i.value; });
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cloudConnect(); } });
+  $('#clGo').onclick = cloudConnect;
+}
+/* the screen with the field, drawn again; what is typed stays */
+const codeDraw = () => { const w = $('#codeBox'); if (w) { w.innerHTML = codeField(); codeWire(); } };
+async function cloudConnect() {
+  const U = CLOUD_UI, id = DB.id, here = location.hash; if (U.busy) return;
+  U.text = $('#inCloud').value; const code = normCloudCode(U.text), c = cloudOf(id);
+  U.err = !code ? (isProgressCode(U.text) ? ENTRY_T.isProgress : CODE_BAD) : c && c.code === code ? ACC_T.sameCode : '';
+  if (U.err) return codeDraw();
+  U.busy = true; codeDraw();
+  let r; try { r = await cloudAccounts(code); } finally { U.busy = false; }
+  if (!DB || DB.id !== id || location.hash !== here) return;
+  if (r.error) { U.err = linkErr(r.error); return codeDraw(); }
+  codeDraw();
+  const d = { id, code, list: r.list, step: 'pick', err: '' };
+  if (r.list) return accSheet(d);
+  accPick(d, ACC_OLD);                                    /* a server without accounts: only «Самостоятельно» */
+}
+
+/* ---------- the choice of the account ---------- */
+let LINKING = false, ACCD = null;
+/* the accounts of the code that hold something and are not on this device yet */
+const accFree = d => ACCS.filter(a => d.list && d.list[a] && !cloudTwin(d.code, a));
+const accOpen = d => ACCD === d && !!$('#accSheet');
+function accSheet(d) {
+  const off = LINKING ? ' disabled' : '', name = DB.name, btn = (act, text, cls) => '<button type="button" class="btn wide ' + (cls || '') + '" data-go="' + act + '"' + off + '>' + text + '</button>';
+  const say = lines => lines.filter(Boolean).map(x => '<p>' + esc(x) + '</p>').join('');
+  let h = '<h3>' + (d.step === 'sure' ? ACC_T.sure(d.acc) : ACC_T.title) + '</h3>';
+  if (d.step === 'pick') {
+    h += say([ACC_T.pick(name)]) + (d.list ? '<div class="accs">' + ACCS.map(a => { const twin = cloudTwin(d.code, a); return '<button type="button" class="btn wide accb" data-acc="' + a + '"' + off + '><b>' + ACC_NAMES[a] + '</b><span class="meta">' + esc(accInfo(d.list[a])) + '</span>' + (twin ? '<span class="meta">' + esc(ACC_T.taken(twin.name)) + '</span>' : '') + '</button>'; }).join('') + '</div>' : '');
+    const free = accFree(d);
+    if (!accOf(DB.id) && !hasWork(DB) && free.length > 1) h += btn('all', ACC_T.all(free.length), 'primary') + '<p class="meta">' + ACC_T.allHint + '</p>';
+  } else if (d.step === 'sure') {
+    const plan = cloudPlan(d.id, d.code, d.acc), there = d.seen && d.seen.inc;
+    if (plan === 'apart') h += say([ACC_T.apart(name, accOf(d.id), d.acc)]);
+    else h += say([ACC_T.join(name, tasksWord(totalTasks()), d.acc), there ? ACC_T.joinThere(tasksWord(dbTasks(there))) : '']) + (there ? sumTable(DB, there, 'В облаке') : '');
+    h += (plan === 'apart' ? '' : btn('join', ACC_T.goJoin, 'primary')) + btn('apart', ACC_T.goApart, plan === 'apart' ? 'primary' : '') + (d.list ? btn('back', ACC_T.back, 'ghost') : '');
+  } else {
+    h += say([ACC_T.more(accOf(DB.id))]) + '<div class="accl">' + accFree(d).map(a => '<div><b>' + ACC_NAMES[a] + '</b><span class="meta">' + esc(accInfo(d.list[a])) + '</span></div>').join('') + '</div>' + btn('more', ACC_T.goMore, 'primary') + btn('close', ACC_T.noMore, 'ghost');
+  }
+  if (LINKING) h += '<p class="meta">' + ACC_T.wait + '</p>';
+  if (d.err) h += '<div class="fb bad" id="accErr" role="alert">' + esc(d.err) + '</div>';
+  ACCD = d;
+  const sh = openSheet('<div class="accsh" id="accSheet">' + h + '</div>');
+  $$('[data-acc]', sh).forEach(b => { b.onclick = () => accPick(d, +b.dataset.acc); });
+  const act = { all: () => accRun(d, accFree(d), true), join: () => accRun(d, [d.acc], true), apart: () => accRun(d, [d.acc], false), more: () => accRun(d, accFree(d), false), back: () => { d.step = 'pick'; d.err = ''; accSheet(d); }, close: closeSheet };
+  $$('[data-go]', sh).forEach(b => { b.onclick = act[b.dataset.go]; });
+}
+async function accPick(d, a) {
+  if (LINKING) return;
+  const twin = cloudTwin(d.code, a, d.id);
+  d.acc = a; d.seen = null; d.err = twin ? ACC_T.errTaken(twin.name, a) : '';
+  if (twin) return accSheet(d);
+  const plan = cloudPlan(d.id, d.code, a), conn = newConn(d.id, d.code, a);
+  if (plan === 'apart') { d.step = 'sure'; return accSheet(d); }
+  if (!hasWork(DB) || conn.back) return accRun(d, [a], true);      /* nothing to explain: the profile is empty or comes back to its own account */
+  /* there is progress here: first the student sees what will change */
+  LINKING = true; accSheet(d);
+  const r = await cloudPeek(conn.c); LINKING = false;
+  if (!DB || DB.id !== d.id || !accOpen(d)) return;
+  if (r.error) { d.err = linkErr(r.error); return accSheet(d); }
+  d.seen = r; d.step = 'sure'; accSheet(d);
+}
+/* accs — what to open; into — the first of them in this very profile, the others as profiles of their own with the same name */
+async function accRun(d, accs, into) {
+  if (LINKING || !DB || DB.id !== d.id || !accs.length) return;
+  const more = d.step === 'more', here = DB.id;
+  LINKING = true; d.err = ''; accSheet(d);
+  let err = '', done = 0, last = here;
+  try {
+    for (const a of accs) {
+      const r = await accGet(d.code, a, into && !done ? here : null, () => !!DB && DB.id === here && accOpen(d));
+      if (!r) return;
+      if (r.err) { err = r.err; break; }
+      done++; last = r.id;
+    }
+  } finally { LINKING = false; }
+  if (err) { if (done && last !== here && !more && !into) switchTo(last); d.err = err; return accSheet(d); }
+  if (into && !more && accs.length === 1 && accFree(d).length) { d.step = 'more'; meDraw(); return accSheet(d); }
+  closeSheet(); Object.assign(CLOUD_UI, { text: '', err: '' });
+  if (!into && !more) switchTo(last); else if (location.hash !== '#/me') go('#/me'); else route();
+  toast(accs.length > 1 || more ? ACC_T.doneMany(done) : ACC_T.doneMove(DB.name, accOf(DB.id)), 3500);
+}
+/* One account comes to this device: into the open profile (id) or as a profile of its own; the open profile stays open.
+   First only a look; the profile appears when the server has answered. → { id }, { err } or null — no longer needed (still) */
+async function accGet(code, acc, id, still) {
+  const back = id ? null : cloudBack(code, acc), conn = newConn(id || (back && back.id), code, acc);
+  if (cloudTwin(code, acc, id)) return { err: ACC_T.errTaken(cloudTwin(code, acc, id).name, acc) };
+  const r = await cloudPeek(conn.c);
+  if (!still()) return null;
+  if (r.error) return { err: r.error === 'net' ? ACC_T.errNet : CLOUD_ERR[r.error] || ACC_T.errBusy };
+  if (cloudTwin(code, acc, id)) return { err: ACC_T.errTaken(cloudTwin(code, acc, id).name, acc) };
+  if (id) { cloudLink(conn, r); return { id }; }
+  const cur = DB, me1 = profOf(cur.id); save();
+  if (back) openProfile(back.id);
+  else {
+    await createProfile(cur.name, null, r.inc && r.inc.src);
+    const ps = profiles(), p = ps.find(x => x.id === DB.id); if (me1.pin) { p.pin = me1.pin; saveProfiles(ps); }      /* the same student: the same PIN */
+  }
+  const made = DB.id; cloudLink(conn, r);
+  ['kbd', 'vib', 'pinAsk', 'th'].forEach(k => { DB[k] = cur[k]; }); save();
+  openProfile(cur.id);
+  return { id: made };
+}
+/* another profile on the screen: nothing is moved or mixed */
+function switchTo(id) { if (DB && DB.id === id) return route(); signOut(); openProfile(id); enterApp(); go('#/'); }
+const tasksWord = n => n + ' ' + plural(n, 'задание', 'задания', 'заданий');
+
+/* ===== js/83-me.js ===== */
+/* ===================== «Я»: the name, the main numbers, the accounts of the code (or the field for it) =====================
+   Everything else about the code — «Настройки» → «Дополнительно» (84-more.js). A touch on an account only changes the profile on the screen. */
+const ME = { rename: false, name: null, focus: false, ask: 0, wait: 0, err: '' };
+const accLists = {};          /* code → its accounts on the server (null — a server without accounts); only while the app is open */
+let accFail = false;
+function viewMe() {
+  chrome({ title: 'Я', tab: 3 });
+  const r = ready(), tt = totalTasks(), dl = readyDelta(7), words = vcList().length, wd = vcDue().length, days = Math.max(0, daysTo(APP.exam)), c = cloudOf(DB.id);
+  let h = '<section class="card mehero" id="meHead">' + meHead(days) + '</section>';
+  h += '<section class="card" id="meNums"><div class="pstats"><div><b>' + tt + '</b><span>заданий решено</span></div><div><b>' + r.m + '</b><span>тем освоено из ' + r.n + '</span></div><button type="button" id="bReady" aria-expanded="false"><b>' + r.p + '%</b><span><u>готовность</u>' + (dl ? ' · ' + (dl > 0 ? '+' : '−') + Math.abs(dl) + ' за неделю' : '') + '</span></button></div>' +
+    '<div id="rdHow" hidden><p class="meta">Готовность = 50 % темы + 25 % задачи Partie 2 + 25 % последний пробник (' + (r.ex == null ? 'ещё не было' : r.ex + '%') + '). Тема освоена после ' + MASTER_N + ' верных ответов подряд.</p>' + weekChart() + '</div></section>';
+  h += '<section class="card meacc" id="cloud">' + (c ? '<h3>' + ACC_T.title + '</h3><div class="accs" id="accRows"></div><div id="accNote"></div>' : '<h3>' + ME_T.code + '</h3><p class="muted">' + ME_T.why + '</p><div id="codeBox">' + codeField() + '</div>') + '</section>';
+  const others = otherRows();
+  if (others) h += '<section class="card meacc" id="others"><h3>' + ME_T.others + '</h3><div class="accs">' + others + '</div></section>';
+  h += '<div class="lst">' + [['#/mots', 'dico', 'Мои слова', words ? words + ' ' + plural(words, 'слово', 'слова', 'слов') + (wd ? ' · повторить: ' + wd : '') : 'слова из заданий, которые стоит выучить'],
+    ['#/pr', 'save', 'Печать и PDF', 'лист по теме, вариант Partie 1, задача, Brevet blanc'],
+    ['#/settings', 'gear', 'Настройки', 'клавиатура, тема, личный код, копии']].map(([href, ic, t, s]) => '<a class="lrow" href="' + href + '"><span class="lic">' + ico(ic) + '</span><span class="lt"><b>' + t + '</b><span class="muted">' + esc(s) + '</span></span></a>').join('') + '</div>';
+  shell(h);
+  meWire(days); codeWire(); accDraw();
+  $$('[data-other]').forEach(b => { b.onclick = () => { const id = b.dataset.other, p = profOf(id); if (p.pin) return enterProfile(id); switchTo(id); toast(accOf(id) ? ACC_T.doneMove(p.name, accOf(id)) : 'Сейчас: ' + p.name, 3500); }; });
+  $('#bReady').onclick = () => { const x = $('#rdHow'); x.hidden = !x.hidden; $('#bReady').setAttribute('aria-expanded', String(!x.hidden)); };
+  if (ME.focus) { ME.focus = false; const i = $('#inCloud'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); } }
+}
+/* called by the router: the screen is opened, not only drawn again */
+function meOpen() {
+  Object.assign(ME, { rename: false, name: null, wait: 0, err: '' }); ME.ask++;
+  if (!CLOUD_UI.busy) Object.assign(CLOUD_UI, { text: '', err: '' });
+  viewMe();
+  const c = cloudOf(DB.id); if (!c) return;
+  /* instead of a button «save now» */
+  cloudKin(DB.id).forEach(id => { const x = cloudOf(id); if (x && (id === DB.id || x.dirty || x.err)) cloudSync(id, 'force'); });
+  if (ACCS.some(a => !accHere(c.code, a))) accAsk(c.code);
+}
+async function accAsk(code) {
+  accFail = false; const r = await cloudAccounts(code);
+  if (r.error) accFail = true; else accLists[code] = r.list;
+  accDraw();
+}
+const meDraw = () => { if (location.hash === '#/me' && DB) { const y = scrollY; viewMe(); window.scrollTo(0, y); } };
+
+function meHead(days) {
+  const o = !cloudOf(DB.id) && offOf(DB.id);
+  if (ME.rename) return '<div class="row nowrap codef"><input class="inp plain" id="inRen" type="text" aria-label="Имя" maxlength="30" autocomplete="given-name" enterkeyhint="done" value="' + esc(ME.name == null ? DB.name : ME.name) + '"><button type="button" class="btn primary" id="renOk">Сохранить</button></div>';
+  return '<span class="lic big">' + esc((DB.name || '?')[0].toUpperCase()) + '</span><span class="lt"><span class="mename">' + esc(DB.name) + (o ? ' ' + accPill(o.acc) : '') + '</span><span class="muted">до бревета ' + dn(days) + ' · ' + dateRu(APP.exam) + ' 2027</span></span><button type="button" class="btn ghost" id="renGo" aria-label="' + ME_T.renameFull + '">' + ME_T.rename + '</button>';
+}
+function meWire(days) {
+  const draw = () => { $('#meHead').innerHTML = meHead(days); meWire(days); };
+  if ($('#renGo')) $('#renGo').onclick = () => { ME.rename = true; draw(); $('#inRen').focus(); };
+  const i = $('#inRen'); if (!i) return;
+  const ok = () => {
+    const nm = normName(i.value), kin = cloudKin(DB.id); if (!nm) return i.focus();
+    if (profiles().some(p => !kin.includes(p.id) && p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
+    renameProfile(nm); ME.rename = false; ME.name = null; meDraw();
+  };
+  i.addEventListener('input', () => { ME.name = i.value; });
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+  $('#renOk').onclick = ok;
+}
+/* ---------- three accounts and one line about the cloud ---------- */
+const cnt1 = id => (DB.id === id ? totalTasks() : dbTasks(LS.get('db:' + id, {}) || {}));
+function accDraw() {
+  const box = DB && $('#accRows'), c = box && cloudOf(DB.id); if (!c) return;
+  const list = accLists[c.code], foc = document.activeElement && document.activeElement.dataset.acc;
+  box.innerHTML = ACCS.map(a => {
+    const p = accHere(c.code, a), me1 = !!p && p.id === DB.id, n = p ? cnt1(p.id) : 0;
+    const right = me1 ? '<span class="pill g">' + ME_T.now + '</span>' : '<span class="meta">' + esc(ME.wait === a ? ME_T.opening : p ? (n ? tasksWord(n) : ME_T.empty) : list ? (list[a] ? accInfo(list[a]) : ME_T.empty) : list === null ? '' : accFail ? ME_T.unknown : '…') + '</span>';
+    return '<button type="button" class="btn wide accr" data-acc="' + a + '"' + (me1 ? ' aria-current="true"' : '') + '><span>' + ACC_NAMES[a] + '</span>' + right + '</button>';
+  }).join('');
+  $$('[data-acc]', box).forEach(b => { b.onclick = () => meSwitch(+b.dataset.acc); if (b.dataset.acc === foc) b.focus({ preventScroll: true }); });
+  const later = c.err === 'net' || (c.dirty && navigator.onLine === false);
+  $('#accNote').innerHTML = (ME.err ? '<div class="fb bad" id="accErr" role="alert">' + esc(ME.err) + '</div>' : '') +
+    '<p class="meta' + (c.err && c.err !== 'net' ? ' bad' : '') + '" id="cloudLine">' + esc(c.err && c.err !== 'net' ? cloudErr(c.err) : later ? ME_T.later : c.dirty || !c.at ? ME_T.saving : ME_T.saved) + '</p>';
+}
+/* A touch: the account is on the device — it opens at once; if not, it comes by the same code as a profile of its own with the same name */
+async function meSwitch(a) {
+  const id = DB.id, code = cloudOf(id).code, twin = cloudTwin(code, a);
+  ME.err = '';
+  if (twin && twin.id === id) return accDraw();
+  const open = p => {
+    const cur = profOf(id), same = !p.pin || (cur.pin && cur.pin.s === p.pin.s && cur.pin.h === p.pin.h);
+    if (!same) return enterProfile(p.id);
+    switchTo(p.id); toast(ACC_T.doneMove(p.name, a), 3500);
+  };
+  if (twin) { ME.ask++; ME.wait = 0; return open(twin); }
+  if (ME.wait === a) return;
+  const ask = ++ME.ask, still = () => ask === ME.ask && !!DB && DB.id === id && location.hash === '#/me' && !!cloudOf(id) && cloudOf(id).code === code;
+  ME.wait = a; accDraw();
+  let r = {};
+  if (!accLists[code]) {                                  /* a server without accounts would silently give «Самостоятельно» */
+    const l = await cloudAccounts(code);
+    if (l.error) r = { err: l.error === 'net' ? ACC_T.errNet : CLOUD_ERR[l.error] || ACC_T.errBusy }; else { accLists[code] = l.list; if (!l.list) r = { err: ACC_T.errOld }; }
+  }
+  if (!r.err && still()) r = await accGet(code, a, null, still);
+  if (ask !== ME.ask) return;
+  ME.wait = 0;
+  if (!r || !still()) return;
+  if (r.id) return open(profOf(r.id));
+  ME.err = r.err || ACC_T.errBusy; accDraw();
+}
+/* ---------- the other students of the device: the accounts of one code and name are one line, the last used of them opens ---------- */
+function studentGroups(but) {
+  const g = new Map();
+  profiles().forEach(p => { if (but.includes(p.id)) return; const c = cloudOf(p.id), o = c ? null : offOf(p.id), k = c ? codeTag(c.code) + p.name : o && o.tag >= 0 ? o.tag + p.name : p.id; g.set(k, (g.get(k) || []).concat(p)); });
+  return [...g.values()].map(l => l.sort((a, b) => b.at - a.at)).sort((a, b) => b[0].at - a[0].at);
+}
+function otherRows() {
+  const c = cloudOf(DB.id), mine = cloudKin(DB.id).concat(c ? ACCS.map(a => (accHere(c.code, a) || {}).id) : []);
+  return studentGroups(mine).map(l => '<button type="button" class="btn wide accr" data-other="' + l[0].id + '"><span class="who">' + esc(l[0].name) + ' ' + l.map(p => (accOf(p.id) ? accPill(accOf(p.id)) : '')).join(' ') + '</span>' + (l[0].pin ? ico('lock') : l.length > 1 ? '' : '<span class="meta">' + tasksWord(cnt1(l[0].id)) + '</span>') + '</button>').join('');
+}
+/* the server has answered: the lists and «Я» show the new state; a task on screen, a sheet and a field being typed in are left alone */
+cloudShown = (id, changed) => {
+  if (!DB || $('#sheet')) return;
+  const a = document.activeElement, typing = !!a && a.matches('input, textarea, select');
+  if (DB.id === id && changed && /^(#\/?|#\/prog|#\/me|#\/ch\/[\w.-]+|#\/officiel)?$/.test(location.hash) && !typing && !ME.rename && !CLOUD_UI.text && !($('#pq') && $('#pq').value)) {
+    const y = window.scrollY; if (location.hash === '#/me') viewMe(); else route(); window.scrollTo(0, y);
+  } else if (location.hash === '#/me') accDraw();
+};
+
+/* ===== js/84-more.js ===== */
+/* ===================== «Настройки» → «Дополнительно» =====================
+   Each line opens a screen of its own (#/settings/<page>): the personal code, the progress without the internet, the copies, one more student. */
+const MORE = { show: false, other: false, off: false };
+const moreCard = html => '<section class="card morec">' + html + '</section>';
+const moreBtn = (id, text, cls) => '<button type="button" class="btn wide ' + (cls || '') + '" id="' + id + '">' + text + '</button>';
+const SET_PAGES = {
+  code: { title: SET_T.code, view() {
+    const c = cloudOf(DB.id);
+    if (!c) return moreCard('<p>' + SET_T.codeNone + '</p>' + moreBtn('mcEnter', SET_T.codeEnter, 'primary'));
+    const code = showCloudCode(c.code);
+    return moreCard('<p>' + SET_T.codeWhat + '</p>' + (MORE.show ? '<p><b id="myCode">' + code + '</b></p>' : moreBtn('mcShow', SET_T.codeShow)))
+      + moreCard('<p>' + SET_T.otherWhat + '</p>' + (MORE.other ? '<div id="codeBox">' + codeField() + '</div>' : moreBtn('mcOther', SET_T.other)))
+      + moreCard('<p>' + SET_T.offWhat + '</p>' + (MORE.off ? '<p>' + SET_T.offAgain(code) + '</p>' + moreBtn('mcOffYes', SET_T.offYes, 'danger') + moreBtn('mcOffNo', SET_T.offNo) : moreBtn('mcOff', SET_T.off, 'danger')));
+  }, wire(on) {
+    const set = (k, f) => () => { Object.assign(MORE, { show: false, other: false, off: false }); if (k) MORE[k] = true; viewMore('code'); if (f) f(); };
+    on('mcEnter', codeEnter); on('mcShow', set('show')); on('mcOff', set('off')); on('mcOffNo', set());
+    on('mcOther', set('other', () => $('#inCloud').focus()));
+    on('mcOffYes', () => { cloudDrop(); set()(); toast(SET_T.offDone, 3500); });
+    codeWire();
+  } },
+  move: { title: SET_T.move, view: () => moreCard('<p>' + SET_T.moveOut + '</p>' + moreBtn('bCode', ico('share') + SET_T.moveSend) + (DB.bk.at ? '<p class="meta">Код отправлен ' + new Date(DB.bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + '.</p>' : ''))
+    + moreCard('<p>' + SET_T.moveIn('BRV3.') + '</p>' + moreBtn('bPaste', ico('load') + SET_T.movePaste)), wire(on) { on('bCode', sendCode); on('bPaste', pasteCode); } },
+  copies: { title: SET_T.copies, view() {
+    const sn = snaps(DB.id);
+    return moreCard('<p>' + SET_T.copiesWhat + '</p>' + (sn.length ? '<div class="lst" id="dList">' + sn.map((s, i) => '<button type="button" class="lrow" data-snap="' + i + '"><span class="lt"><b>' + new Date(s.at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '</b><span class="muted">' + esc(s.why || '') + ' · заданий: ' + dbSummary(s.db).tasks + '</span></span></button>').join('') + '</div>' : '<p>Копий пока нет.</p>'))
+      + moreCard('<div class="row"><button type="button" class="btn small" id="dSave">' + ico('save') + 'Сохранить файл</button><label class="btn small" for="dFile">' + ico('load') + 'Загрузить файл</label><input type="file" id="dFile" accept=".json,application/json" hidden></div>');
+  }, wire(on) {
+    on('dSave', exportFile); $('#dFile').onchange = e => loadFile(e.target.files[0]);
+    const sn = snaps(DB.id);
+    $$('[data-snap]').forEach(b => { b.onclick = () => {
+      const s = sn[+b.dataset.snap];
+      confirmSheet('Вернуть это состояние?', 'Прогресс станет таким, каким был ' + new Date(s.at).toLocaleString('ru-RU') + '. Текущее состояние сохранится копией — его тоже можно будет вернуть.' + (cloudOf(DB.id) ? ' То, что уже сохранено в облаке, добавится снова.' : ''), 'Вернуть', () => {
+        snapshot('перед возвратом'); const keep = { id: DB.id, name: DB.name, snapDay: DB.snapDay, th: DB.th || '' }; DB = Object.assign(migrate(JSON.parse(JSON.stringify(s.db))), keep); save(); cloudSync(DB.id, 'force'); toast('Готово'); go('#/');
+      });
+    }; });
+  } },
+  add: { title: SET_T.add, view: () => moreCard('<p>' + SET_T.addWhat + '</p>' + addField()), wire: addWire }
+};
+function viewMore(page) {
+  const p = SET_PAGES[page], y = VIEW.title === p.title ? scrollY : 0;
+  chrome({ title: p.title, back: '#/settings', tab: 3 }); shell('<div class="more">' + p.view() + '</div>');
+  p.wire((id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; }); window.scrollTo(0, y);
+}
+const moreRows = () => '<section class="card"><b>' + SET_T.more + '</b><div class="lst morel">' + Object.keys(SET_PAGES).map(k => '<a class="lrow" href="#/settings/' + k + '"><span class="lt"><b>' + SET_PAGES[k].title + '</b></span><span class="meta" aria-hidden="true">›</span></a>').join('') + '</div></section>';
+
+/* one more student: only the name; the code can be typed later (here and on «Кто занимается?») */
+const addField = () => '<div class="row nowrap codef"><input class="inp plain" id="inNew" type="text" aria-label="Имя ученика" maxlength="30" enterkeyhint="done" autocomplete="off" placeholder="Имя ученика"><button type="button" class="btn primary" id="addOk">Добавить</button></div>';
+function addWire() {
+  const i = $('#inNew'), ok = async () => {
+    const nm = normName(i.value); if (!nm) { i.focus(); return toast('Напишите имя'); }
+    if (profiles().some(p => p.name.toLowerCase() === nm.toLowerCase())) return toast('Такое имя уже есть на этом устройстве');
+    if (DB) signOut();
+    await createProfile(nm); enterApp(); go(loginNext()); toast('Добавлен ученик ' + nm);
+  };
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+  $('#addOk').onclick = ok;
+}
 
 /* ===== js/93-splash.js ===== */
 /* ===================== THE SPLASH (owner's decisions of 17.12.2026 and 22.12.2026) =====================
@@ -27561,13 +28228,13 @@ async function updManual() {
   const was = window.appBusy;
   const begun = (vals, done) => !done && Object.values(vals || {}).some(v => v != null && v !== '');
   const typing = () => {
-    if ($$('#npf input').some(i => i.value)) return true;
+    if ($$('#inCloud, #inNew, #inRen').some(i => i.value) || MORE.show || MORE.other || MORE.off) return true;
     if (DRAFT && DRAFT.el.isConnected && DRAFT.lines.length) return true;
     if (/^#\/t\//.test(location.hash) && P && P.it) return begun(P.vals, P.done) || (!P.done && WIDEQ(P.it));
     if (/^#\/pb\//.test(location.hash) && Q2) return Q2.st.some(S => begun(S.vals, S.done));
     return false;
   };
-  window.appBusy = () => !splashGone || SAVE_FAIL || SHARING > 0 || CLOUD_UI.busy || !!$('#clCode') || !!$('#sheet') || !!$('.cele') || !!was() || typing();
+  window.appBusy = () => !splashGone || SAVE_FAIL || SHARING > 0 || CLOUD_UI.busy || entryWait || entryMaking || LINKING || !!ME.wait || !!$('#sheet') || !!$('.cele') || !!was() || typing();
 }
 /* The student's screen: the address says which one it is, the rest is what the address does not know — the very same task with its answer,
    the steps open, «Перевод», the search, the sheet being chosen for printing. restore gets what the previous version kept: what is unknown is skipped. */
@@ -27641,6 +28308,7 @@ function boot() {
   autoSignIn();
   scrxWatch();
   route();
+  entryFresh();
   cloudStart();                /* before updStart: when the app is put away, the progress is sent first, then the new version is switched on */
   updStart();
   window.__t1 = performance.now();

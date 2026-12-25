@@ -91,13 +91,13 @@ async function updManual() {
   const was = window.appBusy;
   const begun = (vals, done) => !done && Object.values(vals || {}).some(v => v != null && v !== '');
   const typing = () => {
-    if ($$('#npf input').some(i => i.value)) return true;
+    if ($$('#inCloud, #inNew, #inRen').some(i => i.value) || MORE.show || MORE.other || MORE.off) return true;
     if (DRAFT && DRAFT.el.isConnected && DRAFT.lines.length) return true;
     if (/^#\/t\//.test(location.hash) && P && P.it) return begun(P.vals, P.done) || (!P.done && WIDEQ(P.it));
     if (/^#\/pb\//.test(location.hash) && Q2) return Q2.st.some(S => begun(S.vals, S.done));
     return false;
   };
-  window.appBusy = () => !splashGone || SAVE_FAIL || SHARING > 0 || CLOUD_UI.busy || !!$('#clCode') || !!$('#sheet') || !!$('.cele') || !!was() || typing();
+  window.appBusy = () => !splashGone || SAVE_FAIL || SHARING > 0 || CLOUD_UI.busy || entryWait || entryMaking || LINKING || !!ME.wait || !!$('#sheet') || !!$('.cele') || !!was() || typing();
 }
 /* The student's screen: the address says which one it is, the rest is what the address does not know — the very same task with its answer,
    the steps open, «Перевод», the search, the sheet being chosen for printing. restore gets what the previous version kept: what is unknown is skipped. */

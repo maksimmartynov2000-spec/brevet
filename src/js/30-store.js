@@ -5,6 +5,9 @@
      brevet:db:<id>      — the whole progress of one student (saved after every answer)
      brevet:snap:<id>    — up to 3 earlier copies of it: one per day and one before every restore
      brevet:cloud:<id>   — the connection to the cloud: the personal code and what has been sent (36-cloud.js)
+     brevet:off:<id>     — the connection that was switched off: which account the progress belongs to (36-cloud.js)
+     brevet:entry        — what has been typed at the entrance (81-entry.js); erased after signing in
+     brevet:codeHint     — 0: the hint «Есть личный код?» is not shown any more
      brevet:theme        — light / dark / auto for the device
      brevet:lab:<id>:tb | al — the sandboxes («Песочница»): a free sheet and a free Scratch (not in the progress code)
    Nothing is ever deleted silently: a restore or a transfer first keeps the current progress as a copy. */
@@ -49,6 +52,7 @@ function newDb(name) {
     wu: null,          /* today's warm-up (stays on the device) */
     tips: {},          /* one-time hints already shown */
     cr: null,          /* the cloud: [device number, number of the server's record already merged into this very copy] (36-cloud.js; not in the progress code) */
+    cq: null,          /* the cloud: what of this copy the server already has (36-cloud.js; not in the progress code) */
     ls: {},            /* lessons «с нуля» done: lesson id → when (the tableur, Scratch) */
     kbd: false, vib: true, pinAsk: true,
     th: ''             /* the theme this student chose ('' — not chosen); the device itself follows brevet:theme */
@@ -151,13 +155,16 @@ async function createProfile(name, pin, id) {
 }
 function signOut() { const id = DB && DB.id; if (DB) save(); DB = null; SS.set('in', null); if (id) cloudSync(id, 'leave'); }
 const profOf = id => profiles().find(p => p.id === id);
+/* the accounts of one personal code are one student: the name and the PIN are the same in all of them (cloudKin — 36-cloud.js) */
 async function setPin(pin) {
-  const ps = profiles(); const p = ps.find(x => x.id === DB.id); if (!p) return;
-  p.pin = pin ? await pinMake(pin) : null; saveProfiles(ps);
+  const h = pin ? await pinMake(pin) : null, kin = cloudKin(DB.id), ps = profiles();
+  ps.forEach(p => { if (kin.includes(p.id)) p.pin = h; }); saveProfiles(ps);
 }
 function renameProfile(name) {
   DB.name = normName(name) || DB.name; save();
-  const ps = profiles(); const p = ps.find(x => x.id === DB.id); if (p) { p.name = DB.name; saveProfiles(ps); }
+  const kin = cloudKin(DB.id), ps = profiles();
+  ps.forEach(p => { if (!kin.includes(p.id)) return; p.name = DB.name; if (p.id !== DB.id) { const d = LS.get('db:' + p.id, null); if (isObj(d)) { d.name = DB.name; LS.set('db:' + p.id, d); } } });
+  saveProfiles(ps);
 }
 
 /* ---------- the browser may clean the storage of a site: ask it not to ---------- */

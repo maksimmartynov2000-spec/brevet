@@ -3,7 +3,7 @@
 // Запуск: node tools/check.js            (нужен Playwright; скриншоты — в .work/check/)
 //         node tools/check.js quick      — без прогона всех тем и задач на экране
 //         node tools/check.js --html=.work/prev/x.html   — проверить другую сборку (см. tools/build.py --out=)
-//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline files saves screens from5 cloud
+//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline files saves screens from5 from18 cloud
 //  Без --only части идут параллельно, по числу ядер (каждая — своим процессом), итог общий.
 //
 //  1. Вид: телефон 360×640, iPhone 15 (393×852), iPad mini (744×1133), iPad Pro 11 (834×1194 и 1194×834), компьютер (1440×900);
@@ -44,7 +44,7 @@ const wantDev = (i) => !DEVN || DEVN.split(',').includes(String(i));
 /* the whole check: the parts run side by side, each in its own process with its own copy of the site */
 if (!ONLY) {
   const { spawn } = require('child_process');
-  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['screens'], ['cloud'], ['polish'], ['lines', '0'], ['lines', '1'], ['lines', '2']]
+  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['from18'], ['screens'], ['cloud'], ['polish'], ['lines', '0'], ['lines', '1'], ['lines', '2']]
     .filter((j) => !QUICK || !['all', 'narrow', 'lines'].includes(j[0]));
   const t0 = Date.now(), bad = []; let k = 0;
   const next = () => new Promise((res) => {
@@ -195,7 +195,7 @@ const textSizes = (page) => page.evaluate(() => {
       await page.goto(url); await page.waitForTimeout(400);
       const screens = [['login', null], ['today', '#/'], ['prog', '#/prog'], ['chapter', '#/ch/' + info.ch[0]], ['practice', '#/t/' + firstT], ['problem', '#/pb/' + firstP], ['fiche', '#/fiche/' + info.ch[0]], ['exams', '#/exam'],
         ['me', '#/me'], ['mots', '#/mots'], ['motsrev', '#/mots/rev'], ['print', '#/pr'], ['sheet', '#/pr/f:' + firstT + ',0,1;' + firstT + ',1,2' + (firstP ? ';' + firstP + ',3' : '')],
-        ['settings', '#/settings']].concat(info.autos ? [['officiel', '#/officiel']] : [],
+        ['settings', '#/settings'], ['copies', '#/settings/copies'], ['move', '#/settings/move']].concat(info.autos ? [['officiel', '#/officiel']] : [],
         [['chaptb', '#/ch/tb'], ['chapal', '#/ch/al'], ['labtb', '#/lab/tb'], ['labal', '#/lab/al']], firstLc ? [['lesson', '#/lc/' + firstLc]] : [],
         info.sheetQ ? [['sheetq', null]] : [], info.scrQ ? [['scrq', null]] : []);
       let badW = [], small = [];
@@ -287,9 +287,9 @@ const textSizes = (page) => page.evaluate(() => {
   if (want('login')) {
     console.log('Вход, ответы, пробник:');
     const [ctx, page, errs] = await open();
-    await page.fill('#npName', 'Лея'); await page.fill('#npPin', '2468'); await page.click('#npGo'); await page.waitForTimeout(300);
+    await page.click('#enNo'); await page.fill('#inName', 'Лея'); await page.click('#enStart'); await page.waitForTimeout(300);
     await page.evaluate(() => window.__brevet.quiet());
-    ok(await page.isVisible('.hello'), 'новый ученик с PIN — открылся экран «Сегодня»');
+    ok(await page.isVisible('.hello'), 'новый ученик без кода — открылся экран «Сегодня»');
     await nav(page, '#/t/' + firstT);
     const key = await page.evaluate(() => { const it = P.it; return it.ans.k === 'multi' || it.ans.k === 'mcq' || it.ans.k === 'order' ? null : window.__brevet.keyInput(it.ans); });
     if (key != null) {
@@ -301,7 +301,7 @@ const textSizes = (page) => page.evaluate(() => {
       ok(/Верно/.test(await page.textContent('#fb')), 'верный ответ (с десятичной запятой) засчитан: ' + key);
       ok(await page.evaluate(() => Object.values(DB.days)[0] === 1 && DB.rd[todayKey()] != null), 'ответ записан в прогресс, готовность дня тоже');
     }
-    await page.evaluate(() => { sessionStorage.clear(); }); await page.reload(); await page.waitForTimeout(300);
+    await page.evaluate(async () => { await setPin('2468'); sessionStorage.clear(); }); await page.reload(); await page.waitForTimeout(300);
     ok(await page.isVisible('[data-prof]'), 'после перезапуска с PIN — экран входа');
     await page.click('[data-prof]'); await page.waitForTimeout(150);
     for (const d of '1111') await page.click('[data-pk="' + d + '"]');
@@ -419,30 +419,30 @@ const textSizes = (page) => page.evaluate(() => {
     ok(/BRV3\.[A-Za-z0-9_-]+$/.test(msg1) && msg1.length < 4096 && !(await st.$('#sheet')), 'одно касание — меню «Поделиться» с готовым сообщением (' + msg1.length + ' знаков), без лишнего окна');
     ok(await st.evaluate(() => DB.bk.at > 0 && !$('#bCode')), 'после отправки напоминание исчезает');
     /* a device that can neither share nor copy: the code is on the screen */
-    await st.evaluate(() => { navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); go('#/me'); }); await st.waitForTimeout(250);
+    await st.evaluate(() => { navigator.share = undefined; Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); go('#/settings/move'); }); await st.waitForTimeout(250);
     await st.click('#bCode'); await st.waitForTimeout(150);
     ok(await st.evaluate(() => /BRV3\./.test($('#sheet textarea').value) && !!$('#cCopy')), 'нет ни «Поделиться», ни буфера обмена — код на экране, его можно скопировать');
     await st.evaluate(() => closeSheet());
     const [ct, tu] = await mk(); await signIn(tu, 'Тимур');
     await nav(tu, '#/me');
-    const me = await tu.evaluate(() => ({ code: !!$('#bCode') && !!$('#bPaste'), rows: [...document.querySelectorAll('#app .lrow b')].map((b) => b.textContent), how: $('#rdHow').hidden }));
-    ok(me.code && !me.rows.some((t) => /План|Значки|Репетитору|Домашн|Данные/.test(t)) && me.rows.includes('Печать и PDF'), '«Я»: «Отправить код» и «Вставить код», «Печать и PDF»; плана, значков, «Репетитору», домашних заданий и отдельной страницы «Данные» нет');
+    const me = await tu.evaluate(() => ({ code: !$('#bCode') && !$('#bPaste') && !!$('#inCloud'), rows: [...document.querySelectorAll('#app .lrow b')].map((b) => b.textContent), how: $('#rdHow').hidden }));
+    ok(me.code && !me.rows.some((t) => /План|Значки|Репетитору|Домашн|Данные/.test(t)) && me.rows.includes('Печать и PDF'), '«Я»: поле «Личный код», «Печать и PDF»; кодов прогресса, плана, значков, «Репетитору», домашних заданий и отдельной страницы «Данные» нет');
     await tu.click('#bReady'); ok(me.how && await tu.isVisible('#rdHow'), 'как считается готовность — только по нажатию на число');
-    await tu.click('#bPaste'); await tu.fill('#mvCode', 'Вот мой код:\n' + msg1); await tu.click('#mvGo'); await tu.waitForTimeout(300);
+    await nav(tu, '#/settings/move'); await tu.click('#bPaste'); await tu.fill('#mvCode', 'Вот мой код:\n' + msg1); await tu.click('#mvGo'); await tu.waitForTimeout(300);
     await tu.click('#shYes'); await tu.waitForTimeout(400);
     ok(await tu.evaluate(() => DB.name === 'Мила' && totalTasks() === 12 && profiles().length === 2), 'у репетитора появилась Мила с её прогрессом, Тимур остался');
     await tu.evaluate(() => { window.__brevet.quiet(); for (let i = 0; i < 5; i++) record(TOPICS[5].id, true); });
     const msg2 = await tu.evaluate(() => codeText());
     /* the message with the code has just been copied: «Вставить код» takes it from the clipboard at once */
-    await nav(st, '#/me'); await st.evaluate((m) => { Object.defineProperty(navigator, 'clipboard', { value: { readText: () => Promise.resolve(m) }, configurable: true }); }, msg2);
+    await nav(st, '#/settings/move'); await st.evaluate((m) => { Object.defineProperty(navigator, 'clipboard', { value: { readText: () => Promise.resolve(m) }, configurable: true }); }, msg2);
     await st.click('#bPaste'); await st.waitForTimeout(400);
     ok(await st.isVisible('#rsGo'), 'у ученика код от репетитора узнаётся как его собственный, перед загрузкой — «сейчас / в коде»');
     await st.click('#rsGo'); await st.waitForTimeout(300);
     ok(await st.evaluate(() => totalTasks() === 17 && skOf(TOPICS[5].id).s === 5 && !skOf(TOPICS[5].id).m && profOf(DB.id).pin), 'урок у репетитора добавился (12 + 5; пять верных подряд — ещё не освоено), PIN ученика на месте');
     ok(await st.evaluate(() => snaps(DB.id).length >= 1), 'перед загрузкой сохранилась копия прежнего состояния');
-    await nav(st, '#/data'); const cp = await st.evaluate(() => ({ h: $('#abTitle').textContent, b: ['#dSnaps', '#dSave', '#dFile'].every((q) => !!$(q)), vib: /Вибрация/.test($('#app').textContent) === !!navigator.vibrate, hid: $('#dList').hidden }));
-    await st.click('#dSnaps'); const lst = await st.isVisible('[data-snap]');
-    ok(cp.h === 'Настройки' && cp.b && cp.vib && cp.hid && lst, 'копии — в «Настройках»: вернуть, сохранить файлом, загрузить файл; прежний адрес #/data ведёт туда же');
+    await nav(st, '#/data'); const cp = await st.evaluate(() => ({ h: $('#abTitle').textContent, b: ['#dList', '#dSave', '#dFile'].every((q) => !!$(q)) }));
+    const lst = await st.isVisible('[data-snap]');
+    ok(cp.h === 'Вернуть копию' && cp.b && lst, 'копии — «Настройки» → «Вернуть копию»: вернуть, сохранить файлом, загрузить файл; прежний адрес #/data ведёт туда же');
     await st.click('[data-snap]'); await st.click('#shYes'); await st.waitForTimeout(250);
     ok(await st.evaluate(() => totalTasks() === 12 && snaps(DB.id).length >= 2), 'копия возвращается (снова 12 заданий), нынешнее состояние тоже сохранено копией');
     await tu.evaluate(() => { signOut(); go('#/login'); }); await tu.waitForTimeout(250);
@@ -461,12 +461,12 @@ const textSizes = (page) => page.evaluate(() => {
       const sets = () => [DB.name, totalTasks(), DB.kbd, DB.pinAsk, DB.th, LS.get('theme', null), document.documentElement.dataset.theme || '', !!profOf(DB.id).pin].join('|');
       const codeA = await a1.evaluate(() => codeText());
       const paste = async (p, code) => { await p.fill('#mvCode', code); await p.click('#mvGo'); await p.waitForTimeout(250); };
-      const [c2, n1] = await mk(); await n1.click('#npMove'); await n1.waitForTimeout(150); await paste(n1, codeA); await n1.click('#shYes'); await n1.waitForTimeout(400);
+      const [c2, n1] = await mk(); await n1.click('#enNo'); await n1.click('#enProg'); await n1.waitForTimeout(150); await paste(n1, codeA); await n1.click('#shYes'); await n1.waitForTimeout(400);
       const s2 = await n1.evaluate(sets);
       ok(s2 === 'Вера|1|true|false|dark|dark|dark|false', 'новое устройство: вместе с прогрессом приехали клавиатура, «спрашивать PIN» и тёмная тема; сам PIN — нет' + (s2 ? ' (' + s2 + ')' : ''));
-      const [c3, n2] = await mk(); await signIn(n2, 'Вера'); await nav(n2, '#/me'); await n2.click('#bPaste'); await paste(n2, codeA); await n2.click('#rsGo'); await n2.waitForTimeout(300);
+      const [c3, n2] = await mk(); await signIn(n2, 'Вера'); await nav(n2, '#/settings/move'); await n2.click('#bPaste'); await paste(n2, codeA); await n2.click('#rsGo'); await n2.waitForTimeout(300);
       const s3 = await n2.evaluate(sets); ok(s3 === 'Вера|1|true|false|dark|dark|dark|false', 'имя введено заново, а код вставлен потом — настройки тоже приехали (' + s3 + ')');
-      const [c4, t1] = await mk(); await signIn(t1, 'Тимур'); await t1.evaluate(() => setTheme('light')); await nav(t1, '#/me'); await t1.click('#bPaste'); await paste(t1, codeA); await t1.click('#shYes'); await t1.waitForTimeout(300);
+      const [c4, t1] = await mk(); await signIn(t1, 'Тимур'); await t1.evaluate(() => setTheme('light')); await nav(t1, '#/settings/move'); await t1.click('#bPaste'); await paste(t1, codeA); await t1.click('#shYes'); await t1.waitForTimeout(300);
       const s4 = await t1.evaluate(sets); ok(s4 === 'Вера|1|true|false|dark|light|light|false', 'у репетитора тема его устройства не меняется (' + s4 + ')');
       const codeT = await t1.evaluate(() => { record(TOPICS[1].id, true); return codeText(); });
       await a1.click('[data-act="kbd:0"]'); await a1.click('[data-act="theme:light"]'); await nav(a1, '#/me'); await a1.evaluate(() => pasteSheet()); await paste(a1, codeT); await a1.click('#rsGo'); await a1.waitForTimeout(300);
@@ -571,7 +571,7 @@ const textSizes = (page) => page.evaluate(() => {
     const code = await page.evaluate(() => codeText());
     {
       const [c2, tu, e2] = await open(); await signIn(tu, 'Тимур');
-      await nav(tu, '#/me'); await tu.click('#bPaste'); await tu.fill('#mvCode', code); await tu.click('#mvGo'); await tu.waitForTimeout(300); await tu.click('#shYes'); await tu.waitForTimeout(400);
+      await nav(tu, '#/settings/move'); await tu.click('#bPaste'); await tu.fill('#mvCode', code); await tu.click('#mvGo'); await tu.waitForTimeout(300); await tu.click('#shYes'); await tu.waitForTimeout(400);
       const got = await tu.evaluate((ids) => DB.name === 'Ева' && ids.filter((x) => DB.ls && DB.ls[x]).length, lcs.map((x) => x[0]));
       ok(got === lcs.length, 'код прогресса везёт пройденные уроки: у репетитора они тоже отмечены (' + got + ' из ' + lcs.length + ')');
       ok(!e2.length, 'без ошибок JS у репетитора ' + e2.slice(0, 2).join('; '));
@@ -949,7 +949,7 @@ const textSizes = (page) => page.evaluate(() => {
 
   /* files and the number of the version, old saves, the update in the background, the cloud — tools/check-update.js */
   const more = require('./check-update');
-  for (const k of ['files', 'saves', 'upd', 'screens', 'from5', 'cloud']) if (want(k)) await more[k]({ ok, browser, PAGE: SRC, WORK, textSizes });
+  for (const k of ['files', 'saves', 'upd', 'screens', 'from5', 'from18', 'cloud']) if (want(k)) await more[k]({ ok, browser, PAGE: SRC, WORK, textSizes });
 
   { const PL = require('./check-polish'); for (const k of ['polish', 'lines']) if (want(k)) await PL[k]({ ok, browser, url, wantDev }); }
   if (want('offline')) {
