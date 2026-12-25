@@ -3,7 +3,7 @@
 // Запуск: node tools/check.js            (нужен Playwright; скриншоты — в .work/check/)
 //         node tools/check.js quick      — без прогона всех тем и задач на экране
 //         node tools/check.js --html=.work/prev/x.html   — проверить другую сборку (см. tools/build.py --out=)
-//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline files saves screens from5 from18 cloud
+//         node tools/check.js --only=tb,view            — только эти части: view all narrow login learn sol draft code tb old desktop splash upd offline files saves screens from5 from18 cloud stage
 //  Без --only части идут параллельно, по числу ядер (каждая — своим процессом), итог общий.
 //
 //  1. Вид: телефон 360×640, iPhone 15 (393×852), iPad mini (744×1133), iPad Pro 11 (834×1194 и 1194×834), компьютер (1440×900);
@@ -44,7 +44,7 @@ const wantDev = (i) => !DEVN || DEVN.split(',').includes(String(i));
 /* the whole check: the parts run side by side, each in its own process with its own copy of the site */
 if (!ONLY) {
   const { spawn } = require('child_process');
-  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['from18'], ['screens'], ['cloud'], ['polish'], ['lines', '0'], ['lines', '1'], ['lines', '2']]
+  const jobs = [['all'], ['narrow'], ['tb'], ['code'], ['view', '0,1'], ['view', '2,3'], ['view', '4,5'], ['splash', '0,1,2'], ['splash', '3,4,5,6'], ['splash', 'steps'], ['splash', 'time'], ['learn,login'], ['sol', '0,1,2'], ['sol', '3,4,5'], ['draft,old,desktop'], ['upd,offline'], ['files,saves,from5'], ['from18'], ['screens'], ['cloud'], ['stage'], ['polish'], ['lines', '0'], ['lines', '1'], ['lines', '2']]
     .filter((j) => !QUICK || !['all', 'narrow', 'lines'].includes(j[0]));
   const t0 = Date.now(), bad = []; let k = 0;
   const next = () => new Promise((res) => {
@@ -672,7 +672,7 @@ const textSizes = (page) => page.evaluate(() => {
     const asked = await page.isVisible('#shYes'); if (asked) { await page.click('#shYes'); await page.waitForTimeout(200); }
     ok(asked && await page.evaluate(() => !Object.keys(LS.get(labKey('tb'), {})).length), 'пример встаёт вместо листа только после вопроса «Заменить?»');
     await nav(page, '#/lab/al', 250);
-    await page.click('[data-sp="run"]'); await page.waitForTimeout(2500);
+    await page.click('[data-sp="run"]'); await page.waitForFunction(() => SX.lab.pl.mode === 'done', null, { timeout: 20000 }).catch(() => {});
     const lines = await page.evaluate(() => document.querySelectorAll('.stpen line').length);
     ok(lines >= 4, 'песочница-Scratch: «Запустить» рисует (квадрат: ' + lines + ' отрезка)');
     ok(!errs.length, 'без ошибок JS ' + errs.slice(0, 3).join('; '));
@@ -951,6 +951,7 @@ const textSizes = (page) => page.evaluate(() => {
   const more = require('./check-update');
   for (const k of ['files', 'saves', 'upd', 'screens', 'from5', 'from18', 'cloud']) if (want(k)) await more[k]({ ok, browser, PAGE: SRC, WORK, textSizes });
 
+  if (want('stage')) await require('./check-stage').stage({ ok, browser, PAGE_URL: url, WORK });
   { const PL = require('./check-polish'); for (const k of ['polish', 'lines']) if (want(k)) await PL[k]({ ok, browser, url, wantDev }); }
   if (want('offline')) {
     console.log('Без интернета:');

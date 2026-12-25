@@ -175,13 +175,18 @@ function scrFillHtml(sp, id, val, st) {
 /* o: { start: { x, y, d }, grid: true } */
 function stgHtml(id, o) {
   o = o || {};
-  let g = '';
+  let g = '', n = '';
+  /* the numbers are HTML, not SVG: 12 px on every screen. On a narrow stage every other number of the x axis is put away (.sm) */
+  const num = (v, x, y, c) => '<span class="' + c + '" style="left:' + fx((x + 240) / 4.8, 2) + '%;top:' + fx((180 - y) / 3.6, 2) + '%">' + v + '</span>';
   if (o.grid !== false) {
-    for (let x = -240; x <= 240; x += 20) g += '<line x1="' + x + '" y1="-180" x2="' + x + '" y2="180" class="' + (x === 0 ? 'stax' : x % 100 === 0 ? 'stg2' : 'stg1') + '"/>';
-    for (let y = -180; y <= 180; y += 20) g += '<line x1="-240" y1="' + y + '" x2="240" y2="' + y + '" class="' + (y === 0 ? 'stax' : y % 100 === 0 ? 'stg2' : 'stg1') + '"/>';
+    for (let v = -200; v <= 200; v += 40) if (v) n += num(nf(v), v, 0, 'nx' + (v % 80 ? ' sm' : ''));
+    for (let v = -160; v <= 160; v += 40) if (v) n += num(nf(v), 0, v, 'ny');
+    n = '<div class="stnum" aria-hidden="true"><div>' + n + num('0', 0, 0, 'n0') + num('x', 240, 0, 'nax') + num('y', 0, 180, 'nay') + '</div></div>';
+    for (let x = -240; x <= 240; x += 20) g += '<line x1="' + x + '" y1="-180" x2="' + x + '" y2="180" class="' + (x === 0 ? 'stax' : x % 40 === 0 ? 'stg2' : 'stg1') + '"/>';
+    for (let y = -180; y <= 180; y += 20) g += '<line x1="-240" y1="' + y + '" x2="240" y2="' + y + '" class="' + (y === 0 ? 'stax' : y % 40 === 0 ? 'stg2' : 'stg1') + '"/>';
   }
-  return '<div class="stage" data-stg="' + id + '"><svg class="stsvg" viewBox="-240 -180 480 360" aria-label="scène"><rect x="-240" y="-180" width="480" height="360" class="stbg"/>' + g +
-    '<g class="stpen"></g><g class="stspr">' + STG_SPRITE + '</g></svg><div class="stvars"></div><div class="stbub" hidden></div>' +
+  return '<div class="stage" data-stg="' + id + '"><svg class="stsvg" viewBox="-240 -180 480 360" aria-label="scène"><rect x="-240" y="-180" width="480" height="360" class="stbg"/>' + g + '</svg>' + n +
+    '<svg class="stsvg top" viewBox="-240 -180 480 360" aria-hidden="true"><g class="stpen"></g><g class="stspr">' + STG_SPRITE + '</g></svg><div class="stvars"></div><div class="stbub" hidden></div>' +
     '<form class="stask" hidden><span class="stq"></span><span class="strow"><input class="stin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="ответ спрайту"><button class="btn small primary" type="submit">OK</button></span></form></div>' +
     '<div class="stinfo"><span>x: <b data-sti="x">0</b></span><span>y: <b data-sti="y">0</b></span><span>direction: <b data-sti="d">90</b></span><span class="stlap" data-sti="lap"></span></div>';
 }
@@ -197,66 +202,116 @@ function stgDraw(root, S, lap) {
     let s = ''; for (let k = pen.childNodes.length; k < S.lines.length; k++) { const l = S.lines[k]; s += '<line x1="' + fx(l[0], 2) + '" y1="' + fx(-l[1], 2) + '" x2="' + fx(l[2], 2) + '" y2="' + fx(-l[3], 2) + '" style="stroke:' + esc(l[4]) + ';stroke-width:' + fx(Math.max(2.2, l[5] * 1.6), 1) + 'px"/>'; }
     if (s) pen.insertAdjacentHTML('beforeend', s);
   }
-  if (spr) { spr.setAttribute('transform', 'translate(' + fx(S.x, 2) + ',' + fx(-S.y, 2) + ') rotate(' + fx(S.d - 90, 2) + ')'); spr.style.display = S.vis ? '' : 'none'; }
+  if (spr) spr.style.display = S.vis ? '' : 'none';
   const bub = root.querySelector('.stbub');
-  if (bub) {
-    if (S.bub != null && S.vis) {
-      bub.hidden = false; bub.textContent = S.bub;
-      const px = (Math.max(-240, Math.min(240, S.x)) + 240) / 480, py = (180 - Math.max(-180, Math.min(180, S.y))) / 360;
-      bub.style.left = (px * 100) + '%'; bub.style.top = (py * 100) + '%'; bub.classList.toggle('left', px > 0.6); bub.classList.toggle('below', py < 0.28);
-    } else bub.hidden = true;
-  }
+  if (bub) { bub.hidden = !(S.bub != null && S.vis); if (!bub.hidden) bub.textContent = S.bub; }
   const vars = root.querySelector('.stvars');
   if (vars) vars.innerHTML = Object.keys(S.vars).map(k => '<span class="stv"><i>' + esc(k) + '</i><b>' + esc(scrStr(S.vars[k])) + '</b></span>').join('') + (S.asked ? '<span class="stv"><i>réponse</i><b>' + esc(scrStr(S.ans)) + '</b></span>' : '');
   const box = root.parentNode;
-  const set = (k, v) => { const e = box && box.querySelector('[data-sti="' + k + '"]'); if (e) e.textContent = v; };
-  set('x', nf(scrSnap(S.x))); set('y', nf(scrSnap(S.y))); set('d', nf(scrSnap(S.d))); set('lap', lap || '');
+  const e = box && box.querySelector('[data-sti="lap"]'); if (e) e.textContent = lap || '';
+  stgPose(root, S.x, S.y, S.d, 1);
+}
+/* where the sprite is seen, with its bubble and the numbers under the stage; k — its size (a jump: it shrinks and grows);
+   going — on its way: the numbers are whole, the exact ones come at the end of the move */
+function stgPose(root, x, y, d, k, going) {
+  const spr = root.querySelector('.stspr'), bub = root.querySelector('.stbub'), box = root.parentNode;
+  if (spr) spr.setAttribute('transform', 'translate(' + fx(x, 2) + ',' + fx(-y, 2) + ') rotate(' + fx(d - 90, 2) + ')' + (k === 1 ? '' : ' scale(' + fx(k, 3) + ')'));
+  if (bub && !bub.hidden) {
+    const px = (Math.max(-240, Math.min(240, x)) + 240) / 480, py = (180 - Math.max(-180, Math.min(180, y))) / 360;
+    bub.style.left = (px * 100) + '%'; bub.style.top = (py * 100) + '%'; bub.classList.toggle('left', px > 0.6); bub.classList.toggle('below', py < 0.28);
+  }
+  [['x', x], ['y', y], ['d', scrWrap(d)]].forEach(([n, v]) => { const e = box && box.querySelector('[data-sti="' + n + '"]'); if (e) e.textContent = nf(going ? Math.round(v) : scrSnap(v)); });
 }
 
 /* ===================== running: «▶» and «Шаг» ===================== */
 /* a player for one stage. o: { prog: () => program, start, onHl(block | null), onEnd(S) } */
-const SX_SPEED = { slow: 650, mid: 160, fast: 12 };
+/* How long a block lasts, ms. v — steps a second, w — degrees a second (never quicker than min, never longer than max);
+   gap — a moving block is lit before it moves; block — a block that does not move the sprite; jump — «aller à», «mettre x à» */
+const SX_PACE = {
+  slow: { v: 80, w: 90, min: 700, max: 3000, gap: 400, block: 900, jump: 900 },
+  mid: { v: 200, w: 240, min: 280, max: 1200, gap: 90, block: 320, jump: 420 },
+  fast: { v: 1600, w: 2400, min: 35, max: 110, gap: 0, block: 20, jump: 60 }
+};
+const SX_MOVES = ['move', 'glide', 'chx', 'chy', 'turnR', 'turnL', 'point', 'goto', 'setx', 'sety'], SX_JUMPS = ['goto', 'setx', 'sety'];
+/* a long script gets quicker as it goes, so that a loop of 200 laps does not take ages; «медленно» stays slow to the end */
+const sxHaste = (speed, n) => (speed === 'fast' ? Math.min(1, (20 / n) ** 2) : speed === 'mid' ? Math.max(0.2, Math.min(1, 60 / n)) : 1);
 function sxPlayer(box, o) {
-  const P1 = { S: null, it: null, t: 0, mode: 'idle', speed: o.speed || 'mid' };
-  const stage = () => box.querySelector('.stage');
-  P1.reset = () => { clearTimeout(P1.t); P1.S = scrState(Object.assign({}, o.start || {})); P1.it = null; P1.mode = 'idle'; o.onHl(null); const pen = stage() && stage().querySelector('.stpen'); if (pen) pen.innerHTML = ''; stgDraw(stage(), P1.S); P1.ask(false); P1.ui(); };
+  /* act — what is going on now: { dur, left, draw(part from 0 to 1), then() }; cur — the block that is lit: it is the next to be done */
+  const P1 = { S: null, it: null, raf: 0, last: 0, act: null, cur: null, mode: 'idle', speed: o.speed || 'mid' };
+  const stage = () => box.querySelector('.stage'), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const halt = () => { cancelAnimationFrame(P1.raf); P1.raf = 0; P1.act = null; };
+  P1.reset = () => { halt(); P1.S = scrState(Object.assign({}, o.start || {})); P1.it = null; P1.cur = null; P1.mode = 'idle'; o.onHl(null); const pen = stage() && stage().querySelector('.stpen'); if (pen) pen.innerHTML = ''; stgDraw(stage(), P1.S); P1.ask(false); P1.ui(); };
   P1.begin = () => { P1.reset(); P1.it = scrRun(o.prog(), P1.S); };
   P1.ui = () => {
     const r = box.querySelector('[data-sp="run"]'), s = box.querySelector('[data-sp="stop"]');
     if (r) { r.classList.toggle('on', P1.mode === 'run'); }
     if (s) s.disabled = P1.mode === 'idle' && !P1.it;
   };
-  /* one move of the program; false — it has ended */
+  /* the lit block is done: the sprite goes to its new place before the eyes, and only then the next block is lit */
   P1.adv = () => {
     if (!P1.it) P1.begin();
-    const st = P1.it.next();
-    if (st.done || P1.S.err) { P1.end(); return false; }
-    const v = st.value || {};
-    o.onHl(v.b || null);
-    stgDraw(stage(), P1.S, v.it ? 'tour ' + v.it : '');
-    if (v.ask != null) { P1.ask(true, v.ask); return 'ask'; }
-    return v.wait ? 'wait:' + v.wait : true;
+    const S = P1.S, b = P1.cur, was = { x: S.x, y: S.y, d: S.d, arr: S.lines, n: S.lines.length }, st = P1.it.next(), root = stage();
+    const then = () => {
+      if (st.done || S.err) return P1.end();
+      const v = st.value || {}, pc = SX_PACE[P1.speed], k = sxHaste(P1.speed, S.n);
+      P1.cur = v.b || null; o.onHl(P1.cur);
+      const lap = box.querySelector('[data-sti="lap"]'); if (lap) lap.textContent = v.it ? 'tour ' + v.it : '';
+      if (v.ask != null) return P1.ask(true, v.ask);
+      if (P1.mode !== 'run') return;
+      const ms = v.wait != null ? Math.min(2000, v.wait * 1000) * (P1.speed === 'fast' ? 0.1 : 1) : (v.b && !v.it && SX_MOVES.includes(v.b.o) ? pc.gap : pc.block) * k;
+      P1.act = { dur: ms, left: ms };
+    };
+    stgDraw(root, S);
+    const move = b && SX_MOVES.includes(b.o) && root ? P1.motion(b, was, root) : null;
+    if (!move) return then();
+    move.draw(0); P1.act = { dur: move.dur, left: move.dur, draw: move.draw, then };
   };
+  /* how the block b is seen: { dur, draw } or null — nothing has moved */
+  P1.motion = (b, was, root) => {
+    const S = P1.S, pc = SX_PACE[P1.speed], dist = Math.hypot(S.x - was.x, S.y - was.y), jump = SX_JUMPS.includes(b.o);
+    let turn = ((S.d - was.d) % 360 + 360) % 360; if (b.o === 'turnL') turn = turn ? turn - 360 : 0; else if (b.o === 'point' && turn > 180) turn -= 360;
+    if (!dist && !turn) return null;
+    const lim = ms => Math.max(pc.min, Math.min(pc.max, ms)), pen = root.querySelector('.stpen');
+    let dur = jump ? pc.jump : dist ? lim(dist / pc.v * 1000) : lim(Math.abs(turn) / pc.w * 1000);
+    if (b.o === 'glide' && P1.speed !== 'fast') dur = Math.max(dur, Math.min(pc.max, scrNum(b.a[0]) * 1000 || 0));
+    /* the line this very block has drawn grows behind the sprite */
+    const ln = pen && S.lines === was.arr && S.lines.length > was.n ? pen.lastChild : null, at = { x: S.x, y: S.y, d: S.d };
+    return { dur: dur * sxHaste(P1.speed, S.n), draw: p => {
+      if (calm() || p >= 1) p = 1;
+      const e = P1.speed === 'fast' || b.o === 'glide' ? p : (1 - Math.cos(Math.PI * p)) / 2;
+      let x = was.x + (at.x - was.x) * e, y = was.y + (at.y - was.y) * e, k = 1;
+      if (jump) { const there = p >= 0.5; x = there ? at.x : was.x; y = there ? at.y : was.y; k = p === 1 ? 1 : 0.15 + 0.85 * Math.abs(Math.cos(Math.PI * p)); }
+      if (ln) { ln.setAttribute('x2', fx(x, 2)); ln.setAttribute('y2', fx(-y, 2)); }
+      stgPose(root, x, y, p === 1 ? at.d : was.d + turn * e, k, p < 1);
+    } };
+  };
+  P1.finish = () => { const a = P1.act; P1.act = null; if (a.draw) a.draw(1); if (a.then) a.then(); };
   P1.end = () => {
-    clearTimeout(P1.t); P1.mode = 'done'; o.onHl(null); stgDraw(stage(), P1.S); P1.it = null; P1.ui();
+    halt(); P1.mode = 'done'; P1.cur = null; o.onHl(null); stgDraw(stage(), P1.S); P1.it = null; P1.ui();
     const msg = box.querySelector('.stmsg');
     if (msg) msg.innerHTML = P1.S.err === 'limit' ? '<span class="err">Скрипт не заканчивается: цикл повторяется бесконечно. Нажми «Стоп» и проверь условие.</span>'
       : P1.S.err === 'blank' ? '<span class="err">В скрипте остался незаполненный пропуск.</span>' : 'Скрипт закончился.';
     if (o.onEnd) o.onEnd(P1.S);
   };
-  P1.loop = () => {
-    if (P1.mode !== 'run') return;
-    let r = true;
-    /* fast: several moves per frame so long loops do not take ages */
-    const per = P1.speed === 'fast' ? 25 : 1;
-    for (let k = 0; k < per && r === true; k++) r = P1.adv();
-    if (r === false || r === 'ask') return;
-    const w = typeof r === 'string' && r.startsWith('wait:') ? Math.min(2000, +r.slice(5) * 1000) * (P1.speed === 'fast' ? 0.1 : 1) : 0;
-    P1.t = setTimeout(P1.loop, Math.max(w, SX_SPEED[P1.speed]));
+  /* one frame of the screen: its time is shared out among the blocks — one part of a long move, or many quick blocks (8 ms of work at most) */
+  P1.frame = now => {
+    P1.raf = 0; if (!box.isConnected) return halt();
+    let time = Math.min(50, Math.max(0, now - P1.last)); P1.last = now;
+    const t0 = performance.now();
+    do {
+      if (!P1.act) { if (P1.mode !== 'run' || P1.asking) break; P1.adv(); continue; }
+      const a = P1.act, use = Math.min(time, a.left); a.left -= use; time -= use;
+      if (a.left > 0) { if (a.draw) a.draw(1 - a.left / a.dur); break; }
+      P1.finish();
+    } while (performance.now() - t0 < 8);
+    if (P1.act || (P1.mode === 'run' && !P1.asking)) P1.raf = requestAnimationFrame(P1.frame);
   };
-  P1.run = () => { const msg = box.querySelector('.stmsg'); if (msg) msg.innerHTML = ''; if (P1.mode === 'done' || P1.mode === 'idle') P1.begin(); P1.mode = 'run'; P1.ui(); P1.loop(); };
-  P1.step = () => { const msg = box.querySelector('.stmsg'); if (msg) msg.innerHTML = ''; if (P1.mode === 'run') { clearTimeout(P1.t); } if (P1.mode === 'done') P1.begin(); P1.mode = 'step'; P1.ui(); if (P1.asking) return; P1.adv(); };
-  P1.stop = () => { clearTimeout(P1.t); P1.ask(false); P1.reset(); };
+  P1.play = () => { if (P1.raf) return; P1.last = performance.now(); P1.raf = requestAnimationFrame(P1.frame); };
+  const hush = () => { const msg = box.querySelector('.stmsg'); if (msg) msg.innerHTML = ''; };
+  P1.run = () => { hush(); if (P1.mode !== 'step') P1.begin(); P1.mode = 'run'; P1.ui(); P1.play(); };
+  /* «Шаг»: the lit block is done, the next one is lit. A tap during a move ends that move at once */
+  P1.step = () => { hush(); if (P1.asking) { P1.mode = 'step'; return P1.ui(); } if (P1.mode === 'done') P1.begin(); P1.mode = 'step'; P1.ui(); if (P1.act) P1.finish(); if (P1.mode !== 'step' || P1.asking) return; P1.adv(); if (P1.act) P1.play(); };
+  P1.stop = () => { P1.ask(false); P1.reset(); };
   P1.ask = (on, q) => {
     const f = stage() && stage().querySelector('.stask'); if (!f) return;
     P1.asking = !!on; f.hidden = !on;
@@ -266,7 +321,7 @@ function sxPlayer(box, o) {
       f.onsubmit = e => {
         e.preventDefault(); P1.S.ans = scrLit(inp.value); P1.ask(false); inp.blur();
         stgDraw(stage(), P1.S);
-        if (P1.mode === 'run') P1.loop();
+        if (P1.mode === 'run') P1.play();
       };
     }
   };
@@ -275,7 +330,7 @@ function sxPlayer(box, o) {
 }
 function sxCtlHtml(speed) {
   return '<div class="stctl"><button type="button" class="btn small primary" data-sp="run">' + SX_FLAG + 'Запустить</button><button type="button" class="btn small" data-sp="step">Шаг</button><button type="button" class="btn small ghost" data-sp="stop">Стоп</button>' +
-    '<span class="sspd" role="group" aria-label="скорость">' + [['slow', 'медленно'], ['mid', 'обычно'], ['fast', 'быстро']].map(([k, l]) => '<button type="button" class="' + (speed === k ? 'on' : '') + '" data-spd="' + k + '">' + l + '</button>').join('') + '</span></div><div class="stmsg" role="status"></div>';
+    '<span class="sspd" role="group" aria-label="скорость">' + [['slow', 'медленно'], ['mid', 'средне'], ['fast', 'быстро']].map(([k, l]) => '<button type="button" class="' + (speed === k ? 'on' : '') + '" data-spd="' + k + '">' + l + '</button>').join('') + '</span></div><div class="stmsg" role="status"></div>';
 }
 function sxWireCtl(box, pl) {
   box.querySelectorAll('[data-sp]').forEach(b => b.addEventListener('click', () => { hideKb(); pl[b.dataset.sp](); }));
